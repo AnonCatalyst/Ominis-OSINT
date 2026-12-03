@@ -1,5 +1,5 @@
 # Focused transport/wheel tests on Python 3.12; no public searches are performed.
-httpx[http2,socks]==0.28.1
+httpx[http2,socks]==0.29.0
 aiohttp==3.14.5
 beautifulsoup4==4.15.0
 colorama==0.4.6
