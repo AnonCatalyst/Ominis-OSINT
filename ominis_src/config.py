@@ -23,7 +23,7 @@ SERP_ENGINES = ("duckduckgo", "bing", "serpbase")
 #: self-hosted or regional endpoint is in use.
 SERPBASE_ENDPOINT = "https://api.serpbase.dev/google/search"
 
-OUTPUT_FORMATS = ("txt", "json", "csv", "md")
+OUTPUT_FORMATS = ("txt", "json", "csv", "md", "html")
 
 
 def _split(value: str | None) -> tuple[str, ...]:

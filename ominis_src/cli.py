@@ -55,7 +55,7 @@ def _formats(value: str) -> tuple[str, ...]:
     unknown = [name for name in formats if name not in config.OUTPUT_FORMATS]
     if unknown:
         raise argparse.ArgumentTypeError(
-            f"unknown format(s): {', '.join(unknown)} (use txt,json,csv,md or none)")
+            f"unknown format(s): {', '.join(unknown)} (use txt,json,csv,md,html or none)")
     return formats
 
 

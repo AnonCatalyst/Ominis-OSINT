@@ -60,13 +60,14 @@ def _sample_report():
 
 
 def test_write_all_creates_every_format(tmp_path):
-    written = report.write_all(_sample_report(), tmp_path, ("txt", "json", "csv", "md"))
-    assert set(written) == {"txt", "json", "csv", "md"}
+    written = report.write_all(_sample_report(), tmp_path, ("txt", "json", "csv", "md", "html"))
+    assert set(written) == {"txt", "json", "csv", "md", "html"}
     for path in written.values():
         assert path.is_file()
         assert path.name.startswith("Acme-Corp")
     assert written["txt"].name == "Acme-Corp.txt"
     assert written["json"].name == "Acme-Corp.json"
+    assert written["html"].name == "Acme-Corp.html"
 
 
 def test_json_report_is_machine_readable(tmp_path):
@@ -137,6 +138,18 @@ def test_detections_count_results_that_resolve_to_a_profile():
     detections = outcome.detections()
     assert detections["resolved"] == 1
     assert detections["strengths"] == {"medium": 1}
+
+
+def test_html_report_is_self_contained(tmp_path):
+    path = report.write_all(_sample_report(), tmp_path, ("html",))["html"]
+    html = path.read_text(encoding="utf-8")
+    assert html.lower().startswith("<!doctype html>")
+    assert "Ominis OSINT report" in html
+    assert "Acme Corp" in html
+    assert "https://one.example/" in html
+    assert "Page metadata" in html
+    assert "<table" in html
+    assert "<script" not in html.lower()
 
 
 def test_unknown_format_is_rejected(tmp_path):
