@@ -7,6 +7,23 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.3.0 - 2026-12-08
+
+### Added
+
+- **Self-contained HTML report export.** --format html (or combined with
+  	xt,json,csv,md,html) writes a shareable HTML report with summary cards,
+  mention/profile/entity tables, detection signals, and capture details. No
+  external assets or scripts.
+- **Full multi-format CLI reporting.** Reports can be exported as 	xt, json,
+  csv, md, and html (or 
+one for raw console-only runs), with safe
+  file names for any query.
+
+### Changed
+
+- Version bump to 1.3.0.
+
 ## 1.2.8 - 2026-11-22
 
 ### Fixed

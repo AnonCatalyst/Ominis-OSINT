@@ -396,11 +396,140 @@ def write_markdown(report: SearchReport, path: Path) -> Path:
     return path
 
 
+def _html(value: object) -> str:
+    return (str(value if value is not None else "")
+            .replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def _html_url(value: object) -> str:
+    url = str(value or "").strip()
+    if not url:
+        return ""
+    safe = _html(url)
+    if url.lower().startswith(("http://", "https://")):
+        return f'<a href="{safe}" rel="noreferrer noopener">{safe}</a>'
+    return safe
+
+
+def write_html(report: SearchReport, path: Path) -> Path:
+    """Write a self-contained HTML report (no external assets)."""
+    summary = report.summary()
+    detection = report.detections()
+    lines = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>Ominis OSINT report - {_html(report.query)}</title>",
+        "  <style>",
+        "    :root{--bg:#0b0f14;--panel:#121923;--line:#263241;--text:#e6edf3;--muted:#9fb0c0;--accent:#7ee787;--warn:#f2cc60;--bad:#ff7b72;}",
+        "    body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);}",
+        "    main{max-width:1280px;margin:0 auto;padding:28px 20px 48px;}",
+        "    h1,h2{margin:0 0 12px;} h1{font-size:28px;} h2{font-size:18px;margin-top:28px;}",
+        "    p,li{color:var(--muted);} .meta{margin-bottom:18px;}",
+        "    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0;}",
+        "    .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;}",
+        "    .card .k{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;}",
+        "    .card .v{display:block;font-size:24px;color:var(--text);margin-top:4px;}",
+        "    table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;}",
+        "    th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:13px;}",
+        "    th{color:var(--muted);font-weight:600;background:#0f1620;}",
+        "    tr:last-child td{border-bottom:none;} a{color:#79c0ff;word-break:break-word;}",
+        "    code{background:#0f1620;padding:2px 5px;border-radius:4px;}",
+        "    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);}",
+        "    .ok{color:var(--accent);} .warn{color:var(--warn);} .bad{color:var(--bad);}",
+        "    .empty{padding:14px;border:1px dashed var(--line);border-radius:10px;background:var(--panel);}",
+        "  </style>",
+        "</head>",
+        "<body><main>",
+        "  <h1>Ominis OSINT report</h1>",
+        f"  <div class=\"meta\"><p><strong>Query:</strong> <code>{_html(report.query)}</code><br>",
+        f"  <strong>Generated:</strong> {_html(report.started or '')} UTC</p></div>",
+        '  <div class="cards">',
+    ]
+    cards = [
+        ("Mentions", summary.get("mentions", 0)),
+        ("Profiles", summary.get("profiles", 0)),
+        ("Verified", summary.get("verified_profiles", 0)),
+        ("Scanned", summary.get("pages_scanned", 0)),
+        ("With evidence", summary.get("pages_with_evidence", 0)),
+        ("Entities", summary.get("entities", 0)),
+        ("Captures", summary.get("captures", 0)),
+        ("Errors", summary.get("errors", 0)),
+    ]
+    for label, value in cards:
+        lines.append(f'    <div class="card"><span class="k">{_html(label)}</span><span class="v">{_html(value)}</span></div>')
+    lines.append("  </div>")
+    engines = summary.get("engines") or []
+    if engines:
+        lines.append(f"  <p><strong>Engines:</strong> {_html(', '.join(str(e) for e in engines))}</p>")
+    signals = detection.get("signals") or {}
+    if signals:
+        sig = ", ".join(f"{_html(k)}={_html(v)}" for k, v in signals.items())
+        lines.append(f"  <p><strong>Detection signals:</strong> {sig}</p>")
+    if report.errors:
+        lines += ["  <h2>Errors</h2>", "  <ul>"]
+        for err in report.errors:
+            lines.append(f"    <li class=\"bad\">{_html(err)}</li>")
+        lines.append("  </ul>")
+    lines += ["  <h2>Mentions</h2>"]
+    if report.records:
+        lines += ["  <table><thead><tr><th>#</th><th>Title</th><th>URL</th><th>Engine</th><th>HTTP</th><th>Signal</th><th>Detail</th></tr></thead><tbody>"]
+        for record in report.records:
+            detail = record.detail or record.error or record.snippet or ""
+            signal = SIGNAL_LABELS.get(record.signal, record.signal or "")
+            status = str(record.status) if record.status else "-"
+            cls = "ok" if record.signal in {"redirect", "canonical", "structured", "metadata"} else ("warn" if record.signal in {"body", "url", "registry"} else "")
+            lines.append("    <tr>" + f"<td>{record.position or ''}</td>" + f"<td>{_html(record.title)}</td>" + f"<td>{_html_url(record.final_url or record.url)}</td>" + f"<td>{_html(record.engine)}</td>" + f"<td>{_html(status)}</td>" + f"<td><span class=\"pill {cls}\">{_html(signal)}</span></td>" + f"<td>{_html(detail)}</td>" + "</tr>")
+        lines.append("  </tbody></table>")
+    else:
+        lines.append('  <div class="empty">No mentions found.</div>')
+    lines += ["  <h2>Profiles</h2>"]
+    if report.profiles:
+        lines += ["  <table><thead><tr><th>Platform</th><th>Username</th><th>Profile</th><th>Signal</th><th>Confidence</th><th>Detail</th></tr></thead><tbody>"]
+        for profile in report.profiles:
+            conf = profile.get('confidence', '')
+            signal = str(profile.get('source') or '')
+            label = SIGNAL_LABELS.get(signal, signal)
+            detail = profile.get('detail') or profile.get('bio') or ''
+            lines.append("    <tr>" + f"<td>{_html(profile.get('platform'))}</td>" + f"<td><code>{_html(profile.get('username'))}</code></td>" + f"<td>{_html_url(profile.get('profile_url'))}</td>" + f"<td>{_html(label)}</td>" + f"<td>{_html(conf)}</td>" + f"<td>{_html(detail)}</td>" + "</tr>")
+        lines.append("  </tbody></table>")
+    else:
+        lines.append('  <div class="empty">No profiles found.</div>')
+    lines += ["  <h2>Entities</h2>"]
+    entities = [e for e in (getattr(report, "entities", []) or []) if isinstance(e, dict)]
+    if entities:
+        lines += ["  <table><thead><tr><th>Type</th><th>Value</th><th>Confidence</th><th>Source</th></tr></thead><tbody>"]
+        for item in entities:
+            provenance = [p for p in item.get('provenance') or [] if isinstance(p, dict)]
+            source = ""
+            if provenance:
+                source = str(provenance[0].get('url') or provenance[0].get('field') or '')
+            lines.append("    <tr>" + f"<td>{_html(item.get('type'))}</td>" + f"<td><code>{_html(item.get('value'))}</code></td>" + f"<td>{_html(item.get('confidence', 0))}</td>" + f"<td>{_html_url(source) if str(source).startswith(('http://','https://')) else _html(source)}</td>" + "</tr>")
+        lines.append("  </tbody></table>")
+    else:
+        lines.append('  <div class="empty">No entities extracted.</div>')
+    captures = getattr(report, "captures", []) or []
+    if captures:
+        lines += ["  <h2>Evidence captures</h2>", "  <table><thead><tr><th>File</th><th>URL</th><th>HTTP</th><th>SHA-256</th></tr></thead><tbody>"]
+        for cap in captures:
+            if not isinstance(cap, dict):
+                continue
+            lines.append("    <tr>" + f"<td><code>{_html(cap.get('file'))}</code></td>" + f"<td>{_html_url(cap.get('url'))}</td>" + f"<td>{_html(cap.get('status') or '-')}</td>" + f"<td><code>{_html(cap.get('sha256'))}</code></td>" + "</tr>")
+        lines.append("  </tbody></table>")
+    lines += ["  <hr style=\"border:0;border-top:1px solid var(--line);margin:28px 0\">", "  <p><small>Generated by Ominis OSINT. Treat public-page evidence as leads, not proof of identity.</small></p>", "</main></body></html>"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 _WRITERS = {
     "txt": write_txt,
     "json": write_json,
     "csv": write_csv,
     "md": write_markdown,
+    "html": write_html,
 }
 
 

@@ -24,7 +24,15 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
 
-## What's new in 1.2.8
+## What's new in 1.3.0
+
+- **HTML report export (CLI).** `--format html` writes a self-contained,
+  shareable HTML report (summary cards, mentions, profiles, entities, detection
+  signals, captures) with no external assets or scripts.
+- **Full multi-format CLI reports.** Export results as `txt`, `json`, `csv`,
+  `md`, or `html` (or `none` for console-only/raw runs) with safe file names.
+
+## Previous (1.2.8)
 
 - **Profile evidence merging fixed.** Known profiles from StyxNet now inherit
   page-scan evidence, verified status, and higher confidence from matching
@@ -70,7 +78,7 @@ Ominis is free, MIT-licensed, and fully usable without StyxNet.
   words, and canonical links are rejected.
 - **Real filters.** Language, country, and date ranges are passed to each
   engine instead of being accepted and ignored.
-- **Reports in four formats.** `txt`, `json`, `csv`, and `md`, with file names
+- **Reports in five formats.** `txt`, `json`, `csv`, `md`, and self-contained `html`, with file names
   that are safe for any query. Or no files at all.
 - **A real CLI and a real desktop app.** Scriptable subcommands, exit codes,
   and a `doctor` check, plus a native Qt workstation on Windows.
@@ -104,7 +112,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.2.8**
+- Latest workstation: **1.0.7** · Current engine: **1.3.0**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
