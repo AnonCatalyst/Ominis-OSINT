@@ -23,7 +23,20 @@ SERP_ENGINES = ("duckduckgo", "bing", "serpbase")
 #: self-hosted or regional endpoint is in use.
 SERPBASE_ENDPOINT = "https://api.serpbase.dev/google/search"
 
-OUTPUT_FORMATS = ("txt", "json", "csv", "md", "html")
+OUTPUT_FORMATS = ("txt", "json", "csv", "md", "html", "jsonl")
+
+def expand_formats(formats: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    """Expand format aliases. 'all' => every concrete format."""
+    items = tuple(formats)
+    if "all" in items:
+        out = []
+        for name in (*items, *OUTPUT_FORMATS):
+            if name == "all":
+                continue
+            if name not in out:
+                out.append(name)
+        return tuple(out)
+    return items
 
 
 def _split(value: str | None) -> tuple[str, ...]:

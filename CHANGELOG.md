@@ -7,6 +7,24 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.4.0 - 2026-12-08
+
+### Added
+
+- **Machine-readable doctor output.** ominis doctor --json prints structured
+  check results (Python, imports, TLS CA, StyxNet key status, direct HTTPS
+  check) for automation and troubleshooting.
+- **JSONL report export.** --format jsonl writes one JSON object per line
+  (summary, results, profiles) for pipeline-friendly ingestion.
+- **ll format alias.** --format all exports every supported report format
+  (	xt,json,csv,md,html,jsonl) in one run.
+
+### Changed
+
+- JSON reports now include 	ool and 	ool_version in summary for
+  provenance.
+- Version bump to 1.4.0.
+
 ## 1.3.0 - 2026-12-08
 
 ### Added

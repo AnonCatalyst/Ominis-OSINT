@@ -38,6 +38,35 @@ def test_search_parser_styxnet_defaults_are_off():
     assert args.styxnet_engines == 35
     assert args.styxnet_scopes == ("surface", "onion", "deep")
 
+def test_format_parser_accepts_all_and_jsonl():
+    args = cli.build_parser().parse_args(["search", "acme", "--format", "all"])
+    assert "jsonl" in args.format
+    assert "html" in args.format
+    args2 = cli.build_parser().parse_args(["search", "acme", "--format", "jsonl,json"])
+    assert args2.format == ("jsonl", "json")
+
+def test_doctor_json_output(monkeypatch, capsys):
+    # Avoid real network; make the https check deterministic by faking httpx.Client
+    import types, sys as _sys
+    class FakeResp:
+        status_code = 200
+    class FakeClient:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def get(self, url): return FakeResp()
+    fake_httpx = types.SimpleNamespace(Client=FakeClient)
+    monkeypatch.setitem(_sys.modules, 'httpx', fake_httpx)
+    rc = cli.main(["doctor", "--json"])
+    out = capsys.readouterr().out
+    import json as _json
+    payload = _json.loads(out)
+    assert rc == 0
+    assert payload["ok"] is True
+    names = [c["name"] for c in payload["checks"]]
+    assert "python" in names
+    assert "https_direct" in names
+
 
 def test_search_parser_accepts_styxnet_options():
     args = cli.build_parser().parse_args([

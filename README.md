@@ -24,7 +24,18 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
 
-## What's new in 1.3.0
+## What's new in 1.4.0
+
+- **Machine-readable diagnostics.** ominis doctor --json outputs structured
+  install/health checks for automation and troubleshooting.
+- **JSONL report export.** --format jsonl writes one JSON object per line
+  (summary/results/profiles) for pipelines.
+- **ll format alias.** --format all exports every supported report format
+  in one run.
+- **Report provenance metadata.** JSON reports include 	ool and
+  	ool_version in summary.
+
+## Previous (1.3.0)
 
 - **HTML report export (CLI).** `--format html` writes a self-contained,
   shareable HTML report (summary cards, mentions, profiles, entities, detection
@@ -112,7 +123,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.3.0**
+- Latest workstation: **1.0.7** · Current engine: **1.4.0**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)

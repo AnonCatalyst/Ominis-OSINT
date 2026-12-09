@@ -197,8 +197,12 @@ class SearchReport:
 
 
 def write_json(report: SearchReport, path: Path) -> Path:
+    from . import __version__
+    summary = report.summary()
+    summary.setdefault("tool", "ominis-osint")
+    summary.setdefault("tool_version", __version__)
     path.write_text(json.dumps({
-        "summary": report.summary(),
+        "summary": summary,
         "detections": report.detections(),
         "results": [asdict(record) for record in report.records],
         "profiles": report.profiles,
@@ -524,12 +528,29 @@ def write_html(report: SearchReport, path: Path) -> Path:
     return path
 
 
+def write_jsonl(report: SearchReport, path: Path) -> Path:
+    """Write one JSON object per line (summary + records + profiles)."""
+    from . import __version__
+    summary = report.summary()
+    summary.setdefault("tool", "ominis-osint")
+    summary.setdefault("tool_version", __version__)
+    lines = [json.dumps({"type": "summary", **summary}, ensure_ascii=False)]
+    for record in report.records:
+        lines.append(json.dumps({"type": "result", **asdict(record)}, ensure_ascii=False))
+    for profile in report.profiles:
+        if isinstance(profile, dict):
+            lines.append(json.dumps({"type": "profile", **profile}, ensure_ascii=False))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 _WRITERS = {
     "txt": write_txt,
     "json": write_json,
     "csv": write_csv,
     "md": write_markdown,
     "html": write_html,
+    "jsonl": write_jsonl,
 }
 
 

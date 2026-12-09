@@ -151,6 +151,28 @@ def test_html_report_is_self_contained(tmp_path):
     assert "<table" in html
     assert "<script" not in html.lower()
 
+def test_json_report_includes_tool_version(tmp_path):
+    path = report.write_all(_sample_report(), tmp_path, ("json",))["json"]
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["summary"]["tool"] == "ominis-osint"
+    assert "tool_version" in payload["summary"]
+
+def test_jsonl_report_is_line_delimited(tmp_path):
+    path = report.write_all(_sample_report(), tmp_path, ("jsonl",))["jsonl"]
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert lines[0]["type"] == "summary"
+    assert lines[0]["tool"] == "ominis-osint"
+    kinds = {line["type"] for line in lines}
+    assert {"summary", "result", "profile"}.issubset(kinds)
+
+def test_all_format_alias_expands(tmp_path):
+    from ominis_src import config
+    fmts = config.expand_formats(("all",))
+    assert "jsonl" in fmts
+    assert "html" in fmts
+    written = report.write_all(_sample_report(), tmp_path, fmts)
+    assert "jsonl" in written and written["jsonl"].is_file()
+
 
 def test_unknown_format_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="unknown output format"):

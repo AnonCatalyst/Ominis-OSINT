@@ -52,11 +52,12 @@ def _formats(value: str) -> tuple[str, ...]:
     formats = tuple(part.strip() for part in value.split(",") if part.strip())
     if formats in (("none",), ("raw",)):
         return ()
-    unknown = [name for name in formats if name not in config.OUTPUT_FORMATS]
+    allowed = set(config.OUTPUT_FORMATS) | {"all"}
+    unknown = [name for name in formats if name not in allowed]
     if unknown:
         raise argparse.ArgumentTypeError(
-            f"unknown format(s): {', '.join(unknown)} (use txt,json,csv,md,html or none)")
-    return formats
+            f"unknown format(s): {', '.join(unknown)} (use txt,json,csv,md,html,jsonl,all or none)")
+    return config.expand_formats(formats)
 
 
 def _env(name: str, fallback: str = "") -> str:
@@ -235,7 +236,9 @@ def build_parser() -> argparse.ArgumentParser:
     harvest.add_argument("--no-validate", action="store_true",
                          help="save candidates without checking them")
 
-    sub.add_parser("doctor", help="check the local installation")
+    doctor = sub.add_parser("doctor", help="check the local installation")
+    doctor.add_argument("--json", action="store_true", dest="as_json",
+                        help="print machine-readable doctor output")
     return parser
 
 
@@ -457,27 +460,34 @@ def cmd_proxy(args: argparse.Namespace) -> int:
     return EXIT_OK if valid else EXIT_ERROR
 
 
-def cmd_doctor(_: argparse.Namespace) -> int:
+def cmd_doctor(args: argparse.Namespace) -> int:
     ok = True
-    print(f"Python: {sys.version.split()[0]}")
+    checks = []
+    def add(name, passed, detail):
+        nonlocal ok
+        checks.append({"name": name, "ok": bool(passed), "detail": str(detail)})
+        if not passed:
+            ok = False
+
+    pyver = sys.version.split()[0]
+    add("python", True, pyver)
     for module in ("httpx", "bs4", "colorama", "validators"):
         try:
             __import__(module)
-            print(f"import {module}: ok")
+            add(f"import:{module}", True, "ok")
         except Exception as exc:
-            ok = False
-            print(f"import {module}: FAILED ({exc})")
+            add(f"import:{module}", False, str(exc))
     import ssl
 
     paths = ssl.get_default_verify_paths()
-    print(f"TLS CA bundle: {paths.cafile or paths.capath or 'system store'}")
+    ca = paths.cafile or paths.capath or "system store"
+    add("tls_ca", True, ca)
     key, source = styxnet.key_source()
     if key:
-        note = "" if key.startswith("sgn_") else (
-            " (warning: expected a key beginning with sgn_)")
-        print(f"StyxNet key: found via {source}{note}")
+        note = "" if key.startswith("sgn_") else " (warning: expected a key beginning with sgn_)"
+        add("styxnet_key", True, f"found via {source}{note}")
     else:
-        print("StyxNet key: not set (only needed for --styxnet)")
+        add("styxnet_key", True, "not set (only needed for --styxnet)")
     try:
         import httpx
 
@@ -486,10 +496,29 @@ def cmd_doctor(_: argparse.Namespace) -> int:
         with httpx.Client(timeout=8.0, follow_redirects=True,
                           trust_env=False) as client:
             response = client.get("https://example.com/")
-        print(f"HTTPS check (direct): HTTP {response.status_code}")
+        add("https_direct", response.status_code < 500, f"HTTP {response.status_code}")
     except Exception as exc:
-        ok = False
-        print(f"HTTPS check: FAILED ({type(exc).__name__}: {exc})")
+        add("https_direct", False, f"{type(exc).__name__}: {exc}")
+
+    if getattr(args, "as_json", False):
+        import json as _json
+        print(_json.dumps({"ok": ok, "checks": checks}, indent=2))
+    else:
+        for c in checks:
+            label = c["name"]
+            if label == "python":
+                print(f"Python: {c['detail']}")
+            elif label.startswith("import:"):
+                mod = label.split(":",1)[1]
+                print(f"import {mod}: {'ok' if c['ok'] else 'FAILED (' + c['detail'] + ')'}")
+            elif label == "tls_ca":
+                print(f"TLS CA bundle: {c['detail']}")
+            elif label == "styxnet_key":
+                print(f"StyxNet key: {c['detail']}")
+            elif label == "https_direct":
+                print(f"HTTPS check (direct): {c['detail']}" if c['ok'] else f"HTTPS check: FAILED ({c['detail']})")
+            else:
+                print(f"{label}: {c['detail']}")
     return EXIT_OK if ok else EXIT_ERROR
 
 
