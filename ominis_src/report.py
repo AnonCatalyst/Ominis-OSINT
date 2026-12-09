@@ -200,12 +200,12 @@ class SearchReport:
         return summary
 
 
-def write_json(report: SearchReport, path: Path) -> Path:
+def as_payload(report: SearchReport) -> dict[str, object]:
     from . import __version__
     summary = report.summary()
     summary.setdefault("tool", "ominis-osint")
     summary.setdefault("tool_version", __version__)
-    path.write_text(json.dumps({
+    return {
         "schema": "ominis.report/2",
         "summary": summary,
         "detections": report.detections(),
@@ -213,7 +213,11 @@ def write_json(report: SearchReport, path: Path) -> Path:
         "profiles": report.profiles,
         "entities": report.entities,
         "captures": report.captures,
-    }, indent=2, ensure_ascii=False), encoding="utf-8")
+    }
+
+
+def write_json(report: SearchReport, path: Path) -> Path:
+    path.write_text(json.dumps(as_payload(report), indent=2, ensure_ascii=False), encoding="utf-8")
     return path
 
 

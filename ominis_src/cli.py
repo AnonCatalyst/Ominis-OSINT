@@ -262,6 +262,19 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--format", type=_formats, default=("json","md","html"),
                              help="comma-separated: txt,json,csv,md,html,jsonl,all")
     case_report.add_argument("--out", default="", help="output directory (default: <case>/exports)")
+    case_pivots = case_sub.add_parser("pivots", help="suggest next pivots from case entities")
+    case_pivots.add_argument("case", help="case directory or case.json path")
+    case_pivots.add_argument("--limit", type=int, default=25, help="max pivots to show")
+    case_pivots.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable pivots")
+    case_export = case_sub.add_parser("export", help="export full case JSON (metadata + merged observations)")
+    case_export.add_argument("case", help="case directory or case.json path")
+    case_export.add_argument("--out", default="", help="output file path (default: <case>/exports/<name>.case.json)")
+    case_open = case_sub.add_parser("open", help="re-open a case and show its summary")
+    case_open.add_argument("case", help="case directory or case.json path")
+    case_open.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable summary")
+    case_list = case_sub.add_parser("list", help="list cases under a workspace root")
+    case_list.add_argument("root", nargs="?", default=".", help="workspace root to scan (default: current directory)")
+    case_list.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable list")
     return parser
 
 
@@ -358,6 +371,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         from . import case as case_mod
         json_path = paths.get("json")
         if json_path is None:
+            settings.out_dir.mkdir(parents=True, exist_ok=True)
             json_path = report.write_json(outcome, report.results_path(settings.out_dir, settings.query, "json"))
             print(f"json: {json_path}")
         try:
@@ -605,6 +619,53 @@ def cmd_case(args: argparse.Namespace) -> int:
             print(f"{name}: {path}")
         summ = case_mod.summary(data)
         print(f"case: {summ['name']} ({summ['records']} records, {summ['profiles']} profiles, {summ['entities']} entities)")
+        return EXIT_OK
+    if action == "pivots":
+        data = case_mod.load_case(args.case)
+        pivots = case_mod.suggest_pivots(data, limit=max(1, int(args.limit)))
+        if getattr(args, "as_json", False):
+            import json as _json
+            print(_json.dumps({"case": data.get("name"), "pivots": pivots}, indent=2, ensure_ascii=False))
+        else:
+            if not pivots:
+                print("No pivots suggested (case has no entities yet).")
+            for p in pivots:
+                print(f"[{p['kind']}] {p['value']}  ({p['reason']})")
+        return EXIT_OK
+    if action == "export":
+        import json as _json
+        data = case_mod.load_case(args.case)
+        payload = case_mod.case_report_payload(data)
+        out = Path(args.out) if args.out else case_mod.case_path(args.case).parent / "exports" / (report.slug(str(data.get("name") or "case")) + ".case.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(_json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"json: {out}")
+        return EXIT_OK
+    if action == "open":
+        data = case_mod.open_case(args.case)
+        summ = case_mod.summary(data)
+        if getattr(args, "as_json", False):
+            import json as _json
+            print(_json.dumps(summ, indent=2, ensure_ascii=False))
+        else:
+            print(f"Case: {summ['name']}")
+            print(f"Path: {case_mod.case_path(args.case)}")
+            print(f"Sources: {summ['sources']}  Notes: {summ['notes']}  Timeline: {summ['timeline']}")
+            print(f"Records: {summ['records']}  Profiles: {summ['profiles']}  Entities: {summ['entities']}")
+            if summ['entity_types']:
+                print("Entity types: " + ", ".join(f"{k}={v}" for k,v in summ['entity_types'].items()))
+            print("Next: case add/report/pivots/note")
+        return EXIT_OK
+    if action == "list":
+        items = case_mod.list_cases(args.root)
+        if getattr(args, "as_json", False):
+            import json as _json
+            print(_json.dumps({"root": str(args.root), "cases": items}, indent=2, ensure_ascii=False))
+        else:
+            if not items:
+                print(f"No cases found under {args.root}")
+            for item in items:
+                print(f"- {item.get('name')}  records={item.get('records',0)} profiles={item.get('profiles',0)} entities={item.get('entities',0)}  {item.get('path')}")
         return EXIT_OK
     print(f"error: unknown case action: {action}", file=sys.stderr)
     return EXIT_USAGE

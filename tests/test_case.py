@@ -102,6 +102,20 @@ def test_case_note(tmp_path):
     assert any(ev["event"] == "note.add" for ev in loaded["timeline"])
 
 
+def test_case_open_and_list(tmp_path):
+    root = tmp_path / "cases"
+    a = root / "a"
+    b = root / "b"
+    case.init_case(a, name="Case A")
+    case.init_case(b, name="Case B")
+    opened = case.open_case(a)
+    assert opened.get("last_opened_at")
+    items = case.list_cases(root)
+    names = {i["name"] for i in items}
+    assert names == {"Case A", "Case B"}
+    assert all("path" in i for i in items)
+
+
 def test_cli_case_commands(tmp_path, capsys):
     case_dir = tmp_path / "mycase"
     report_path = tmp_path / "Acme.json"
@@ -128,3 +142,17 @@ def test_cli_case_commands(tmp_path, capsys):
     assert rc == 0
     assert "json:" in out
     assert (tmp_path / "exports" / "case-Acme-Case.json").is_file()
+
+    rc = cli.main(["case", "pivots", str(case_dir), "--json"])
+    out = capsys.readouterr().out
+    payload = json.loads(out)
+    assert rc == 0
+    assert payload["case"] == "Acme Case"
+    assert any(p["kind"] == "username" and p["value"] == "acme" for p in payload["pivots"])
+
+    rc = cli.main(["case", "export", str(case_dir), "--out", str(tmp_path / "exports" / "full.case.json")])
+    out = capsys.readouterr().out
+    assert rc == 0
+    exported = json.loads((tmp_path / "exports" / "full.case.json").read_text(encoding="utf-8"))
+    assert exported["case"]["name"] == "Acme Case"
+    assert exported["summary"]["query"] == "case:Acme Case"

@@ -7,6 +7,28 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.1 - 2026-12-09
+
+### Added
+
+- **Multi-case workspace support.** ominis case list <root> discovers cases
+  under a workspace root; ominis case open <case> re-opens a case, updates
+  last_opened_at, and shows a summary.
+- **Pivot suggestions.** ominis case pivots <case> suggests next search/username
+  pivots from case entities (domains, handles, emails, phones), with JSON output.
+- **Full case export.** ominis case export <case> writes a full case JSON
+  payload (case metadata + merged observations) for handoff/backup.
+
+### Fixed
+
+- search --case now creates the output directory when --format none is used
+  but a JSON report must be written for case import.
+- JSON report payloads now use a shared s_payload() helper (consistent schema).
+
+### Changed
+
+- Version bump to 1.5.1.
+
 ## 1.5.0 - 2026-12-09
 
 ### Added

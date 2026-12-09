@@ -68,6 +68,7 @@ def init_case(path: str | Path, name: str = "") -> dict[str, Any]:
         "name": name or Path(path).name,
         "created_at": _now(),
         "updated_at": _now(),
+        "last_opened_at": _now(),
         "tool_version": __version__,
         "notes": [],
         "sources": [],
@@ -78,6 +79,36 @@ def init_case(path: str | Path, name: str = "") -> dict[str, Any]:
     _append_timeline(data, "case.init", f"Case created: {data['name']}")
     save_case(p, data)
     return data
+
+
+def open_case(path: str | Path) -> dict[str, Any]:
+    data = load_case(path)
+    data["last_opened_at"] = _now()
+    _append_timeline(data, "case.open", f"Case opened: {data.get('name','')}")
+    save_case(path, data)
+    return data
+
+
+def list_cases(root: str | Path) -> list[dict[str, Any]]:
+    base = Path(root)
+    if not base.exists():
+        return []
+    items: list[dict[str, Any]] = []
+    candidates = []
+    if base.is_file() and base.name == "case.json":
+        candidates = [base]
+    else:
+        candidates = sorted(base.rglob("case.json"))
+    for p in candidates:
+        try:
+            data = load_case(p)
+        except Exception:
+            continue
+        summ = summary(data)
+        summ["path"] = str(p)
+        items.append(summ)
+    items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
+    return items
 
 
 def _append_timeline(data: dict[str, Any], event: str, detail: str = "") -> None:
@@ -334,6 +365,7 @@ def summary(data: dict[str, Any]) -> dict[str, Any]:
         "name": data.get("name"),
         "created_at": data.get("created_at"),
         "updated_at": data.get("updated_at"),
+        "last_opened_at": data.get("last_opened_at"),
         "sources": len(data.get("sources", []) or []),
         "notes": len(data.get("notes", []) or []),
         "timeline": len(data.get("timeline", []) or []),
@@ -351,3 +383,57 @@ def _count_types(entities: list[Any]) -> dict[str, int]:
             t = str(e.get("type") or "unknown")
             counts[t] = counts.get(t, 0) + 1
     return dict(sorted(counts.items()))
+
+def suggest_pivots(data: dict[str, Any], limit: int = 25) -> list[dict[str, str]]:
+    """Suggest next investigation pivots from case entities."""
+    obs = data.get("observations") or {}
+    entities = [e for e in (obs.get("entities", []) or []) if isinstance(e, dict)]
+    seen: set[tuple[str, str]] = set()
+    out: list[dict[str, str]] = []
+
+    def add(kind: str, value: str, reason: str) -> None:
+        k = (kind, value)
+        if not value or k in seen:
+            return
+        seen.add(k)
+        out.append({"kind": kind, "value": value, "reason": reason})
+
+    for e in entities:
+        etype = str(e.get("type") or "").lower()
+        value = str(e.get("value") or "").strip()
+        if not value:
+            continue
+        if etype == "domain":
+            add("search", value, "domain entity")
+            add("search", f"site:{value}", "domain-scoped search")
+        elif etype == "handle":
+            add("username", value, "handle entity")
+            add("search", value, "handle search")
+        elif etype == "email":
+            add("search", value, "email entity")
+            domain = value.split("@")[-1] if "@" in value else ""
+            if domain:
+                add("search", domain, "email domain")
+        elif etype == "phone":
+            add("search", value, "phone entity")
+        else:
+            add("search", value, f"{etype} entity")
+    return out[:max(1, limit)]
+
+
+def case_report_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Full case export payload (case metadata + merged observations)."""
+    merged = build_report(data)
+    payload = report.as_payload(merged)
+    payload["case"] = {
+        "schema": data.get("schema"),
+        "name": data.get("name"),
+        "created_at": data.get("created_at"),
+        "updated_at": data.get("updated_at"),
+        "sources": data.get("sources", []),
+        "notes": data.get("notes", []),
+        "timeline": data.get("timeline", []),
+        "summary": summary(data),
+    }
+    return payload
+

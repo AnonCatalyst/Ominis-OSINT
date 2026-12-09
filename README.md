@@ -24,17 +24,19 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
 
-## What's new in 1.5.0
+## What's new in 1.5.1
 
-- **Investigation case workspace.** ominis case init/add/note/show/report
-  creates a local case (case.json) that aggregates imported report sources,
-  investigator notes, timeline events, and merged records/profiles/entities.
+- **Investigation case workspace.** ominis case init/add/note/show/report/open/list
+  manages local cases (case.json) with imported report sources, investigator
+  notes, timeline events, and merged records/profiles/entities.
+- **Multi-case workflow.** ominis case list <root> discovers cases; case open
+  re-opens a case and updates last_opened_at.
+- **Pivots & export.** case pivots suggests next search/username pivots from
+  entities; case export writes a full case JSON (metadata + merged observations).
 - **Search-to-case workflow.** ominis search ... --case <case> auto-imports
   the run's JSON report into a case for cross-run correlation.
-- **Case exports.** Export merged case observations as 	xt,json,csv,md,html,jsonl
-  for reporting and handoff.
-- **Investigation metadata.** Reports/case exports carry entities/captures and
-  provenance fields (	ool, 	ool_version) for defensible workflows.
+- **Bug fixes.** search --case --format none now writes the needed JSON import
+  file correctly; report JSON payload generation is unified.
 
 ## Previous (1.4.0)
 
@@ -135,7 +137,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.5.0**
+- Latest workstation: **1.0.7** · Current engine: **1.5.1**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -216,7 +218,11 @@ python ominis.py search "acme corp" --format json,html --case cases/acme
 python ominis.py case add cases/acme Results/Acme-Corp.json
 python ominis.py case note cases/acme --text "Review registrar and GitHub profile links"
 python ominis.py case show cases/acme
+python ominis.py case pivots cases/acme
 python ominis.py case report cases/acme --format json,md,html --out cases/acme/exports
+python ominis.py case export cases/acme
+python ominis.py case list cases
+python ominis.py case open cases/acme
 `
 
 Cases are stored locally (case.json) with source hashes, timeline events, and
