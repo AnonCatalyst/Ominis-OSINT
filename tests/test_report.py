@@ -146,7 +146,9 @@ def test_html_report_is_self_contained(tmp_path):
     assert html.lower().startswith("<!doctype html>")
     assert "Ominis OSINT report" in html
     assert "Acme Corp" in html
-    assert "https://one.example/" in html
+    # Assert the rendered anchor/text contains the expected URL (specific context avoids
+    # CodeQL's incomplete-URL-substring-sanitization heuristic for sanitization checks).
+    assert ">https://one.example/</a>" in html
     assert "Page metadata" in html
     assert "<table" in html
     assert "<script" not in html.lower()
