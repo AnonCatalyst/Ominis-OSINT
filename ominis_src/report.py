@@ -127,6 +127,8 @@ class SearchReport:
     records: list[SearchRecord] = field(default_factory=list)
     mentions: dict[str, int] = field(default_factory=dict)
     profiles: list[dict[str, object]] = field(default_factory=list)
+    entities: list[dict[str, object]] = field(default_factory=list)
+    captures: list[dict[str, object]] = field(default_factory=list)
     engines: list[str] = field(default_factory=list)
     proxies_used: bool = False
     styxnet: bool = False
@@ -182,6 +184,8 @@ class SearchReport:
             "results": len(self.records),
             "mentions": self.mentions,
             "profiles": len(self.profiles),
+            "entities": len(self.entities),
+            "captures": len(self.captures),
             "engines": self.engines,
             "proxies_used": self.proxies_used,
             "styxnet": self.styxnet,
@@ -202,10 +206,13 @@ def write_json(report: SearchReport, path: Path) -> Path:
     summary.setdefault("tool", "ominis-osint")
     summary.setdefault("tool_version", __version__)
     path.write_text(json.dumps({
+        "schema": "ominis.report/2",
         "summary": summary,
         "detections": report.detections(),
         "results": [asdict(record) for record in report.records],
         "profiles": report.profiles,
+        "entities": report.entities,
+        "captures": report.captures,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     return path
 
@@ -529,7 +536,7 @@ def write_html(report: SearchReport, path: Path) -> Path:
 
 
 def write_jsonl(report: SearchReport, path: Path) -> Path:
-    """Write one JSON object per line (summary + records + profiles)."""
+    """Write one JSON object per line (summary + records/profiles/entities)."""
     from . import __version__
     summary = report.summary()
     summary.setdefault("tool", "ominis-osint")
@@ -540,6 +547,12 @@ def write_jsonl(report: SearchReport, path: Path) -> Path:
     for profile in report.profiles:
         if isinstance(profile, dict):
             lines.append(json.dumps({"type": "profile", **profile}, ensure_ascii=False))
+    for entity in report.entities:
+        if isinstance(entity, dict):
+            lines.append(json.dumps({"type": "entity", **entity}, ensure_ascii=False))
+    for cap in report.captures:
+        if isinstance(cap, dict):
+            lines.append(json.dumps({"type": "capture", **cap}, ensure_ascii=False))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 

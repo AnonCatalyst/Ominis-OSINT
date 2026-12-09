@@ -7,6 +7,29 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.0 - 2026-12-09
+
+### Added
+
+- **Local investigation case workspace (ominis case).** New case commands for
+  investigation workflows: case init, case add, case note, case show,
+  and case report. Cases store imported report sources, notes, timeline
+  events, and merged observations in a local case.json.
+- **Case report import/export.** case add imports Ominis JSON reports,
+  dedupes records/profiles/entities across runs, and preserves source/provenance
+  metadata. case report exports merged case observations as 	xt/json/csv/md/html/jsonl.
+- **Search-to-case integration.** ominis search --case <path> auto-imports
+  the run's JSON report into a case (writes JSON if needed).
+- **Entity extraction for case correlation.** Imported reports extract
+  lightweight entities (domains, handles, emails, phones) for cross-run pivoting.
+- **Report model fields for investigations.** SearchReport/JSON now carry
+  entities and captures fields (backward-compatible) for investigation
+  exports.
+
+### Changed
+
+- Version bump to 1.5.0.
+
 ## 1.4.0 - 2026-12-08
 
 ### Added

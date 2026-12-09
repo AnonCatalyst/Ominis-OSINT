@@ -4,5 +4,5 @@ An MIT-licensed reconnaissance helper maintained by AnonCatalyst and the
 WinterGate Intelligence Collective. See https://wintergate.org.
 """
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 __all__ = ["__version__"]

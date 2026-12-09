@@ -168,6 +168,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--out", default=_env("OMINIS_OUTPUT_DIR") or "Results",
                        metavar="DIR",
                        help="results directory (default: Results)")
+        p.add_argument("--case", default=_env("OMINIS_CASE", ""), metavar="PATH",
+                       help="import JSON report into a local investigation case")
 
     search_cmd = sub.add_parser("search", help="search the web for a query")
     search_cmd.add_argument("query", nargs="+", help="query text")
@@ -239,6 +241,27 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help="check the local installation")
     doctor.add_argument("--json", action="store_true", dest="as_json",
                         help="print machine-readable doctor output")
+
+    case_cmd = sub.add_parser("case", help="manage a local investigation case workspace")
+    case_sub = case_cmd.add_subparsers(dest="case_action", required=True)
+    case_init = case_sub.add_parser("init", help="create a new case directory/file")
+    case_init.add_argument("path", help="case directory or case.json path")
+    case_init.add_argument("--name", default="", help="case name (default: directory name)")
+    case_add = case_sub.add_parser("add", help="import a JSON report into a case")
+    case_add.add_argument("case", help="case directory or case.json path")
+    case_add.add_argument("report", help="path to an Ominis JSON report")
+    case_add.add_argument("--label", default="", help="optional source label")
+    case_note = case_sub.add_parser("note", help="add an investigator note to a case")
+    case_note.add_argument("case", help="case directory or case.json path")
+    case_note.add_argument("--text", required=True, help="note text")
+    case_show = case_sub.add_parser("show", help="show case summary")
+    case_show.add_argument("case", help="case directory or case.json path")
+    case_show.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable summary")
+    case_report = case_sub.add_parser("report", help="export a merged case report")
+    case_report.add_argument("case", help="case directory or case.json path")
+    case_report.add_argument("--format", type=_formats, default=("json","md","html"),
+                             help="comma-separated: txt,json,csv,md,html,jsonl,all")
+    case_report.add_argument("--out", default="", help="output directory (default: <case>/exports)")
     return parser
 
 
@@ -330,6 +353,19 @@ def cmd_search(args: argparse.Namespace) -> int:
         return EXIT_ERROR
     for name, path in paths.items():
         print(f"{name}: {path}")
+    case_arg = getattr(args, "case", "")
+    if case_arg:
+        from . import case as case_mod
+        json_path = paths.get("json")
+        if json_path is None:
+            json_path = report.write_json(outcome, report.results_path(settings.out_dir, settings.query, "json"))
+            print(f"json: {json_path}")
+        try:
+            result = case_mod.add_report(case_arg, json_path, label=f"search:{settings.query}")
+            print(f"case: imported into {case_mod.case_path(case_arg)} (+{result['added_records']} records, +{result['added_profiles']} profiles, +{result['added_entities']} entities)")
+        except Exception as exc:
+            print(f"error: could not import into case: {exc}", file=sys.stderr)
+            return EXIT_ERROR
     for error in outcome.errors:
         print(f"warning: {error}", file=sys.stderr)
     print(f"{len(outcome.records)} result(s), "
@@ -522,6 +558,58 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return EXIT_OK if ok else EXIT_ERROR
 
 
+def cmd_case(args: argparse.Namespace) -> int:
+    from . import case as case_mod
+
+    action = args.case_action
+    if action == "init":
+        data = case_mod.init_case(args.path, name=args.name)
+        print(f"case: {case_mod.case_path(args.path)}")
+        print(f"name: {data['name']}")
+        return EXIT_OK
+    if action == "add":
+        result = case_mod.add_report(args.case, args.report, label=args.label)
+        print(f"case: {case_mod.case_path(args.case)}")
+        print(f"imported: {result['source']['path']}")
+        print(f"+{result['added_records']} records, +{result['added_profiles']} profiles, +{result['added_entities']} entities")
+        return EXIT_OK
+    if action == "note":
+        case_mod.add_note(args.case, args.text)
+        print(f"note added: {case_mod.case_path(args.case)}")
+        return EXIT_OK
+    if action == "show":
+        data = case_mod.load_case(args.case)
+        summ = case_mod.summary(data)
+        if getattr(args, "as_json", False):
+            import json as _json
+            print(_json.dumps(summ, indent=2, ensure_ascii=False))
+        else:
+            print(f"Case: {summ['name']}")
+            print(f"Path: {case_mod.case_path(args.case)}")
+            print(f"Sources: {summ['sources']}  Notes: {summ['notes']}  Timeline: {summ['timeline']}")
+            print(f"Records: {summ['records']}  Profiles: {summ['profiles']}  Entities: {summ['entities']}")
+            if summ['entity_types']:
+                print("Entity types: " + ", ".join(f"{k}={v}" for k,v in summ['entity_types'].items()))
+        return EXIT_OK
+    if action == "report":
+        data = case_mod.load_case(args.case)
+        merged = case_mod.build_report(data)
+        out_dir = Path(args.out) if args.out else case_mod.case_path(args.case).parent / "exports"
+        formats = args.format or ("json", "md", "html")
+        try:
+            paths = report.write_all(merged, out_dir, formats)
+        except OSError as exc:
+            print(f"error: could not write case report: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        for name, path in paths.items():
+            print(f"{name}: {path}")
+        summ = case_mod.summary(data)
+        print(f"case: {summ['name']} ({summ['records']} records, {summ['profiles']} profiles, {summ['entities']} entities)")
+        return EXIT_OK
+    print(f"error: unknown case action: {action}", file=sys.stderr)
+    return EXIT_USAGE
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = build_parser()
@@ -541,6 +629,7 @@ def main(argv: list[str] | None = None) -> int:
         "username": cmd_username,
         "proxy": cmd_proxy,
         "doctor": cmd_doctor,
+        "case": cmd_case,
     }
     try:
         return handlers[args.command](args)
