@@ -1,6 +1,7 @@
 """Command line interface.
 
 ``ominis search "acme corp"``           one web search, proxies off
+``ominis verify acme``                  identity verification across sources
 ``ominis search "acme corp" --web``     explicitly web-search only
 ``ominis search acme --usr``            username search using the query
 ``ominis search acme --usr bob``        username search for bob only
@@ -146,13 +147,31 @@ def _styxnet_scopes(value: str) -> tuple[str, ...]:
     return chosen or styxnet.DEFAULT_SCOPES
 
 
+def _source_filters(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--platform", action="append", default=None,
+                   metavar="NAME_OR_HOST",
+                   help="limit username sources to platforms matching a name "
+                        "or host (repeatable)")
+    p.add_argument("--category", action="append", default=None, metavar="CAT",
+                   help="limit username sources to a category (repeatable)")
+    p.add_argument("--reliable-only", action="store_true",
+                   help="only check the curated reliable platform sources")
+    p.add_argument("--max-pages", type=_positive,
+                   default=_env_int("OMINIS_MAX_PAGES", 10), metavar="N",
+                   help="maximum deduplicated result pages to inspect "
+                        "(default: 10)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ominis",
-        description="Discover online mentions of a query or username. "
-                    "Proxies are off unless you ask for them.")
+        description="Ominis OSINT Identity Verification Engine: discover "
+                    "online mentions, verify usernames and profiles across "
+                    "5,000+ platform sources, inspect page evidence, and "
+                    "build investigation cases. Proxies are off unless you "
+                    "ask for them.")
     parser.add_argument("--version", action="version",
-                        version=f"Ominis OSINT {__version__}")
+                        version=f"Ominis OSINT Identity Verification Engine {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     def common(p: argparse.ArgumentParser) -> None:
@@ -182,8 +201,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="run the web search lane (default when no username flag is "
              "given; combine with --username to run both lanes)")
     search_cmd.add_argument(
-        "--username", "--usr", dest="username", nargs="?", const="",
-        default=None, metavar="USERNAME",
+        "--username", "--usr", "--verify", dest="username", nargs="?",
+        const="", default=None, metavar="USERNAME",
         help="check a username across platforms; if no value is given the "
              "input query is used. Runs username-only unless --web is also "
              "given")
@@ -232,10 +251,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="number of result pages to inspect (default: 10)")
     search_cmd.add_argument("--quiet", action="store_true",
                             help="do not print each result")
+    _source_filters(search_cmd)
     common(search_cmd)
 
-    user_cmd = sub.add_parser("username", aliases=["usr"],
-                              help="check a username across platforms")
+    user_cmd = sub.add_parser("username", aliases=["usr", "verify"],
+                              help="verify a username across platforms")
     user_cmd.add_argument("username")
     user_cmd.add_argument("--urls", metavar="FILE",
                           help="platform URL template list")
@@ -244,6 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
     user_cmd.add_argument("--all", action="store_true",
                           help="write every checked URL, not only matches")
     user_cmd.add_argument("--quiet", action="store_true")
+    _source_filters(user_cmd)
     common(user_cmd)
 
     proxy_cmd = sub.add_parser("proxy", help="proxy pool tools (opt-in)")
@@ -345,6 +366,14 @@ def _username_lane(args: argparse.Namespace, username: str,
         key_arg = getattr(args, "styxnet_key", "") or (
             username_mod.config_styxnet_key() if use_styxnet else "")
         early = username_mod.run  # keep monkeypatch surface on username_mod
+        filters = {
+            "categories": getattr(args, "category", None),
+            "platform_filter": getattr(args, "platform", None),
+            "reliable_only": bool(getattr(args, "reliable_only", False)),
+        }
+        if getattr(args, "urls", None):
+            raise ValueError("--urls cannot be combined with --platform/"
+                             "--category/--reliable-only")
         outcome = asyncio.run(early(
             username, platforms=None,
             concurrency=username_mod.DEFAULT_CONCURRENCY,
@@ -354,6 +383,9 @@ def _username_lane(args: argparse.Namespace, username: str,
             progress=None if args.quiet else _print_hit,
             use_styxnet=use_styxnet,
             styxnet_key=key_arg,
+            max_pages=int(getattr(args, "max_pages", 10) or 10),
+            max_results=int(getattr(args, "max_results", 50) or 50),
+            **filters,
         ))
     except ValueError:
         raise
@@ -538,7 +570,8 @@ def cmd_search(args: argparse.Namespace) -> int:
             pass
         lane = _LaneArgs()
         for attr in ("timeout", "no_verify", "use_env_proxy", "quiet", "out",
-                     "format", "case", "styxnet"):
+                     "format", "case", "styxnet", "max_pages",
+                     "max_results", "platform", "category", "reliable_only"):
             setattr(lane, attr, getattr(args, attr, None))
         lane.styxnet_key = (settings.styxnet_key
                             if getattr(args, "styxnet", False) else "")
@@ -568,12 +601,21 @@ def cmd_username(args: argparse.Namespace) -> int:
     def progress(hit: username_mod.Hit) -> None:
         _print_hit(hit, show_all=args.all)
 
+    filters = {
+        "categories": getattr(args, "category", None),
+        "platform_filter": getattr(args, "platform", None),
+        "reliable_only": bool(getattr(args, "reliable_only", False)),
+    }
+    if platforms is not None and any(filters.values()):
+        raise ValueError("--urls cannot be combined with --platform/"
+                         "--category/--reliable-only")
     outcome = asyncio.run(username_mod.run(
         args.username, platforms, concurrency=args.concurrency,
         timeout=args.timeout, proxies=settings_proxies,
         verify_tls=not args.no_verify,
         use_env_proxy=args.use_env_proxy,
-        progress=None if args.quiet else progress))
+        max_pages=int(getattr(args, "max_pages", 10) or 10),
+        progress=None if args.quiet else progress, **filters))
     shown = outcome.hits if args.all else outcome.found
     if shown:
         print(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.")
@@ -692,7 +734,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             ok = False
 
     pyver = sys.version.split()[0]
+    add("version", True, __version__)
     add("python", True, pyver)
+    try:
+        catalog = username_mod.load_catalog()
+        add("platform_catalog", bool(catalog),
+            f"{len(catalog)} sources across "
+            f"{len(username_mod.catalog_categories())} categories")
+    except Exception as exc:
+        add("platform_catalog", False, str(exc))
     for module in ("httpx", "bs4", "colorama", "validators"):
         try:
             __import__(module)
@@ -728,8 +778,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     else:
         for c in checks:
             label = c["name"]
-            if label == "python":
+            if label == "version":
+                print(f"Version: {c['detail']}")
+            elif label == "python":
                 print(f"Python: {c['detail']}")
+            elif label == "platform_catalog":
+                print(f"Platform catalog: {c['detail']}" if c['ok']
+                      else f"Platform catalog: FAILED ({c['detail']})")
             elif label.startswith("import:"):
                 mod = label.split(":",1)[1]
                 print(f"import {mod}: {'ok' if c['ok'] else 'FAILED (' + c['detail'] + ')'}")
@@ -861,6 +916,7 @@ def main(argv: list[str] | None = None) -> int:
         "search": cmd_search,
         "username": cmd_username,
         "usr": cmd_username,
+        "verify": cmd_username,
         "proxy": cmd_proxy,
         "doctor": cmd_doctor,
         "case": cmd_case,

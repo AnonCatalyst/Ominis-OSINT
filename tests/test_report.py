@@ -114,7 +114,7 @@ def test_txt_and_markdown_include_the_summary(tmp_path):
     assert "Handle: acme" in text
     assert "Verified: yes" in text
     markdown = written["md"].read_text(encoding="utf-8")
-    assert markdown.startswith("# Ominis search: `Acme Corp`")
+    assert markdown.startswith("# Ominis Identity Verification Engine search: `Acme Corp`")
     assert "- Results: **2**" in markdown
     assert "## Detections" in markdown
     assert "Page metadata: **1**" in markdown
@@ -144,7 +144,7 @@ def test_html_report_is_self_contained(tmp_path):
     path = report.write_all(_sample_report(), tmp_path, ("html",))["html"]
     html = path.read_text(encoding="utf-8")
     assert html.lower().startswith("<!doctype html>")
-    assert "Ominis OSINT report" in html
+    assert "Ominis Identity Verification Engine report" in html
     assert "Acme Corp" in html
     # Assert the rendered anchor/text contains the expected URL (specific context avoids
     # CodeQL's incomplete-URL-substring-sanitization heuristic for sanitization checks).

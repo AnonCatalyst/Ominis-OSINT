@@ -16,7 +16,7 @@ from . import config, engines, search, username as username_mod
 init(autoreset=True)
 
 BANNER = f"""
-{Fore.YELLOW}Ominis-OSINT {Fore.WHITE}- Web Hunter
+{Fore.YELLOW}Ominis-OSINT {Fore.WHITE}- Identity Verification Engine
 {Fore.RED}~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 {Fore.YELLOW}~ {Fore.CYAN}Developer{Fore.YELLOW}: {Fore.WHITE}AnonCatalyst
 {Fore.YELLOW}~ {Fore.CYAN}GitHub{Fore.YELLOW}: {Fore.BLUE}https://github.com/AnonCatalyst
@@ -93,14 +93,18 @@ def run() -> int:
     print(f"{Fore.GREEN}{len(outcome.records)} result(s), "
           f"{len(outcome.profiles)} social profile(s).{Style.RESET_ALL}")
 
-    if _yes("Run a username search too", False):
+    if _yes("Run a username verification too", False):
         name = _ask("Username")
         if name:
-            platforms = username_mod.load_platforms()
-            result = asyncio.run(username_mod.run(
-                name, platforms, proxies=proxies,
-                progress=lambda hit: print(f"{Fore.GREEN}[found]{Fore.WHITE} {hit.url}")
-                if hit.found else None))
+            try:
+                result = asyncio.run(username_mod.run(
+                    name, None, proxies=proxies,
+                    progress=lambda hit: print(
+                        f"{Fore.GREEN}[found]{Fore.WHITE} {hit.url}")
+                    if hit.found else None))
+            except ValueError as exc:
+                print(f"{Fore.RED}{exc}{Style.RESET_ALL}")
+                return 2
             for path in username_mod.write(result, settings.out_dir,
                                            settings.formats).values():
                 print(f"{Fore.GREEN}username{Fore.WHITE}: {path}")

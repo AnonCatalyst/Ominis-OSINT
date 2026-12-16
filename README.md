@@ -1,12 +1,17 @@
-# Ominis-OSINT: Web Hunter 
+# Ominis-OSINT: Identity Verification Engine
 
 [![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Discover online mentions of a query or username, and map the social profiles
-and forums that surface with them. Ominis searches public web results, reports
-what it finds, and gets out of the way.
+**Ominis-OSINT has evolved from its original "Web Hunter" form into a full
+Identity Verification Engine.** It started as a helper for finding online
+mentions of a query. Today it verifies usernames and profiles across 5,000+
+sources, inspects the pages themselves as evidence, extracts structured profile
+metadata, cross-checks results through a dual-engine live-search pipeline,
+correlates findings in investigation cases, and integrates with StyxNet. It
+still performs local web search, but web search is now one lane of a broader
+verification engine.
 
 MIT licensed. Maintained by [AnonCatalyst](https://github.com/AnonCatalyst) with
 the [WinterGate Intelligence Collective](https://wintergate.org).
@@ -23,81 +28,51 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
+## What's new in 1.5.4
 
-## What's new in 1.5.3
+- **Renamed to Ominis-OSINT Identity Verification Engine.** CLI banner, version
+  output, help text, report headings/HTML, package metadata and docs now use
+  the new identity and explain the evolution from Web Hunter.
+- **Verification-focused CLI aliases.** `ominis verify <username>` joins
+  `ominis username` / `ominis usr`, and `--verify` is accepted as an alias for
+  `--username` / `--usr` on `search`.
+- **Source filters and speed controls.** Username verification supports
+  `--platform NAME_OR_HOST`, `--category CAT` (both repeatable) and
+  `--reliable-only` to narrow the 5,110-source catalog, plus `--max-pages N`
+  to cap inspected live-search result pages. The same filters work with
+  `search --usr` and are rejected cleanly when combined with `--urls`.
+- **Richer reports and diagnostics.** Username HTML reports now include full
+  profile metadata (followers/following, join date, location, verification,
+  links, emails) under the new engine branding. `ominis doctor` reports the
+  engine version and platform catalog size/categories. Web-search HTML report
+  summary cards now show the correct result/profile/verified/scanned/page-match
+  counts and profile handles.
+- **Bug fixes and reliability.** Guided wizard now runs the full username
+  verification pipeline (instead of skipping it with a raw template list) when
+  a username is requested; `OMINIS_FORMATS=all` expands correctly in
+  environment-driven settings; case phone entity normalization is simpler and
+  stable; report HTML profile handles no longer render blank.
+- **Deep false-positive validation** live-tested again: fake usernames across
+  hundreds/thousands of random catalog platforms return zero confirmed
+  profiles, while real profiles still match with metadata. Every 200 response
+  must pass soft-404/internal-404, bot/CAPTCHA,
+  login/search/landing/error, placeholder/app-shell, parked-domain,
+  known-hosted-template, redirect-target, structural-evidence and
+  visible-context checks before it is counted as `profile_match`.
 
-- **`--usr` alias for `--username` with optional value.** `ominis search "acme" --usr`
-  and `--username` check the input query as the username. Passing a value
-  (`--usr acme`, `--username acme`) checks that username instead. `--web`
-  runs the web lane alone; `--username`/`--usr` runs username-only unless
-  `--web` is also given, and `ominis search "acme" --web --usr` runs both.
-  `ominis usr acme` is accepted as a subcommand alias for `ominis username`.
-- **Username live-search pipeline.** The username search is now a modular
-  dual-engine pipeline adapted from the web search methodology:
-  - `engine_queriers`: concurrent DuckDuckGo + Bing querying with per-engine
-    parsers (redirect wrappers, pagination), StyxNet routed first when
-    requested with fallback to local scraping, rotated browser headers, and
-    per-engine rate limiting with exponential backoff on 429/503. Engine
-    failures are logged and never abort the other engines.
-  - `url_normalizer`: canonical URL normalization (lowercase scheme/host,
-    tracking-parameter stripping, default ports, trailing slashes, sorted
-    query parameters) and per-run deduplication keeping `source_engines`.
-    No persistent URL index is written.
-  - `page_inspector`: fetches the top N deduplicated pages (default 10) and
-    extracts evidence directly from the page: HTTP status, final URL,
-    metadata, canonical link, JSON-LD, handle, display name, bio, avatar,
-    user ID, verified flag, follower/following counts, location, external
-    links, emails, social handles, and a `signal` (`profile_match`,
-    `weak_mention`, `not_found`, `blocked`, `error`) with a human-readable
-    `detail`. Search snippets are never treated as evidence.
-  - `proxy_manager`: opt-in proxy pool harvesting/validation (TCP connect +
-    live HTTP check, dead/slow/blocked dropped, SOCKS5 preferred, per-request
-    rotation, retry once on a different proxy, class-only run logs). Proxies
-    remain off by default, as before.
-  - `report_writer`: per-search txt/json/csv/md (plus html/jsonl) reports with
-    a summary header (engines queried, raw results, deduplicated results,
-    pages fetched, count by signal) and row-by-row evidence fields.
-  - `orchestrator`: runs aggregation, deduplication, top-N inspection and
-    returns the structured report; every component is independently testable.
-- **5,000+ username sources from StyxNet.** The StyxNet `platform_db` surface,
-  custom and deep platform lists are now shipped as `platform_catalog.json`
-  and used by the username search (5,110 platform sources, 4,900+ unique URL
-  templates). Profile checks also extract Maigret-style metadata (display
-  name, bio, avatar, user ID, followers/following, location, external links,
-  social handles, emails, JSON-LD).
-- **Canonical URLs and hardened request layer for username checks.**
-  Username template checks now send rotating browser headers, retry once on
-  403/429/503, canonicalize final profile URLs, and deduplicate by canonical
-  URL key. Every username report now includes full identity metadata.
-- **Multi-layer false-positive validation.** A 200 response is never accepted
-  on its own. Every username/page row runs through soft-404/internal-404
-  detection (multilingual wording + embedded JSON 404 flags), bot/CAPTCHA
-  blocking, login-wall/search-results/landing/error detection, unrendered
-  template and app-shell/placeholder checks (Telegram, GETTR, LiveTrack24,
-  parked domains, unsupported-browser shells), known hosted-template domain
-  checks, redirect-target checks, structural profile evidence checks, and
-  visible-text profile-context validation. Only rows passing every layer are
-  emitted as `profile_match` / found profiles; unconfirmed rows are discarded
-  from the found set.
-- **Username reports work with cases and every output format.** `ominis
-  username ... --case <case>` imports the username JSON report into the case
-  workspace (timeline + entities), including `--format none` runs. HTML and
-  JSONL outputs for username reports are now real HTML/JSONL (previously the
-  text writer was used under those extensions).
+### Fixed in 1.5.4
 
-### Fixed in 1.5.3
-
-- `username --case` was accepted by the shared options but ignored; it now
-  imports the report into the case workspace and extracts entities from
-  username profile URLs/metadata.
-- `username --format html,jsonl` wrote plain text under those extensions;
-  proper HTML and JSONL writers are now implemented.
-- Username `--concurrency` default raised to 32 for the 5,000+ source catalog.
-- `ominis search --help` crashed on unescaped `%USERPROFILE%` placeholders in
-  the `--styxnet-key` help text; help now renders for every command.
-- `setup.py` package version now matches the engine version (1.5.3).
-- Case report import uses the username report's `username`/`summary.query`
-  for provenance instead of an empty query.
+- Web-search HTML report cards used wrong summary keys and showed zeros for
+  Verified / Scanned / Page matches; they now use real detection/summary values,
+  and profile rows show the detected handle.
+- `ominis wizard` username branch passed a raw platform list, bypassing the
+  live-search pipeline and metadata extraction; it now runs the full pipeline.
+- `Settings.from_env()` did not expand `OMINIS_FORMATS=all`; it does now.
+- Phone entity normalization in cases no longer uses fragile character-index
+  filtering.
+- Username HTML report includes full metadata columns and engine branding.
+- README now contains only the current release; older release notes live in
+  [CHANGELOG.md](CHANGELOG.md).
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -166,7 +141,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.5.3**
+- Latest workstation: **1.0.7** · Current engine: **1.5.4**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -306,12 +281,18 @@ python ominis.py search acme --usr alice          # username-only, explicit hand
 python ominis.py search "acme corp" --web         # web search only
 python ominis.py search "acme corp" --web --usr   # both lanes
 python ominis.py username acme --case mycase      # import into a case workspace
+python ominis.py verify acme --reliable-only      # fast curated verification
+python ominis.py verify acme --category dev       # filter catalog by category
+python ominis.py verify acme --platform github    # filter by name/host
+python ominis.py username acme --max-pages 5      # cap inspected result pages
 ```
 
-`--username` is an alias for `--usr` on `search`; the username flag is
-optional-value: leave it bare to use the input query, or pass a handle after
-it. `username`/`--usr` runs username-only unless `--web` is also given.
-`--web` alone runs only the web search lane.
+`--username` is an alias for `--usr` and `--verify` on `search`; the username
+flag is optional-value: leave it bare to use the input query, or pass a handle
+after it. `username`/`--usr`/`--verify` runs username-only unless `--web` is
+also given. `--web` alone runs only the web search lane. Source filters
+`--platform`, `--category`, `--reliable-only` and `--max-pages` work with the
+username subcommands and with `search --usr`.
 
 The default source surface is the shipped `ominis_src/platform_catalog.json`
 (5,110 platform sources, 4,900+ unique URL templates imported from the StyxNet

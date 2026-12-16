@@ -78,6 +78,11 @@ _HANDLE_KEYS = (
 _HANDLE_JSON = re.compile(
     r'"(?:' + "|".join(_HANDLE_KEYS) + r')"\s*:\s*"([^"]{1,200})"',
     re.IGNORECASE)
+#: Explicit profile identity handle keys (generic ``username`` is often a
+#: route/query echo in SPA data and is weaker evidence).
+_HANDLE_JSON_STRONG = re.compile(
+    r'"(?:' + "|".join(k for k in _HANDLE_KEYS if k != "username")
+    + r')"\s*:\s*"([^"]{1,200})"', re.IGNORECASE)
 _USER_ID_RE = re.compile(
     r'"(?:user_?id|userId|uid|id|externalId|did|steamid)"\s*:\s*["\']?'
     r'([A-Za-z0-9_.:-]{2,80})["\']?', re.IGNORECASE)
@@ -939,6 +944,9 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     handles_json = [_handle_from_value(m.group(1))
                     for m in _HANDLE_JSON.finditer(body_scan)]
     handles_json = [h for h in handles_json if h]
+    strong_handles_json = [_handle_from_value(m.group(1))
+                           for m in _HANDLE_JSON_STRONG.finditer(body_scan)]
+    strong_handles_json = [h for h in strong_handles_json if h]
     canonical_joined = canonical
 
     evidence.title = title
@@ -1001,11 +1009,13 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     matched_structured = any(h.casefold() == target.casefold()
                              for h in handles_json) or bool(
         user_id and user_id.casefold() == target.casefold())
+    strong_structured_match = any(
+        h.casefold() == target.casefold() for h in strong_handles_json)
     matched_jsonld = False
     for block in jsonld:
         block_type = str(block.get("@type") or "")
         if not any(kind in block_type for kind in (
-                "Person", "ProfilePage", "Organization")):
+                "Person", "ProfilePage")):
             continue
         for key in ("name", "alternateName", "identifier", "url", "sameAs",
                     "@id", "mainEntityOfPage"):
@@ -1022,6 +1032,12 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     evidence.visible_mention = visible_match
     evidence.visible_context = ("profile" if visible_match and profile_context
                                 else "incidental" if visible_match else "")
+    # Embedded route/query JSON can echo the handle on an empty SPA page;
+    # require rendered/visible or metadata evidence alongside it.
+    structured_evidence = bool(
+        matched_structured and (
+            strong_structured_match or structure_score >= 1 or visible_match
+            or matched_title or matched_og_title or matched_meta))
     profile_url_shape = False
     if validation.mentions(urllib.parse.unquote(str(fin or raw_url)), target) and (
             final_handle.casefold() == target.casefold()
@@ -1037,9 +1053,9 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
         hits.append("meta/og:description")
     if matched_display and not (matched_title or matched_og_title or matched_meta):
         hits.append("display name")
-    if matched_structured:
+    if structured_evidence:
         hits.append("structured identity data")
-    if matched_jsonld and not matched_structured:
+    if matched_jsonld and not structured_evidence:
         hits.append("JSON-LD structured data")
     if matched_canonical and canonical_handle.casefold() == target.casefold():
         hits.append("canonical URL")
@@ -1052,12 +1068,12 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     # handle-shaped canonical for unknown handles); require a page-content or
     # structured identity signal for profile_match.
     strong = bool(matched_title or matched_og_title or matched_meta
-                  or matched_structured
+                  or structured_evidence
                   or matched_jsonld
                   or (matched_display and structure_score >= 2)
                   or (visible_match and profile_context))
     profile_evidence = bool(
-        matched_structured or matched_jsonld
+        structured_evidence or matched_jsonld
         or (visible_match and profile_context) or structure_score >= 1)
     if strong and not profile_evidence:
         evidence.signal = "weak_mention"

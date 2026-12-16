@@ -276,6 +276,8 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform("Dribbble", ("dribbble.com",),
              r"^/(?!search|jobs|tags|stories|shots|designers|resources)"
              r"([A-Za-z0-9._-]{1,60})/?$", "photo", 80),
+    Platform("Figma", ("figma.com",),
+             r"^/@([A-Za-z0-9._-]{1,60})/?$", "design", 85),
     Platform("ArtStation", ("artstation.com",),
              r"^/(?!artwork|jobs|contests|learning|search|marketplace)"
              r"([A-Za-z0-9._-]{1,60})/?$", "photo", 75),

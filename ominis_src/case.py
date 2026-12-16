@@ -134,7 +134,6 @@ def _norm_entity(kind: str, value: str) -> tuple[str, str] | None:
     if kind == "handle":
         value = value.lstrip("@").lower()
     if kind == "phone":
-        value = "".join(ch for ch in value if ch.isdigit() or (ch == "+" and not value[value.index(ch)+1:].count("+")))
         value = re_sub_phone(value)
     if not value:
         return None

@@ -194,7 +194,8 @@ class Settings:
             "serpbase_key": os.environ.get("SERPBASE_API_KEY", "")
             or os.environ.get("OMINIS_SERPBASE_KEY", ""),
             "out_dir": Path(os.environ.get("OMINIS_OUTPUT_DIR", "Results")),
-            "formats": _split(os.environ.get("OMINIS_FORMATS")) or ("txt", "json"),
+            "formats": expand_formats(
+                _split(os.environ.get("OMINIS_FORMATS")) or ("txt", "json")),
             "scan_pages": (os.environ.get("OMINIS_SCAN_PAGES", "").strip()
                            .lower() not in {"0", "false", "no", "off"}),
             "scan_limit": _env_int("OMINIS_SCAN_LIMIT", 10),

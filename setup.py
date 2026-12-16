@@ -1,4 +1,4 @@
-"""Package metadata for Ominis-OSINT.
+"""Package metadata for Ominis-OSINT Identity Verification Engine.
 
 MIT licensed. Maintained by AnonCatalyst with the WinterGate Intelligence
 Collective. https://wintergate.org
@@ -13,7 +13,7 @@ README = (HERE / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="ominis-osint-suite",
-    version="1.5.3",
+    version="1.5.4",
     packages=find_packages(include=["ominis_src", "ominis_src.*"]),
     package_data={"ominis_src": ["*.json", "*.txt"]},
     py_modules=["ominis"],
@@ -42,8 +42,9 @@ setup(
         ],
     },
     include_package_data=True,
-    description="Discover online mentions of a query or username. "
-                "Identify potential social profiles and forums.",
+    description="Ominis OSINT Identity Verification Engine: discover online "
+                "mentions, verify usernames and profiles across thousands of "
+                "sources, inspect page evidence and build investigation cases.",
     long_description=README,
     long_description_content_type="text/markdown",
     author="AnonCatalyst",
@@ -69,5 +70,5 @@ setup(
         "Topic :: Security",
         "Topic :: Internet :: WWW/HTTP",
     ],
-    keywords="osint reconnaissance search username privacy",
+    keywords="osint identity verification reconnaissance search username privacy",
 )

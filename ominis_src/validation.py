@@ -57,6 +57,8 @@ MISSING_RE = re.compile(
     r"account\s*(?:suspended|deactivated|deleted|removed|terminated|disabled)|"
     r"(?:user|profile|account|this\s+page|page)\s*(?:is\s*)?unavailable|"
     r"couldn['\u2019]?t\s*find|could\s*not\s*find|"
+    r"this\s*page\s*could\s*not\s*be\s*found|"
+    r"nothing\s*(?:to\s*discover|was\s*found|here|found)|"
     r"no\s*results?(?:\s*found)?|no\s*member|no\s*profile|"
     r"this\s*page\s*(?:isn['\u2019]?t|is\s*not)\s*available|"
     r"sorry,?\s*this\s*page|"

@@ -7,6 +7,38 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.4 - 2026-12-16
+
+### Added
+
+- **Renamed to Ominis-OSINT Identity Verification Engine.** CLI version
+  output, help text, wizard banner, report headings/HTML and package metadata
+  reflect the evolved identity; context explains web search is now one lane of
+  a broader verification engine.
+- **`ominis verify` alias** for the username verifier and `--verify` alias for
+  `--username`/`--usr` on `search`.
+- **Source filters and limits for username verification:** `--platform
+  NAME_OR_HOST` and `--category CAT` (repeatable), `--reliable-only`, and
+  `--max-pages N`. Filters work with `search --usr` as well and reject
+  conflicting `--urls` usage clearly.
+- **Richer username HTML reports** with followers/following, join date,
+  location, verification flag, links and emails under the new branding.
+- **Doctor diagnostics:** reports engine version plus platform catalog source
+  and category counts.
+- **Quality-of-life test suite** covering aliases, filters, branding, doctor
+  output, report HTML cards and config format expansion.
+
+### Fixed
+
+- Web-search HTML report summary cards now use the real detection/summary keys
+  (Verified, Scanned, Page matches) instead of showing zero, and profile rows
+  render the detected handle instead of a blank username.
+- Guided wizard username branch now runs the full verification pipeline
+  instead of passing a raw platform list that skipped live search and metadata.
+- `Settings.from_env()` now expands `OMINIS_FORMATS=all` correctly.
+- Case phone entity normalization simplified/stable.
+- README documents only the current release; older notes live in CHANGELOG.
+
 ## 1.5.3 - 2026-12-16
 
 ### Added

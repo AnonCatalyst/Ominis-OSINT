@@ -1,6 +1,6 @@
 """Ominis Investigation Workstation.
 
-A native Qt desk for the Ominis OSINT engine. The command line suite stays
+A native Qt desk for the Ominis Identity Verification Engine. The command line suite stays
 separate; this package only depends on it.
 """
 

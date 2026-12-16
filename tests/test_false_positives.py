@@ -301,6 +301,50 @@ async def test_check_one_rejects_spa_shell_redirect_without_content():
 
 
 @pytest.mark.asyncio
+async def test_check_one_rejects_nextjs_empty_state_and_query_handle_echo():
+    html = ('<title>Arduino Project Hub</title><body>'
+            "<p>Oh no! Nothing to discover here. go home</p>"
+            '<script id="__NEXT_DATA__" type="application/json">'
+            '{"props":{"pageProps":{}},"query":{"username":"acme"}}</script>'
+            "</body>")
+    def handler(request):
+        return httpx.Response(200, text=html,
+                              request=httpx.Request(
+                                  "GET", "https://projecthub.arduino.cc/acme"))
+    meta = {"name": "Arduino Project Hub", "url": "",
+            "category": "dev", "reliable": False}
+    async with _client(handler) as client:
+        hit = await username.check_one(
+            client, "acme", "https://create.arduino.cc/projecthub/", meta=meta)
+    assert hit.found is False
+    assert hit.signal == "not_found"
+
+
+@pytest.mark.asyncio
+async def test_check_one_rejects_structured_echo_without_rendered_content():
+    html = ('<title>App Shell</title><body><div id="root"></div>'
+            '<script>window.__STATE__={"username":"acme","id":"12345"}</script>'
+            "</body>")
+    def handler(request):
+        return httpx.Response(200, text=html,
+                              request=httpx.Request(
+                                  "GET", "https://example.com/acme"))
+    async with _client(handler) as client:
+        hit = await username.check_one(client, "acme", "https://example.com/")
+    assert hit.found is False
+
+
+def test_page_inspector_rejects_structured_echo_without_content():
+    html = ('<title>App Shell</title><body><div id="root"></div>'
+            '<script>window.__STATE__={"username":"acme","id":"12345"}</script>'
+            "</body>")
+    ev = page_inspector.extract_evidence(
+        "acme", "https://example.com/acme", 200,
+        "https://example.com/acme", html)
+    assert ev.signal != "profile_match"
+
+
+@pytest.mark.asyncio
 async def test_check_one_telegram_placeholder_vs_real_profile():
     fake_html = ('<html><title>Telegram: Contact @acme</title>'
                  '<meta property="og:title" content="Telegram: Contact @acme">'

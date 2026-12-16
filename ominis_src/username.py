@@ -130,6 +130,7 @@ class PageInfo:
     canonical: str = ""
     og_url: str = ""
     handles: tuple[str, ...] = ()
+    strong_handles: tuple[str, ...] = ()
     visible: str = ""
     embedded_missing: bool = False
 
@@ -143,6 +144,18 @@ _HANDLE_KEYS = (
 _HANDLE_JSON = re.compile(
     r'"(?:' + "|".join(_HANDLE_KEYS) + r')"\s*:\s*"([^"]{1,200})"',
     re.IGNORECASE)
+#: Handle keys that are explicit profile identity fields.  Generic
+#: ``"username"`` is often just a route/query echo in SPA page data and is
+#: treated as weaker evidence unless the page also renders profile content.
+_HANDLE_JSON_STRONG = re.compile(
+    r'"(?:' + "|".join(k for k in _HANDLE_KEYS if k != "username")
+    + r')"\s*:\s*"([^"]{1,200})"', re.IGNORECASE)
+
+
+def _strong_handles_from_body(body: str) -> tuple[str, ...]:
+    values = (_handle_from_value(match.group(1))
+              for match in _HANDLE_JSON_STRONG.finditer(body[:MAX_BODY_SCAN]))
+    return tuple(dict.fromkeys(value for value in values if value))
 
 
 STATE_LABELS = report.SIGNAL_LABELS
@@ -361,6 +374,64 @@ def catalog_groups() -> dict[str, int]:
     return groups
 
 
+def catalog_categories() -> dict[str, int]:
+    """Return ``{category: count}`` for the shipped platform catalog."""
+    counts: dict[str, int] = {}
+    for entry in load_catalog():
+        key = str(entry.get("category") or "other")
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
+def filter_catalog_templates(
+    *,
+    categories: Iterable[str] | None = None,
+    platform_filter: Iterable[str] | None = None,
+    reliable_only: bool = False,
+) -> list[str]:
+    """Return catalog URL templates matching the quality-of-life filters.
+
+    ``categories`` matches category names case-insensitively; ``platform_filter``
+    matches platform name, host or URL template substring; ``reliable_only``
+    keeps the curated reliable sources.
+    """
+    wanted_categories = {
+        str(part).strip().casefold()
+        for value in (categories or []) for part in str(value).split(",")
+        if str(part).strip()
+    }
+    wanted_platforms = [
+        str(part).strip().casefold()
+        for value in (platform_filter or []) for part in str(value).split(",")
+        if str(part).strip()
+    ]
+    templates: list[str] = []
+    seen: set[str] = set()
+    for entry in load_catalog():
+        url = entry["url"]
+        if url in seen:
+            continue
+        category = str(entry.get("category") or "other").casefold()
+        name = str(entry.get("name") or "").casefold()
+        if wanted_categories and category not in wanted_categories:
+            continue
+        if reliable_only and not entry.get("reliable"):
+            continue
+        if wanted_platforms:
+            try:
+                host = (urllib.parse.urlsplit(
+                    url.replace("{u}", "x").replace("{username}", "x")).hostname
+                    or "").casefold()
+            except ValueError:
+                host = ""
+            haystack = f"{name} {host} {url.casefold()}"
+            if not any(token in haystack for token in wanted_platforms):
+                continue
+        seen.add(url)
+        templates.append(url)
+    return templates
+
+
 def _text(node) -> str:
     return utils.clean_text(node.get_text(" ", strip=True)) if node else ""
 
@@ -402,6 +473,7 @@ def parse_page_info(body: str) -> PageInfo:
                               for match in _HANDLE_JSON.finditer(
                                   body[:MAX_BODY_SCAN]))
         if handle)
+    strong_handles = _strong_handles_from_body(body)
     embedded_missing = bool(_EMBEDDED_MISSING.search(body[:MAX_BODY_SCAN]))
     for node in soup(["script", "style", "noscript", "template", "svg",
                       "iframe", "title"]):
@@ -413,7 +485,8 @@ def parse_page_info(body: str) -> PageInfo:
     visible = utils.clean_text(body_root.get_text(" ", strip=True))
     return PageInfo(title=title, description=description, og_title=og_title,
                     og_description=og_description, canonical=canonical,
-                    og_url=og_url, handles=handles, visible=visible,
+                    og_url=og_url, handles=handles,
+                    strong_handles=strong_handles, visible=visible,
                     embedded_missing=embedded_missing)
 
 
@@ -673,6 +746,10 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     metadata_desc_hit = _mentions(meta_desc_text, username)
     structured_hit = any(
         handle.casefold() == username.casefold() for handle in info.handles)
+    strong_structured_hit = any(
+        handle.casefold() == username.casefold()
+        for handle in getattr(info, "strong_handles", ()))
+    visible_mention = bool(visible and _mentions(visible, username))
     # A canonical link naming the handle is supporting evidence only: some
     # single-page apps (e.g. Twitch) emit a handle-shaped canonical for
     # unregistered handles too, so canonical alone never confirms a profile.
@@ -680,13 +757,21 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
                     and validation.body_match_strong(visible, username))
     visible_profile = bool(scan_body and visible
                            and validation.profile_context(visible, username))
+    # Next.js/SPA pages often echo the route/query handle in embedded JSON even
+    # on an empty/not-found page.  A structured handle is real evidence only
+    # when the page also renders profile-like content or names the handle in
+    # its metadata/title/body.
+    structured_evidence = bool(
+        structured_hit and (strong_structured_hit or structure >= 1
+                            or visible_mention or visible_profile
+                            or metadata_title_hit or metadata_desc_hit))
     # A redirect only becomes a hit when the destination page itself carries
     # content evidence; an app shell that merely echoes the handle in its URL
     # (e.g. Garmin Connect) is not a profile.
     if (redirected and not validation.final_url_looks_like_utility(
             url, final_url, username)
-            and (metadata_title_hit or metadata_desc_hit or structured_hit
-                 or body_hit or visible_profile)):
+            and (metadata_title_hit or metadata_desc_hit
+                 or structured_evidence or body_hit or visible_profile)):
         hit.matched, hit.match = True, "redirect"
         hit.signal = "profile_match"
         hit.detail = "Redirect target is a profile URL with page evidence for the handle."
@@ -696,7 +781,7 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     # not enough: an echoed title/description with no rendered profile content
     # or structured identity is treated as an unconfirmed mention.
     if (meta is not None and (metadata_title_hit or metadata_desc_hit)
-            and not (structured_hit or body_hit or visible_profile
+            and not (structured_evidence or body_hit or visible_profile
                      or structure >= 1)):
         hit.signal = "weak_mention"
         hit.detail = ("Handle only appears in page metadata with no rendered "
@@ -708,7 +793,7 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
         hit.detail = "Handle found in page title or og:title."
         _enrich_hit(hit, body_text, username)
         return hit
-    if structured_hit:
+    if structured_evidence:
         hit.matched, hit.match = True, "structured"
         hit.signal = "profile_match"
         hit.detail = "Handle found in structured page data."
@@ -898,7 +983,10 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
               use_styxnet: bool = False,
               styxnet_key: str = "",
               styxnet_endpoint: str = "",
-              auto_proxies: bool = False) -> UsernameReport:
+              auto_proxies: bool = False,
+              categories: Iterable[str] | None = None,
+              platform_filter: Iterable[str] | None = None,
+              reliable_only: bool = False) -> UsernameReport:
     username = _valid_username(username)
     outcome = UsernameReport(username=username,
                              started=datetime.now(timezone.utc)
@@ -909,9 +997,18 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
         if not templates:
             raise ValueError("no platform URLs to check")
     else:
-        templates = load_platforms()
         if include_catalog is False:
             templates = []
+        elif categories or platform_filter or reliable_only:
+            templates = filter_catalog_templates(
+                categories=categories, platform_filter=platform_filter,
+                reliable_only=reliable_only)
+            if not templates:
+                raise ValueError(
+                    "no platform sources match the selected --platform/"
+                    "--category/--reliable-only filters")
+        else:
+            templates = load_platforms()
     # The shipped list has historical duplicates, and a custom list may too.
     # Checking the same URL twice inflated "checked" and doubled its errors.
     # Canonical profile URLs are used as the dedupe key.
@@ -948,7 +1045,8 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
                 timeout=timeout, proxies=tuple(proxies or ()),
                 auto_proxies=auto_proxies, allow_direct=True,
                 use_styxnet=use_styxnet,
-                styxnet_key=styxnet_key or config_styxnet_key(),
+                styxnet_key=(styxnet_key or (config_styxnet_key()
+                                              if use_styxnet else "")),
                 styxnet_endpoint=styxnet_endpoint or _styxnet_endpoint(),
                 verify_tls=verify_tls, use_env_proxy=use_env_proxy)
         except Exception as exc:
@@ -1073,16 +1171,26 @@ def _write_html(outcome: UsernameReport) -> str:
         for key, value in counts.items())
     rows = []
     for hit in outcome.found:
+        details = []
+        for label, value in (
+                ("Followers", hit.followers), ("Following", hit.following),
+                ("Joined", hit.join_date), ("Location", hit.location),
+                ("User ID", hit.user_id), ("Verified", "yes" if hit.verified else ""),
+                ("Links", ", ".join(hit.external_links)),
+                ("Emails", ", ".join(hit.emails))):
+            if value not in (None, "", False, []):
+                details.append(f"{label}: {value}")
         rows.append(
             "<tr>"
             f"<td><a href='{esc(hit.url)}' rel='noopener noreferrer'>{esc(hit.url)}</a></td>"
             f"<td>{esc(hit.platform)}</td><td>{esc(hit.category)}</td>"
             f"<td>{esc(hit.handle)}</td><td>{esc(hit.display_name)}</td>"
             f"<td>{esc(hit.bio)}</td><td>{esc(hit.title)}</td>"
+            f"<td>{esc('; '.join(details))}</td>"
             f"<td>{esc(STATE_LABELS.get(hit.match, hit.match))}</td>"
             f"<td>{esc(hit.confidence)}</td></tr>")
     return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Username search: {esc(outcome.username)}</title>
+<html lang="en"><head><meta charset="utf-8"><title>Ominis Identity Verification Engine - {esc(outcome.username)}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:26px}}
 h1{{margin:0 0 4px}} .muted{{color:#8b949e}}
@@ -1093,12 +1201,13 @@ table{{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}}
 th,td{{border:1px solid #30363d;padding:6px 8px;text-align:left;vertical-align:top}}
 th{{background:#161b22}} a{{color:#58a6ff}}
 </style></head><body>
-<h1>Username search: {esc(outcome.username)}</h1>
-<p class="muted">{esc(outcome.started)} · checked {len(outcome.hits)} · found {len(outcome.found)}</p>
+<h1>Ominis Identity Verification Engine: {esc(outcome.username)}</h1>
+<p class="muted">Generated {esc(outcome.started)} - checked {len(outcome.hits)} - found {len(outcome.found)}</p>
 <div class="cards">{cards}</div>
 <table><thead><tr><th>URL</th><th>Platform</th><th>Category</th><th>Handle</th>
-<th>Display name</th><th>Bio</th><th>Title</th><th>Matched on</th><th>Confidence</th></tr></thead>
-<tbody>{''.join(rows) or '<tr><td colspan="9">No matches</td></tr>'}</tbody></table>
+<th>Display name</th><th>Bio</th><th>Title</th><th>Profile metadata</th><th>Matched on</th><th>Confidence</th></tr></thead>
+<tbody>{''.join(rows) or '<tr><td colspan="10">No matches</td></tr>'}</tbody></table>
+<p class="muted">Generated by Ominis Identity Verification Engine. Snippets are not evidence; every row was fetched and inspected.</p>
 </body></html>
 """
 
