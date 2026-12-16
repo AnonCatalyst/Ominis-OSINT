@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import inspect
 import json
+import random
 import re
 import urllib.parse
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -23,9 +26,29 @@ import httpx
 from . import config, platforms, report, utils
 
 DEFAULT_PLATFORMS = Path(__file__).with_name("urls.txt")
+DEFAULT_CATALOG = Path(__file__).with_name("platform_catalog.json")
+DEFAULT_CONCURRENCY = 32
 DEFAULT_USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                       "AppleWebKit/537.36 (KHTML, like Gecko) "
                       "Chrome/126.0 Safari/537.36")
+USER_AGENTS = (
+    DEFAULT_USER_AGENT,
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_6) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) "
+    "Gecko/20100101 Firefox/128.0",
+)
+BROWSER_HEADERS = {
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,"
+              "image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+}
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 #: YouTube and Pinterest put hundreds of kilobytes of script before the
 #: <title> tag. A 200 KB cap silently missed every YouTube profile.
@@ -64,10 +87,30 @@ class Hit:
     #: The account identifier the check read from the URL or page.
     handle: str = ""
     source: str = "local"
+    #: Structured pipeline fields (page evidence and identity metadata).
+    final_url: str = ""
+    canonical_url: str = ""
+    signal: str = ""
+    detail: str = ""
+    display_name: str = ""
+    bio: str = ""
+    avatar_url: str = ""
+    user_id: str = ""
+    verified: bool = False
+    followers: int | None = None
+    following: int | None = None
+    location: str = ""
+    external_links: list[str] = field(default_factory=list)
+    emails: list[str] = field(default_factory=list)
+    social_handles: dict[str, str] = field(default_factory=dict)
+    jsonld: list[dict] = field(default_factory=list)
+    engine: str = ""
+    source_engines: list[str] = field(default_factory=list)
+    query: str = ""
 
     @property
     def found(self) -> bool:
-        return self.matched and not self.error
+        return bool(self.matched and not self.error)
 
 
 @dataclass
@@ -119,6 +162,14 @@ class UsernameReport:
     started: str = field(default_factory=lambda: datetime.now(timezone.utc)
                          .isoformat(timespec="seconds"))
     hits: list[Hit] = field(default_factory=list)
+    finished: str = ""
+    engines_queried: list[str] = field(default_factory=list)
+    raw_results: int = 0
+    dedup_results: list[dict] = field(default_factory=list)
+    pages_fetched: int = 0
+    failures: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    proxy_log: list[dict] = field(default_factory=list)
 
     @property
     def found(self) -> list[Hit]:
@@ -127,6 +178,16 @@ class UsernameReport:
     @property
     def errors(self) -> list[Hit]:
         return [hit for hit in self.hits if hit.error]
+
+    def signal_counts(self) -> dict[str, int]:
+        counts = {"profile_match": 0, "weak_mention": 0, "not_found": 0,
+                  "blocked": 0, "error": 0}
+        for hit in self.hits:
+            signal = hit.signal or (
+                "profile_match" if hit.found else
+                ("error" if hit.error else "not_found"))
+            counts[signal] = counts.get(signal, 0) + 1
+        return counts
 
     def detections(self) -> dict[str, object]:
         """Roll up what confirmed the profiles this check found."""
@@ -144,16 +205,31 @@ class UsernameReport:
                 report.SIGNAL_STRENGTH.get(
                     hit.match, "strong" if hit.matched else "none")
                 for hit in found),
+            "signal_counts": self.signal_counts(),
         }
 
     def summary(self) -> dict[str, object]:
+        counts = self.signal_counts()
+        engines = list(self.engines_queried)
         return {
             "username": self.username,
+            "query": self.username,
             "started": self.started,
+            "finished": self.finished,
             "found": len(self.found),
             "checked": len(self.hits),
             "errors": len(self.errors),
             "detections": self.detections(),
+            "total_engines_queried": len(engines),
+            "engines_queried": engines,
+            "total_raw_results": int(self.raw_results),
+            "total_deduplicated_results": max(len(self.dedup_results),
+                                              len(self.hits) if not self.dedup_results else 0),
+            "total_pages_fetched": int(self.pages_fetched or len(self.hits)),
+            "signal_counts": counts,
+            "count_by_signal": counts,
+            "failures": len(self.failures),
+            "notes": list(self.notes),
         }
 
 
@@ -163,6 +239,8 @@ def profile_url(base: str, username: str) -> str:
         raise ValueError("empty platform URL")
     if "{username}" in base:
         return base.replace("{username}", username)
+    if "{u}" in base:
+        return base.replace("{u}", username)
     parsed = urllib.parse.urlsplit(base)
     segments = [part for part in parsed.path.split("/") if part]
     if segments and segments[-1].lstrip("@~") == username:
@@ -174,7 +252,41 @@ def profile_url(base: str, username: str) -> str:
     return f"{base}/{username}"
 
 
-def load_platforms(path: str | Path = DEFAULT_PLATFORMS) -> list[str]:
+def load_platforms(path: str | Path | None = None) -> list[str]:
+    """Load URL templates.
+
+    With an explicit path, a plain one-URL-per-line file (``--urls FILE``) is
+    read exactly as before.  With no path, the shipped StyxNet-derived
+    platform catalog (5000+ sources) is returned, merged with any legacy
+    ``urls.txt`` templates not already present.
+    """
+    if path is None:
+        templates: list[str] = []
+        seen: set[str] = set()
+        try:
+            for entry in load_catalog():
+                template = str(entry.get("url") or "").strip()
+                if not template or template in seen:
+                    continue
+                seen.add(template)
+                templates.append(template)
+        except OSError:
+            templates = []
+        try:
+            legacy = _read_template_file(DEFAULT_PLATFORMS)
+        except OSError:
+            legacy = []
+        for template in legacy:
+            if template not in seen:
+                seen.add(template)
+                templates.append(template)
+        if templates:
+            return templates
+        path = DEFAULT_PLATFORMS
+    return _read_template_file(Path(path))
+
+
+def _read_template_file(path: str | Path) -> list[str]:
     # utf-8-sig drops the BOM Notepad and PowerShell add to a saved list.
     # Without it the first URL keeps an invisible character and fails with
     # "Request URL is missing an 'http://' or 'https://' protocol".
@@ -190,6 +302,62 @@ def load_platforms(path: str | Path = DEFAULT_PLATFORMS) -> list[str]:
         seen.add(template)
         templates.append(template)
     return templates
+
+
+def load_catalog(path: str | Path = DEFAULT_CATALOG) -> list[dict]:
+    """Load the shipped 5000+ platform source catalog (StyxNet platform_db)."""
+    import json as _json
+
+    raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+    payload = _json.loads(raw)
+    items = payload.get("platforms") if isinstance(payload, dict) else payload
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        out.append({
+            "name": str(item.get("name") or "").strip(),
+            "url": url,
+            "category": str(item.get("category") or "").strip().lower(),
+            "search_url": item.get("search_url") or None,
+            "group": str(item.get("group") or "surface").strip().lower(),
+            "reliable": bool(item.get("reliable")),
+        })
+    return out
+
+
+@lru_cache(maxsize=1)
+def catalog_metadata() -> dict[str, dict]:
+    """Map URL templates in the catalog to their platform metadata."""
+    mapping: dict[str, dict] = {}
+    for entry in load_catalog():
+        key = entry["url"]
+        current = mapping.get(key)
+        if current is None or (entry.get("reliable") and
+                               not current.get("reliable")):
+            mapping[key] = entry
+    return mapping
+
+
+def catalog_count() -> int:
+    """Number of platform sources in the shipped catalog."""
+    try:
+        return len(load_catalog())
+    except (OSError, ValueError):
+        return 0
+
+
+def catalog_groups() -> dict[str, int]:
+    groups: dict[str, int] = {}
+    for entry in load_catalog():
+        key = str(entry.get("group") or "surface")
+        groups[key] = groups.get(key, 0) + 1
+    return groups
 
 
 def _text(node) -> str:
@@ -293,26 +461,123 @@ def _error_text(exc: Exception) -> str:
     return f"{type(exc).__name__}: {detail}"
 
 
+def _enrich_hit(hit: Hit, body: str, username: str) -> None:
+    """Fill identity fields and detail text from the fetched page body."""
+    try:
+        from . import page_inspector
+        evidence = page_inspector.extract_evidence(
+            username, hit.url, hit.status, hit.final_url or hit.url, body)
+    except Exception:
+        return
+    hit.display_name = evidence.display_name or hit.display_name
+    hit.bio = evidence.bio or hit.bio
+    hit.avatar_url = evidence.avatar_url or hit.avatar_url
+    hit.user_id = evidence.user_id or hit.user_id
+    hit.verified = bool(evidence.verified or hit.verified)
+    hit.followers = evidence.followers if evidence.followers is not None else hit.followers
+    hit.following = evidence.following if evidence.following is not None else hit.following
+    hit.location = evidence.location or hit.location
+    if evidence.external_links:
+        hit.external_links = evidence.external_links
+    if evidence.emails:
+        hit.emails = evidence.emails
+    if evidence.social_handles:
+        hit.social_handles = evidence.social_handles
+    if evidence.jsonld:
+        hit.jsonld = evidence.jsonld
+    if not hit.platform and evidence.platform:
+        hit.platform = evidence.platform
+    if not hit.category and evidence.category:
+        hit.category = evidence.category
+    if not hit.detail and evidence.detail:
+        hit.detail = evidence.detail
+    if not hit.title and evidence.title:
+        hit.title = evidence.title
+    if not hit.description and evidence.bio:
+        hit.description = evidence.bio
+
+
+def _browser_headers() -> dict[str, str]:
+    headers = dict(BROWSER_HEADERS)
+    headers["User-Agent"] = random.choice(USER_AGENTS)
+    headers["Sec-CH-UA"] = ('"Not_A Brand";v="8", "Chromium";v="126", '
+                            '"Google Chrome";v="126"')
+    headers["Sec-CH-UA-Mobile"] = "?0"
+    headers["Sec-CH-UA-Platform"] = '"Windows"'
+    return headers
+
+
+def _client_accepts_headers(client: httpx.AsyncClient) -> bool:
+    try:
+        params = inspect.signature(client.get).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(param.kind is inspect.Parameter.VAR_KEYWORD
+               or param.name == "headers" for param in params)
+
+
+async def _request_page(client: httpx.AsyncClient, url: str, *,
+                        timeout: float, accept_headers: bool):
+    if accept_headers:
+        return await client.get(url, timeout=timeout, follow_redirects=True,
+                                headers=_browser_headers())
+    return await client.get(url, timeout=timeout, follow_redirects=True)
+
+
 async def check_one(client: httpx.AsyncClient, username: str, base: str,
-                    *, timeout: float = 15.0, scan_body: bool = True) -> Hit:
+                    *, timeout: float = 15.0, scan_body: bool = True,
+                    meta: dict | None = None,
+                    retries: int = 1) -> Hit:
     url = profile_url(base, username)
     detected = platforms.detect_profiles(url)
     details: dict[str, object] = detected[0] if detected else {}
-    platform = str(details.get("platform") or platforms.host_label(url))
+    platform = str(details.get("platform") or "")
     category = str(details.get("category") or "")
     confidence = int(details.get("confidence") or 0)
     handle = str(details.get("handle") or username)
+    if meta:
+        if not platform:
+            platform = str(meta.get("name") or "")
+            if not category:
+                category = str(meta.get("category") or "")
+            confidence = 70 if meta.get("reliable") else 60
+        elif meta.get("reliable") and not confidence:
+            confidence = 70
+    if not platform:
+        platform = platforms.host_label(url)
+    final_url = url
+    accept_headers = _client_accepts_headers(client)
     try:
-        response = await client.get(url, timeout=timeout,
-                                    follow_redirects=True)
+        response = await _request_page(client, url, timeout=timeout,
+                                       accept_headers=accept_headers)
+        attempt = 0
+        while (response.status_code in (403, 429, 503)
+               and attempt < max(0, retries)):
+            attempt += 1
+            await asyncio.sleep(0.4 * attempt)
+            response = await _request_page(client, url, timeout=timeout,
+                                           accept_headers=accept_headers)
     except httpx.HTTPError as exc:
         return Hit(username=username, url=url, platform=platform,
                    category=category, confidence=confidence, handle=handle,
-                   error=_error_text(exc))
-    hit = Hit(username=username, url=str(response.url),
+                   error=_error_text(exc), signal="error",
+                   detail=f"Request failed: {_error_text(exc)}",
+                   final_url=final_url, engine="platform",
+                   source_engines=["platform"])
+    final_url = str(response.url)
+    canonical = utils.canonical_url(final_url) or final_url
+    hit = Hit(username=username, url=final_url,
               status=response.status_code, platform=platform,
-              category=category, confidence=confidence, handle=handle)
+              category=category, confidence=confidence, handle=handle,
+              final_url=final_url, canonical_url=canonical,
+              engine="platform", source_engines=["platform"])
+    if response.status_code in (401, 403, 429):
+        hit.signal = "blocked"
+        hit.detail = f"Blocked by the server (HTTP {response.status_code})."
+        return hit
     if response.status_code != 200:
+        hit.signal = "not_found"
+        hit.detail = f"The page returned HTTP {response.status_code}."
         return hit
     info = parse_page_info(response.text)
     hit.title = info.title or info.og_title
@@ -320,46 +585,76 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     # A soft 404 is a 200 page that says the account is gone. Never let a
     # footer mention of the username turn that into a "found".
     if any(marker in hit.title.casefold() for marker in _MISSING_MARKERS):
+        hit.signal = "not_found"
+        hit.detail = "Soft 404: the page title says the account does not exist."
         return hit
     if info.embedded_missing:
+        hit.signal = "not_found"
+        hit.detail = "Soft 404: embedded page data marks the profile missing."
         return hit
+    # Bot challenge / CAPTCHA pages return 200 and must not be mistaken for a
+    # profile even if the handle is echoed in the page.
+    try:
+        from . import page_inspector
+        if page_inspector._looks_blocked(0, response.text[:8000].casefold(),
+                                         hit.title.casefold()):
+            hit.signal = "blocked"
+            hit.detail = "Blocked by a bot challenge or CAPTCHA page."
+            return hit
+    except Exception:
+        pass
     # The requested URL always contains the username, so only a redirect to a
     # different address says anything about the profile. A trailing slash is
     # the same address; treating it as a redirect marked reddit.com/user/x/
     # as a profile even when the page was empty.
     requested = urllib.parse.urlsplit(url)
-    final = urllib.parse.urlsplit(str(response.url))
+    final = urllib.parse.urlsplit(final_url)
     path_changed = final.path.rstrip("/") != requested.path.rstrip("/")
     redirected = path_changed and _mentions(final.path, username)
     if redirected:
         hit.matched, hit.match = True, "redirect"
+        hit.signal, hit.detail = "profile_match", "Redirect target is a profile URL for the handle."
+        _enrich_hit(hit, response.text, username)
         return hit
 
     signals = " ".join(part for part in (
         info.title, info.description, info.og_title, info.og_description) if part)
     if _mentions(signals, username):
         hit.matched, hit.match = True, "metadata"
+        hit.signal, hit.detail = "profile_match", "Handle found in page title or metadata."
+        _enrich_hit(hit, response.text, username)
         return hit
 
     if any(handle.casefold() == username.casefold() for handle in info.handles):
         hit.matched, hit.match = True, "structured"
+        hit.signal, hit.detail = "profile_match", "Handle found in structured page data."
+        _enrich_hit(hit, response.text, username)
         return hit
 
     host = (final.hostname or "").lower().rstrip(".")
     if host.startswith("www."):
         host = host[4:]
-    canonical = _canonical_handle(info)
+    canonical_handle = _canonical_handle(info)
     if (host in _CANONICAL_PROFILE_HOSTS
-            and canonical.casefold() == username.casefold()):
+            and canonical_handle.casefold() == username.casefold()):
         hit.matched, hit.match = True, "canonical"
+        hit.signal, hit.detail = "profile_match", "Canonical URL points to the handle's profile."
+        _enrich_hit(hit, response.text, username)
         return hit
 
     if scan_body and info.visible:
         if any(marker in info.visible.casefold()
                for marker in _BODY_MISSING_MARKERS):
+            hit.signal = "not_found"
+            hit.detail = "Soft 404: visible page text says the account does not exist."
             return hit
         if _mentions(info.visible, username):
             hit.matched, hit.match = True, "body"
+            hit.signal, hit.detail = "profile_match", "Handle found in visible profile content."
+            _enrich_hit(hit, response.text, username)
+            return hit
+    hit.signal = "not_found"
+    hit.detail = "Page loaded but the username was not found on it."
     return hit
 
 
@@ -375,43 +670,43 @@ def _is_transport_reset(context: dict[str, object]) -> bool:
             and "connection_lost" in str(context.get("message") or ""))
 
 
-async def run(username: str, platforms: Iterable[str] | None = None, *,
-              concurrency: int = 8, timeout: float = 15.0,
-              proxies: tuple[str, ...] = (), verify_tls: bool = True,
-              use_env_proxy: bool = False,
-              progress: Callable[[Hit], None] | None = None) -> UsernameReport:
-    username = str(username or "").strip()
-    if not username:
+def _valid_username(username: str) -> str:
+    raw = str(username or "").strip()
+    if not raw:
         raise ValueError("a username search needs a username")
     # People copy handles as @name from social sites; the at-sign is notation,
     # not part of the account name on any of the checked templates.
-    if username.startswith("@"):
-        username = username[1:].strip()
-        if not username:
+    if raw.startswith("@"):
+        raw = raw[1:].strip()
+        if not raw:
             raise ValueError("a username search needs a username")
-    if not _SAFE_NAME.fullmatch(username):
+    if not _SAFE_NAME.fullmatch(raw):
         raise ValueError("usernames may only contain letters, digits, '.', '_' and '-'")
-    templates = list(platforms) if platforms is not None else load_platforms()
-    if not templates:
-        raise ValueError("no platform URLs to check")
-    # The shipped list has historical duplicates, and a custom list may too.
-    # Checking the same URL twice inflated "checked" and doubled its errors.
-    templates = list(dict.fromkeys(templates))
+    return raw
 
-    outcome = UsernameReport(username=username)
+
+async def _sweep_templates(
+    username: str,
+    templates: list[str],
+    *,
+    concurrency: int,
+    timeout: float,
+    proxies: tuple[str, ...] = (),
+    verify_tls: bool = True,
+    use_env_proxy: bool = False,
+    progress: Callable[[Hit], None] | None = None,
+    meta_map: dict[str, dict] | None = None,
+) -> list[Hit]:
     proxy = None
     if proxies:
         from .tools_handler import _normalize_proxy_pool
 
         proxy = _normalize_proxy_pool(proxies)[0]
-
     limits = httpx.Limits(max_connections=max(2, concurrency),
                           max_keepalive_connections=max(2, concurrency))
-    headers = {"User-Agent": DEFAULT_USER_AGENT,
-               "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-               "Accept-Language": "en-US,en;q=0.9"}
+    headers = dict(BROWSER_HEADERS)
+    headers["User-Agent"] = DEFAULT_USER_AGENT
     semaphore = asyncio.Semaphore(max(1, concurrency))
-
     # Windows' proactor loop logs a full traceback when a site resets a
     # pooled socket while the client closes it (WinError 10054). The
     # library already reports that site as an error; the closing socket is
@@ -438,7 +733,9 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
                                      timeout=timeout) as client:
             async def worker(base: str) -> Hit:
                 async with semaphore:
-                    hit = await check_one(client, username, base, timeout=timeout)
+                    meta = (meta_map or {}).get(base)
+                    hit = await check_one(client, username, base,
+                                          timeout=timeout, meta=meta)
                     if progress:
                         progress(hit)
                     return hit
@@ -446,6 +743,168 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
             hits = await asyncio.gather(*(worker(base) for base in templates))
     finally:
         loop.set_exception_handler(previous_handler)
+    return hits
+
+
+def _hit_from_evidence(evidence) -> Hit:
+    """Convert one orchestrator Evidence row into a report Hit."""
+    match = ""
+    detail = evidence.detail or ""
+    if evidence.signal == "profile_match":
+        lowered = detail.casefold()
+        if "redirect" in lowered or "profile url" in lowered:
+            match = "redirect"
+        elif "canonical" in lowered:
+            match = "canonical"
+        elif "structured" in lowered or "json-ld" in lowered:
+            match = "structured"
+        elif "body" in lowered or "visible" in lowered:
+            match = "body"
+        else:
+            match = "metadata"
+    confidence = 0
+    if evidence.signal == "profile_match":
+        confidence = 92 if match in ("redirect", "canonical", "structured",
+                                      "metadata") else 82
+    elif evidence.signal == "weak_mention":
+        confidence = 45
+    return Hit(
+        username=str(evidence.query or ""),
+        url=str(evidence.url or evidence.final_url or ""),
+        status=int(evidence.status or 0),
+        title=str(evidence.title or evidence.og_title or ""),
+        description=str(evidence.bio or evidence.meta_description
+                        or evidence.og_description or ""),
+        matched=bool(evidence.signal == "profile_match"),
+        match=match,
+        error=str(evidence.error or ""),
+        platform=str(evidence.platform or ""),
+        category=str(evidence.category or ""),
+        confidence=confidence,
+        handle=str(evidence.handle or evidence.query or ""),
+        source=str(evidence.engine or "web"),
+        final_url=str(evidence.final_url or ""),
+        query=str(getattr(evidence, "query", "") or ""),
+        canonical_url=utils.canonical_url(
+            str(evidence.final_url or evidence.url or "")) or "",
+        signal=str(evidence.signal or ""),
+        detail=str(evidence.detail or ""),
+        display_name=str(evidence.display_name or ""),
+        bio=str(evidence.bio or ""),
+        avatar_url=str(evidence.avatar_url or ""),
+        user_id=str(evidence.user_id or ""),
+        verified=bool(evidence.verified),
+        followers=evidence.followers,
+        following=evidence.following,
+        location=str(evidence.location or ""),
+        external_links=list(evidence.external_links or []),
+        emails=list(evidence.emails or []),
+        social_handles=dict(evidence.social_handles or {}),
+        jsonld=list(evidence.jsonld or []),
+        engine=str(evidence.engine or ""),
+        source_engines=list(evidence.source_engines or []),
+    )
+
+
+async def run(username: str, platforms: Iterable[str] | None = None, *,
+              concurrency: int = DEFAULT_CONCURRENCY, timeout: float = 15.0,
+              proxies: tuple[str, ...] = (), verify_tls: bool = True,
+              use_env_proxy: bool = False,
+              progress: Callable[[Hit], None] | None = None,
+              web_search: bool | None = None,
+              include_catalog: bool | None = None,
+              max_pages: int = 10,
+              max_results: int = 50,
+              use_styxnet: bool = False,
+              styxnet_key: str = "",
+              styxnet_endpoint: str = "",
+              auto_proxies: bool = False) -> UsernameReport:
+    username = _valid_username(username)
+    outcome = UsernameReport(username=username,
+                             started=datetime.now(timezone.utc)
+                             .isoformat(timespec="seconds"))
+    custom_list = platforms is not None
+    if custom_list:
+        templates = list(platforms or [])
+        if not templates:
+            raise ValueError("no platform URLs to check")
+    else:
+        templates = load_platforms()
+        if include_catalog is False:
+            templates = []
+    # The shipped list has historical duplicates, and a custom list may too.
+    # Checking the same URL twice inflated "checked" and doubled its errors.
+    # Canonical profile URLs are used as the dedupe key.
+    deduped: list[str] = []
+    seen_templates: set[str] = set()
+    for base in templates:
+        try:
+            key = utils.canonical_url(profile_url(base, username)) or base
+        except ValueError:
+            continue
+        if key in seen_templates:
+            continue
+        seen_templates.add(key)
+        deduped.append(base)
+    templates = deduped
+    meta_map = catalog_metadata() if templates else {}
+    hits: list[Hit] = []
+    if templates:
+        hits = await _sweep_templates(
+            username, templates, concurrency=concurrency, timeout=timeout,
+            proxies=proxies, verify_tls=verify_tls,
+            use_env_proxy=use_env_proxy,
+            progress=progress, meta_map=meta_map)
+
+    structured = None
+    run_web = (not custom_list) if web_search is None else bool(web_search)
+    if run_web:
+        from . import orchestrator
+
+        try:
+            structured = await orchestrator.run_username_search(
+                username, engines=("duckduckgo", "bing"),
+                max_results=max_results, max_pages=max_pages,
+                timeout=timeout, proxies=tuple(proxies or ()),
+                auto_proxies=auto_proxies, allow_direct=True,
+                use_styxnet=use_styxnet,
+                styxnet_key=styxnet_key or config_styxnet_key(),
+                styxnet_endpoint=styxnet_endpoint or _styxnet_endpoint(),
+                verify_tls=verify_tls, use_env_proxy=use_env_proxy)
+        except Exception as exc:
+            outcome.failures.append(f"username pipeline: {type(exc).__name__}: {exc}")
+            structured = None
+        if structured is not None:
+            outcome.engines_queried = list(structured.engines_queried)
+            outcome.raw_results = int(structured.raw_results)
+            outcome.dedup_results = list(structured.dedup_results)
+            outcome.pages_fetched = int(structured.pages_fetched)
+            outcome.failures.extend(structured.failures)
+            outcome.notes.extend(structured.notes)
+            outcome.proxy_log.extend(structured.proxy_log)
+            evidence_hits = [_hit_from_evidence(row)
+                             for row in structured.records]
+            for hit in evidence_hits:
+                if progress is not None and hit.found:
+                    progress(hit)
+            hits.extend(evidence_hits)
+            # Merge engine evidence with platform checks by canonical URL,
+            # preferring a confirmed evidence row over a template check.
+            merged: dict[str, Hit] = {}
+            for hit in hits:
+                key = hit.canonical_url or utils.canonical_url(hit.url) or hit.url
+                current = merged.get(key)
+                if current is None:
+                    merged[key] = hit
+                    continue
+                current_score = (int(current.found), current.confidence,
+                                 len(current.description or ""))
+                new_score = (int(hit.found), hit.confidence,
+                             len(hit.description or ""))
+                if new_score > current_score:
+                    merged[key] = hit
+            hits = list(merged.values())
+
     # Best leads first, then a stable order for the rest. Duplicate final
     # addresses (two templates redirecting to one profile) are collapsed.
     ordered = sorted(hits, key=lambda hit: (
@@ -457,11 +916,110 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
             continue
         seen.add(key)
         outcome.hits.append(hit)
+    outcome.finished = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if structured is None and not custom_list:
+        outcome.pages_fetched = len(outcome.hits)
+        outcome.raw_results = len(outcome.hits)
+    elif structured is not None:
+        # Total pages fetched covers both engine result pages and platform
+        # template checks performed during this run.
+        outcome.pages_fetched = int(structured.pages_fetched) + len(
+            [h for h in outcome.hits if h.source == "local"])
+        outcome.raw_results = int(structured.raw_results) + len(templates)
+    else:
+        outcome.pages_fetched = len(outcome.hits)
+        outcome.raw_results = len(outcome.hits)
     return outcome
+
+
+def config_styxnet_key() -> str:
+    """Load the saved StyxNet key when the pipeline asks for StyxNet."""
+    from . import styxnet
+    return styxnet.load_key("")
+
+
+def _styxnet_endpoint() -> str:
+    import os
+    from . import styxnet
+    return os.environ.get("OMINIS_STYXNET_ENDPOINT", styxnet.DEFAULT_ENDPOINT)
 
 
 def run_sync(username: str, **kwargs: object) -> UsernameReport:
     return asyncio.run(run(username, **kwargs))  # type: ignore[arg-type]
+
+
+def _hit_columns() -> list[str]:
+    return ["username", "url", "status", "title", "description", "matched",
+            "match", "error", "platform", "category", "confidence", "handle",
+            "source", "final_url", "canonical_url", "signal", "detail",
+            "display_name", "bio", "avatar_url", "user_id", "verified",
+            "followers", "following", "location", "external_links", "emails",
+            "social_handles", "engine", "source_engines"]
+
+
+def _hit_payload(hit: Hit) -> dict[str, object]:
+    row = asdict(hit)
+    row["query"] = row.get("query") or hit.query or hit.username
+    row["signal"] = hit.signal or ("profile_match" if hit.found else
+                                   ("error" if hit.error else "not_found"))
+    if not row.get("engine"):
+        row["engine"] = hit.engine or hit.source or "platform"
+    if not row.get("source_engines"):
+        row["source_engines"] = [row["engine"]]
+    if not row.get("final_url"):
+        row["final_url"] = hit.final_url or hit.url
+    return row
+
+
+def _hit_row(hit: Hit) -> dict[str, object]:
+    row = _hit_payload(hit)
+    for key in ("external_links", "emails", "social_handles", "jsonld",
+                "source_engines"):
+        value = row.get(key)
+        if isinstance(value, (list, dict)):
+            row[key] = json.dumps(value, ensure_ascii=False)
+    return row
+
+
+def _write_html(outcome: UsernameReport) -> str:
+    import html as _html
+
+    esc = lambda value: _html.escape(str(value if value is not None else ""))
+    counts = outcome.signal_counts()
+    cards = "".join(
+        f"<div class='card'><div class='num'>{esc(value)}</div>"
+        f"<div class='lbl'>{esc(key)}</div></div>"
+        for key, value in counts.items())
+    rows = []
+    for hit in outcome.found:
+        rows.append(
+            "<tr>"
+            f"<td><a href='{esc(hit.url)}' rel='noopener noreferrer'>{esc(hit.url)}</a></td>"
+            f"<td>{esc(hit.platform)}</td><td>{esc(hit.category)}</td>"
+            f"<td>{esc(hit.handle)}</td><td>{esc(hit.display_name)}</td>"
+            f"<td>{esc(hit.bio)}</td><td>{esc(hit.title)}</td>"
+            f"<td>{esc(STATE_LABELS.get(hit.match, hit.match))}</td>"
+            f"<td>{esc(hit.confidence)}</td></tr>")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Username search: {esc(outcome.username)}</title>
+<style>
+body{{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:26px}}
+h1{{margin:0 0 4px}} .muted{{color:#8b949e}}
+.cards{{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}}
+.card{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px 14px;min-width:110px}}
+.num{{font-size:21px;font-weight:700}} .lbl{{font-size:11px;color:#8b949e;text-transform:uppercase}}
+table{{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}}
+th,td{{border:1px solid #30363d;padding:6px 8px;text-align:left;vertical-align:top}}
+th{{background:#161b22}} a{{color:#58a6ff}}
+</style></head><body>
+<h1>Username search: {esc(outcome.username)}</h1>
+<p class="muted">{esc(outcome.started)} · checked {len(outcome.hits)} · found {len(outcome.found)}</p>
+<div class="cards">{cards}</div>
+<table><thead><tr><th>URL</th><th>Platform</th><th>Category</th><th>Handle</th>
+<th>Display name</th><th>Bio</th><th>Title</th><th>Matched on</th><th>Confidence</th></tr></thead>
+<tbody>{''.join(rows) or '<tr><td colspan="9">No matches</td></tr>'}</tbody></table>
+</body></html>
+"""
 
 
 def write(outcome: UsernameReport, out_dir: str | Path = "Results",
@@ -473,41 +1031,69 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
     directory.mkdir(parents=True, exist_ok=True)
     stem = report.results_path(directory, f"username-{outcome.username}", "")
     written: dict[str, str] = {}
+    detections = outcome.detections()
+    summary = outcome.summary()
     for name in formats:
         # ``with_suffix`` would replace the dot in a username such as
         # ``john.doe`` instead of adding the extension.
         path = stem.with_name(f"{stem.name}.{name}")
         if name == "json":
             payload: dict[str, object] = {
+                "tool": "ominis",
+                "schema": "ominis.username_search/2",
                 "username": outcome.username,
+                "query": outcome.username,
                 "started": outcome.started,
+                "finished": outcome.finished,
                 "found": len(outcome.found),
                 "checked": len(outcome.hits),
-                "summary": outcome.summary(),
-                "detections": outcome.detections(),
-                "profiles": [asdict(hit) for hit in outcome.found],
-                "errors": [asdict(hit) for hit in outcome.errors],
+                "summary": summary,
+                "detections": detections,
+                "profiles": [_hit_payload(hit) for hit in outcome.found],
+                "records": [_hit_payload(hit) for hit in outcome.found],
+                "results": [_hit_payload(hit) for hit in outcome.found],
+                "errors": [_hit_payload(hit) for hit in outcome.errors],
+                "failures": list(outcome.failures),
+                "notes": list(outcome.notes),
+                "engines_queried": list(outcome.engines_queried),
+                "proxy_log": list(outcome.proxy_log),
             }
             if include_all:
-                payload["hits"] = [asdict(hit) for hit in outcome.hits]
+                payload["hits"] = [_hit_payload(hit) for hit in outcome.hits]
+                payload["rows"] = [_hit_payload(hit) for hit in outcome.hits]
             path.write_text(json.dumps(payload, indent=2, ensure_ascii=False),
                             encoding="utf-8")
+        elif name == "jsonl":
+            lines = [json.dumps({"type": "summary", **summary},
+                                ensure_ascii=False)]
+            for hit in outcome.hits:
+                if include_all or hit.found:
+                    lines.append(json.dumps({"type": "record",
+                                             **_hit_payload(hit)},
+                                            ensure_ascii=False))
+            for failure in outcome.failures:
+                lines.append(json.dumps({"type": "failure",
+                                         "detail": failure},
+                                        ensure_ascii=False))
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         elif name == "csv":
+            columns = _hit_columns()
             with path.open("w", encoding="utf-8", newline="") as handle:
-                writer = csv.DictWriter(
-                    handle, fieldnames=["username", "url", "status", "title",
-                                        "description", "matched", "match",
-                                        "error", "platform", "category",
-                                        "confidence", "handle", "source"])
+                writer = csv.DictWriter(handle, fieldnames=columns,
+                                        extrasaction="ignore")
                 writer.writeheader()
                 for hit in outcome.hits:
-                    writer.writerow(asdict(hit))
+                    writer.writerow(_hit_row(hit))
         elif name == "md":
             lines = [f"# Username search: `{outcome.username}`", "",
                      f"_{outcome.started}_", "",
                      f"Checked **{len(outcome.hits)}** platforms, "
-                     f"found **{len(outcome.found)}** profiles.", ""]
-            detections = outcome.detections()
+                     f"found **{len(outcome.found)}** profiles. "
+                     f"Query `{outcome.username}`; engines queried: "
+                     f"**{summary['total_engines_queried']}**; raw results: "
+                     f"**{summary['total_raw_results']}**; deduplicated: "
+                     f"**{summary['total_deduplicated_results']}**; "
+                     f"pages fetched: **{summary['total_pages_fetched']}**.", ""]
             if detections["leads"]:
                 lines += ["## Detections", ""]
                 for signal, count in detections["matched_signals"].items():
@@ -535,19 +1121,49 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 suffix = f" - {', '.join(detail)}" if detail else ""
                 lines.append(f"- [{hit.title or label}]({hit.url}) - "
                              f"{hit.status}{suffix}")
+                if hit.signal:
+                    lines.append(f"  - signal: `{hit.signal}`"
+                                 + (f" - {hit.detail}" if hit.detail else ""))
+                for name_label, value in (
+                        ("Display name", hit.display_name), ("Bio", hit.bio),
+                        ("Avatar", hit.avatar_url), ("User ID", hit.user_id),
+                        ("Followers", hit.followers),
+                        ("Following", hit.following),
+                        ("Location", hit.location),
+                        ("External links", ", ".join(hit.external_links) if hit.external_links else ""),
+                        ("Emails", ", ".join(hit.emails) if hit.emails else "")):
+                    if value not in (None, "", False, []):
+                        lines.append(f"  - {name_label}: {value}")
             if include_all:
                 lines += ["", "## All checked", "",
-                          "| Platform | Status | URL | Result |",
-                          "| --- | --- | --- | --- |"]
+                          "| Platform | Status | URL | Result |", "--- | --- | --- | ---"]
                 for hit in outcome.hits:
                     result = "found" if hit.found else (
                         hit.error.split(":", 1)[0] if hit.error else "no match")
                     lines.append(f"| {hit.platform or '-'} | {hit.status or '-'} "
                                  f"| <{hit.url}> | {result} |")
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        elif name == "html":
+            path.write_text(_write_html(outcome), encoding="utf-8")
         else:
             lines = [f"Username: {outcome.username}",
-                     f"Started: {outcome.started}", "=" * 78]
+                     f"Query: {outcome.username}",
+                     f"Started: {outcome.started}",
+                     f"Finished: {outcome.finished}",
+                     f"Engines queried: {summary['total_engines_queried']}"
+                     + (f" ({', '.join(outcome.engines_queried)})" if outcome.engines_queried else ""),
+                     f"Raw results: {summary['total_raw_results']}",
+                     f"Deduplicated results: {summary['total_deduplicated_results']}",
+                     f"Pages fetched: {summary['total_pages_fetched']}",
+                     "Signals: " + ", ".join(
+                         f"{key}={value}" for key, value in outcome.signal_counts().items()),
+                     "=" * 78]
+            if outcome.notes:
+                lines.append("Notes: " + " | ".join(outcome.notes))
+            if outcome.failures:
+                lines.append(f"Failures: {len(outcome.failures)}")
+                for failure in outcome.failures:
+                    lines.append(f"  - {failure}")
             for hit in outcome.found:
                 lines += [f"URL: {hit.url}", f"Status: {hit.status}"]
                 if hit.platform:
@@ -561,11 +1177,30 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                     lines.append(f"Title: {hit.title}")
                 if hit.description:
                     lines.append(f"Description: {hit.description}")
+                if hit.display_name:
+                    lines.append(f"Display name: {hit.display_name}")
+                if hit.bio:
+                    lines.append(f"Bio: {hit.bio}")
+                if hit.avatar_url:
+                    lines.append(f"Avatar: {hit.avatar_url}")
+                if hit.user_id:
+                    lines.append(f"User ID: {hit.user_id}")
+                if hit.followers is not None:
+                    lines.append(f"Followers: {hit.followers}")
+                if hit.following is not None:
+                    lines.append(f"Following: {hit.following}")
+                if hit.location:
+                    lines.append(f"Location: {hit.location}")
+                if hit.external_links:
+                    lines.append("External links: " + ", ".join(hit.external_links))
+                if hit.signal:
+                    lines.append(f"Signal: {hit.signal}")
+                if hit.detail:
+                    lines.append(f"Detail: {hit.detail}")
                 if hit.match:
                     lines.append("Matched on: "
                                  f"{STATE_LABELS.get(hit.match, hit.match)}")
                 lines.append("-" * 78)
-            detections = outcome.detections()
             if detections["leads"]:
                 lines += ["", "Detections", "=" * 78]
                 for signal, count in detections["matched_signals"].items():

@@ -1,8 +1,8 @@
-"""Ominis OSINT - Web Hunter.
+﻿"""Ominis OSINT - Web Hunter.
 
 An MIT-licensed reconnaissance helper maintained by AnonCatalyst and the
 WinterGate Intelligence Collective. See https://wintergate.org.
 """
 
-__version__ = "1.5.1"
+__version__ = "1.5.2"
 __all__ = ["__version__"]

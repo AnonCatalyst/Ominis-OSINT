@@ -1,6 +1,10 @@
 """Command line interface.
 
-``ominis search "acme corp"``           one search, proxies off
+``ominis search "acme corp"``           one web search, proxies off
+``ominis search "acme corp" --web``     explicitly web-search only
+``ominis search acme --usr``            username search using the query
+``ominis search acme --usr bob``        username search for bob only
+``ominis search acme --web --usr bob``  run both lanes
 ``ominis username acme --format json``  profile check across platforms
 ``ominis proxy harvest --validate``     opt in to a fresh proxy pool
 ``ominis doctor``                       check the local install
@@ -173,6 +177,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     search_cmd = sub.add_parser("search", help="search the web for a query")
     search_cmd.add_argument("query", nargs="+", help="query text")
+    search_cmd.add_argument(
+        "--web", action=argparse.BooleanOptionalAction, default=None,
+        help="run the web search lane (default when no username flag is "
+             "given; combine with --username to run both lanes)")
+    search_cmd.add_argument(
+        "--username", "--usr", dest="username", nargs="?", const="",
+        default=None, metavar="USERNAME",
+        help="check a username across platforms; if no value is given the "
+             "input query is used. Runs username-only unless --web is also "
+             "given")
     search_cmd.add_argument("--engine", type=_engine_list,
                             default=_env_engines(),
                             help="comma-separated engines: duckduckgo,bing,serpbase")
@@ -197,8 +211,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--styxnet-key", default="", metavar="KEY",
         help="StyxNet access key; also STYXNET_ACCESS_KEY, "
              "OMINIS_STYXNET_KEY, ~/.config/ominis/styxnet-key.txt "
-             "(%USERPROFILE%\\.config\\ominis\\styxnet-key.txt on Windows), "
-             "or %APPDATA%\\ominis\\styxnet-key.txt")
+             "(%%USERPROFILE%%\\.config\\ominis\\styxnet-key.txt on Windows), "
+             "or %%APPDATA%%\\ominis\\styxnet-key.txt")
     search_cmd.add_argument(
         "--styxnet-engines", type=_styxnet_engines,
         default=_env_int("OMINIS_STYXNET_ENGINES", 35), metavar="N",
@@ -220,11 +234,13 @@ def build_parser() -> argparse.ArgumentParser:
                             help="do not print each result")
     common(search_cmd)
 
-    user_cmd = sub.add_parser("username", help="check a username across platforms")
+    user_cmd = sub.add_parser("username", aliases=["usr"],
+                              help="check a username across platforms")
     user_cmd.add_argument("username")
     user_cmd.add_argument("--urls", metavar="FILE",
                           help="platform URL template list")
-    user_cmd.add_argument("--concurrency", type=_positive, default=8)
+    user_cmd.add_argument("--concurrency", type=_positive,
+                          default=username_mod.DEFAULT_CONCURRENCY)
     user_cmd.add_argument("--all", action="store_true",
                           help="write every checked URL, not only matches")
     user_cmd.add_argument("--quiet", action="store_true")
@@ -318,8 +334,114 @@ def _print_record(record: engines.Result) -> None:
         print(f"  {record.snippet[:200]}")
 
 
+def _username_lane(args: argparse.Namespace, username: str,
+                   proxies: tuple[str, ...],
+                   *, header: bool = False) -> int:
+    """Run the username search lane (platform catalog + live pipeline)."""
+    if header:
+        print(f"Username search: {username}")
+    try:
+        use_styxnet = bool(getattr(args, "styxnet", False))
+        key_arg = getattr(args, "styxnet_key", "") or (
+            username_mod.config_styxnet_key() if use_styxnet else "")
+        early = username_mod.run  # keep monkeypatch surface on username_mod
+        outcome = asyncio.run(early(
+            username, platforms=None,
+            concurrency=username_mod.DEFAULT_CONCURRENCY,
+            timeout=args.timeout, proxies=proxies,
+            verify_tls=not args.no_verify,
+            use_env_proxy=args.use_env_proxy,
+            progress=None if args.quiet else _print_hit,
+            use_styxnet=use_styxnet,
+            styxnet_key=key_arg,
+        ))
+    except ValueError:
+        raise
+    except Exception as exc:
+        print(f"error: username search failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    shown = outcome.found
+    if shown:
+        print(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.")
+    else:
+        print(f"No matches across {len(outcome.hits)} platforms.")
+    detections = outcome.detections()
+    if detections["matched_signals"]:
+        print("Detection signals: " + ", ".join(
+            f"{username_mod.STATE_LABELS.get(signal, signal)} x{count}"
+            for signal, count in detections["matched_signals"].items()))
+    if detections["handles"]:
+        print("Identifiers: " + ", ".join(detections["handles"]))
+    if detections["strengths"]:
+        print("Lead strength: " + ", ".join(
+            f"{name} {count}"
+            for name, count in detections["strengths"].items()))
+    if detections["leads"]:
+        print(f"Verified leads: {detections['verified']} of "
+              f"{detections['leads']} profile(s).")
+    counts = outcome.signal_counts()
+    if any(counts.values()):
+        print("Signals: " + ", ".join(f"{key}={value}"
+                                      for key, value in counts.items()))
+    for note in (outcome.notes or []):
+        print(f"note: {note}", file=sys.stderr)
+    for failure in (outcome.failures or []):
+        print(f"warning: {failure}", file=sys.stderr)
+    try:
+        paths = username_mod.write(outcome, args.out, args.format,
+                                   include_all=False)
+    except OSError as exc:
+        print(f"error: could not write reports: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    for name, path in paths.items():
+        print(f"{name}: {path}")
+    case_arg = getattr(args, "case", "")
+    if case_arg:
+        from . import case as case_mod
+        json_path = paths.get("json")
+        if json_path is None:
+            try:
+                extra = username_mod.write(outcome, args.out, ("json",),
+                                           include_all=False)
+                json_path = extra.get("json")
+                if json_path:
+                    print(f"json: {json_path}")
+            except OSError as exc:
+                print(f"error: could not write json for case: {exc}",
+                      file=sys.stderr)
+                return EXIT_ERROR
+        if json_path:
+            try:
+                result = case_mod.add_report(
+                    case_arg, json_path, label=f"username:{outcome.username}")
+                print(f"case: imported into {case_mod.case_path(case_arg)} "
+                      f"(+{result['added_records']} records, "
+                      f"+{result['added_profiles']} profiles, "
+                      f"+{result['added_entities']} entities)")
+            except Exception as exc:
+                print(f"error: could not import into case: {exc}",
+                      file=sys.stderr)
+                return EXIT_ERROR
+    if outcome.hits and all(hit.error for hit in outcome.hits):
+        print("Every checked platform failed; see the errors above.",
+              file=sys.stderr)
+        return EXIT_ERROR
+    return EXIT_OK
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query).strip()
+    usr_flag = getattr(args, "username", None)
+    want_username = usr_flag is not None
+    web_choice = getattr(args, "web", None)
+    want_web = bool((not want_username) if web_choice is None else web_choice)
+    if not want_web and not want_username:
+        raise ValueError(
+            "nothing to search: enable --web and/or --username/--usr")
+    usr_name = ""
+    if want_username:
+        usr_name = username_mod._valid_username(
+            (str(usr_flag).strip() if usr_flag else query))
     settings = config.Settings(
         query=query,
         engines=args.engine,
@@ -353,61 +475,76 @@ def cmd_search(args: argparse.Namespace) -> int:
             print(f"Using {len(settings.proxies)} proxy endpoint(s).")
         else:
             print("Using the system proxy environment.")
-    if settings.styxnet:
-        print("Searching via StyxNet (WinterGate).")
-    if settings.scan_pages:
-        print(f"Inspecting up to {settings.scan_limit} result page(s).")
-    outcome = asyncio.run(search.run(
-        settings, None if args.quiet else _print_record))
-    try:
-        paths = search.write(outcome, settings)
-    except OSError as exc:
-        print(f"error: could not write reports: {exc}", file=sys.stderr)
-        return EXIT_ERROR
-    for name, path in paths.items():
-        print(f"{name}: {path}")
-    case_arg = getattr(args, "case", "")
-    if case_arg:
-        from . import case as case_mod
-        json_path = paths.get("json")
-        if json_path is None:
-            settings.out_dir.mkdir(parents=True, exist_ok=True)
-            json_path = report.write_json(outcome, report.results_path(settings.out_dir, settings.query, "json"))
-            print(f"json: {json_path}")
+    codes: list[int] = []
+    if want_web:
+        if settings.styxnet:
+            print("Searching via StyxNet (WinterGate).")
+        if settings.scan_pages:
+            print(f"Inspecting up to {settings.scan_limit} result page(s).")
+        outcome = asyncio.run(search.run(
+            settings, None if args.quiet else _print_record))
         try:
-            result = case_mod.add_report(case_arg, json_path, label=f"search:{settings.query}")
-            print(f"case: imported into {case_mod.case_path(case_arg)} (+{result['added_records']} records, +{result['added_profiles']} profiles, +{result['added_entities']} entities)")
-        except Exception as exc:
-            print(f"error: could not import into case: {exc}", file=sys.stderr)
+            paths = search.write(outcome, settings)
+        except OSError as exc:
+            print(f"error: could not write reports: {exc}", file=sys.stderr)
             return EXIT_ERROR
-    for error in outcome.errors:
-        print(f"warning: {error}", file=sys.stderr)
-    print(f"{len(outcome.records)} result(s), "
-          f"{len(outcome.profiles)} social profile(s), "
-          f"{sum(1 for record in outcome.records if record.matched)} "
-          f"page match(es).")
-    detections = outcome.detections()
-    if detections["matched_signals"]:
-        print("Detection signals: " + ", ".join(
-            f"{report.SIGNAL_LABELS.get(signal, signal)} x{count}"
-            for signal, count in detections["matched_signals"].items()))
-    if detections["handles"]:
-        print("Identifiers: " + ", ".join(detections["handles"]))
-    if detections["strengths"]:
-        print("Lead strength: " + ", ".join(
-            f"{name} {count}"
-            for name, count in detections["strengths"].items()))
-    if detections["leads"]:
-        print(f"Verified leads: {detections['verified']} of "
-              f"{detections['leads']} profile(s).")
-    if outcome.records:
-        print(f"Results resolving to a profile: {detections['resolved']} of "
-              f"{len(outcome.records)}.")
-    if not outcome.records and not outcome.profiles:
-        print("No results. Check the warnings above; if a proxy is set, "
-              "retry without --use-env-proxy or without a proxy pool.",
-              file=sys.stderr)
-    return EXIT_OK if outcome.records or not outcome.errors else EXIT_ERROR
+        for name, path in paths.items():
+            print(f"{name}: {path}")
+        case_arg = getattr(args, "case", "")
+        if case_arg:
+            from . import case as case_mod
+            json_path = paths.get("json")
+            if json_path is None:
+                settings.out_dir.mkdir(parents=True, exist_ok=True)
+                json_path = report.write_json(outcome, report.results_path(settings.out_dir, settings.query, "json"))
+                print(f"json: {json_path}")
+            try:
+                result = case_mod.add_report(case_arg, json_path, label=f"search:{settings.query}")
+                print(f"case: imported into {case_mod.case_path(case_arg)} (+{result['added_records']} records, +{result['added_profiles']} profiles, +{result['added_entities']} entities)")
+            except Exception as exc:
+                print(f"error: could not import into case: {exc}", file=sys.stderr)
+                return EXIT_ERROR
+        for error in outcome.errors:
+            print(f"warning: {error}", file=sys.stderr)
+        print(f"{len(outcome.records)} result(s), "
+              f"{len(outcome.profiles)} social profile(s), "
+              f"{sum(1 for record in outcome.records if record.matched)} "
+              f"page match(es).")
+        detections = outcome.detections()
+        if detections["matched_signals"]:
+            print("Detection signals: " + ", ".join(
+                f"{report.SIGNAL_LABELS.get(signal, signal)} x{count}"
+                for signal, count in detections["matched_signals"].items()))
+        if detections["handles"]:
+            print("Identifiers: " + ", ".join(detections["handles"]))
+        if detections["strengths"]:
+            print("Lead strength: " + ", ".join(
+                f"{name} {count}"
+                for name, count in detections["strengths"].items()))
+        if detections["leads"]:
+            print(f"Verified leads: {detections['verified']} of "
+                  f"{detections['leads']} profile(s).")
+        if outcome.records:
+            print(f"Results resolving to a profile: {detections['resolved']} of "
+                  f"{len(outcome.records)}.")
+        if not outcome.records and not outcome.profiles:
+            print("No results. Check the warnings above; if a proxy is set, "
+                  "retry without --use-env-proxy or without a proxy pool.",
+                  file=sys.stderr)
+        codes.append(EXIT_OK if outcome.records or not outcome.errors else EXIT_ERROR)
+    if want_username:
+        # Reuse the username lane; StyxNet settings from this command apply.
+        class _LaneArgs:
+            pass
+        lane = _LaneArgs()
+        for attr in ("timeout", "no_verify", "use_env_proxy", "quiet", "out",
+                     "format", "case", "styxnet"):
+            setattr(lane, attr, getattr(args, attr, None))
+        lane.styxnet_key = (settings.styxnet_key
+                            if getattr(args, "styxnet", False) else "")
+        codes.append(_username_lane(
+            lane, usr_name, settings.proxies, header=want_web))
+    return EXIT_OK if all(code == EXIT_OK for code in codes) else EXIT_ERROR
 
 
 def cmd_username(args: argparse.Namespace) -> int:
@@ -456,6 +593,14 @@ def cmd_username(args: argparse.Namespace) -> int:
     if detections["leads"]:
         print(f"Verified leads: {detections['verified']} of "
               f"{detections['leads']} profile(s).")
+    counts = outcome.signal_counts()
+    if any(counts.values()):
+        print("Signals: " + ", ".join(f"{key}={value}"
+                                      for key, value in counts.items()))
+    for note in (getattr(outcome, "notes", None) or []):
+        print(f"note: {note}", file=sys.stderr)
+    for failure in (getattr(outcome, "failures", None) or []):
+        print(f"warning: {failure}", file=sys.stderr)
     try:
         paths = username_mod.write(outcome, args.out, args.format,
                                    include_all=args.all)
@@ -464,6 +609,33 @@ def cmd_username(args: argparse.Namespace) -> int:
         return EXIT_ERROR
     for name, path in paths.items():
         print(f"{name}: {path}")
+    case_arg = getattr(args, "case", "")
+    if case_arg:
+        from . import case as case_mod
+        json_path = paths.get("json")
+        if json_path is None:
+            try:
+                extra = username_mod.write(outcome, args.out, ("json",),
+                                           include_all=args.all)
+                json_path = extra.get("json")
+                if json_path:
+                    print(f"json: {json_path}")
+            except OSError as exc:
+                print(f"error: could not write json for case: {exc}",
+                      file=sys.stderr)
+                return EXIT_ERROR
+        if json_path:
+            try:
+                result = case_mod.add_report(
+                    case_arg, json_path, label=f"username:{outcome.username}")
+                print(f"case: imported into {case_mod.case_path(case_arg)} "
+                      f"(+{result['added_records']} records, "
+                      f"+{result['added_profiles']} profiles, "
+                      f"+{result['added_entities']} entities)")
+            except Exception as exc:
+                print(f"error: could not import into case: {exc}",
+                      file=sys.stderr)
+                return EXIT_ERROR
     # A dead proxy used to look successful because the command always
     # returned zero. If no platform produced a response, say so with a
     # failing exit code so scripts can notice.
@@ -688,6 +860,7 @@ def main(argv: list[str] | None = None) -> int:
     handlers = {
         "search": cmd_search,
         "username": cmd_username,
+        "usr": cmd_username,
         "proxy": cmd_proxy,
         "doctor": cmd_doctor,
         "case": cmd_case,

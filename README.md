@@ -24,7 +24,72 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
 
-## What's new in 1.5.1
+## What's new in 1.5.2
+
+- **`--usr` alias for `--username` with optional value.** `ominis search "acme" --usr`
+  and `--username` check the input query as the username. Passing a value
+  (`--usr acme`, `--username acme`) checks that username instead. `--web`
+  runs the web lane alone; `--username`/`--usr` runs username-only unless
+  `--web` is also given, and `ominis search "acme" --web --usr` runs both.
+  `ominis usr acme` is accepted as a subcommand alias for `ominis username`.
+- **Username live-search pipeline.** The username search is now a modular
+  dual-engine pipeline adapted from the web search methodology:
+  - `engine_queriers`: concurrent DuckDuckGo + Bing querying with per-engine
+    parsers (redirect wrappers, pagination), StyxNet routed first when
+    requested with fallback to local scraping, rotated browser headers, and
+    per-engine rate limiting with exponential backoff on 429/503. Engine
+    failures are logged and never abort the other engines.
+  - `url_normalizer`: canonical URL normalization (lowercase scheme/host,
+    tracking-parameter stripping, default ports, trailing slashes, sorted
+    query parameters) and per-run deduplication keeping `source_engines`.
+    No persistent URL index is written.
+  - `page_inspector`: fetches the top N deduplicated pages (default 10) and
+    extracts evidence directly from the page: HTTP status, final URL,
+    metadata, canonical link, JSON-LD, handle, display name, bio, avatar,
+    user ID, verified flag, follower/following counts, location, external
+    links, emails, social handles, and a `signal` (`profile_match`,
+    `weak_mention`, `not_found`, `blocked`, `error`) with a human-readable
+    `detail`. Search snippets are never treated as evidence.
+  - `proxy_manager`: opt-in proxy pool harvesting/validation (TCP connect +
+    live HTTP check, dead/slow/blocked dropped, SOCKS5 preferred, per-request
+    rotation, retry once on a different proxy, class-only run logs). Proxies
+    remain off by default, as before.
+  - `report_writer`: per-search txt/json/csv/md (plus html/jsonl) reports with
+    a summary header (engines queried, raw results, deduplicated results,
+    pages fetched, count by signal) and row-by-row evidence fields.
+  - `orchestrator`: runs aggregation, deduplication, top-N inspection and
+    returns the structured report; every component is independently testable.
+- **5,000+ username sources from StyxNet.** The StyxNet `platform_db` surface,
+  custom and deep platform lists are now shipped as `platform_catalog.json`
+  and used by the username search (5,110 platform sources, 4,900+ unique URL
+  templates). Profile checks also extract Maigret-style metadata (display
+  name, bio, avatar, user ID, followers/following, location, external links,
+  social handles, emails, JSON-LD).
+- **Canonical URLs and hardened request layer for username checks.**
+  Username template checks now send rotating browser headers, retry once on
+  403/429/503, canonicalize final profile URLs, and deduplicate by canonical
+  URL key. Every username report now includes full identity metadata.
+- **Username reports work with cases and every output format.** `ominis
+  username ... --case <case>` imports the username JSON report into the case
+  workspace (timeline + entities), including `--format none` runs. HTML and
+  JSONL outputs for username reports are now real HTML/JSONL (previously the
+  text writer was used under those extensions).
+
+### Fixed in 1.5.2
+
+- `username --case` was accepted by the shared options but ignored; it now
+  imports the report into the case workspace and extracts entities from
+  username profile URLs/metadata.
+- `username --format html,jsonl` wrote plain text under those extensions;
+  proper HTML and JSONL writers are now implemented.
+- Username `--concurrency` default raised to 32 for the 5,000+ source catalog.
+- `ominis search --help` crashed on unescaped `%USERPROFILE%` placeholders in
+  the `--styxnet-key` help text; help now renders for every command.
+- `setup.py` package version was stale at 1.2.8; it now matches 1.5.2.
+- Case report import uses the username report's `username`/`summary.query`
+  for provenance instead of an empty query.
+
+## Previous (1.5.1)
 
 - **Investigation case workspace.** ominis case init/add/note/show/report/open/list
   manages local cases (case.json) with imported report sources, investigator
@@ -137,7 +202,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.5.1**
+- Latest workstation: **1.0.7** · Current engine: **1.5.2**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -272,13 +337,39 @@ than returning nothing.
 
 ```sh
 python ominis.py username acme --format txt,json,md
+python ominis.py search acme --usr                # username-only, query as handle
+python ominis.py search acme --usr alice          # username-only, explicit handle
+python ominis.py search "acme corp" --web         # web search only
+python ominis.py search "acme corp" --web --usr   # both lanes
+python ominis.py username acme --case mycase      # import into a case workspace
 ```
 
-The platform list lives in `ominis_src/urls.txt`, one URL template per line.
-`--urls FILE` points at your own list. Checks run concurrently (default 8),
-each with its own timeout. `--all` prints and records non-matches too. Every
-match is labelled with a platform and category where the registry knows it,
-and with a readable host label otherwise.
+`--username` is an alias for `--usr` on `search`; the username flag is
+optional-value: leave it bare to use the input query, or pass a handle after
+it. `username`/`--usr` runs username-only unless `--web` is also given.
+`--web` alone runs only the web search lane.
+
+The default source surface is the shipped `ominis_src/platform_catalog.json`
+(5,110 platform sources, 4,900+ unique URL templates imported from the StyxNet
+`platform_db` surface, custom and deep lists) merged with any legacy templates
+from `ominis_src/urls.txt`. `--urls FILE` points at your own one-URL-per-line
+list. Checks run concurrently (default 32), each with its own timeout, rotated
+browser headers, and bounded retry on 403/429/503. `--all` prints and records
+non-matches too.
+
+The live pipeline queries DuckDuckGo and Bing concurrently (StyxNet first when
+`--styxnet` is requested, falling back to local engines on failure),
+deduplicates normalized URLs for that run only, fetches the top result pages
+(default 10) and records page evidence: HTTP status, final URL, metadata,
+canonical link, JSON-LD, handle, display name, bio, avatar, user ID, verified
+flag, followers/following, location, external links, emails and social
+handles. Every row carries a signal (`profile_match`, `weak_mention`,
+`not_found`, `blocked`, `error`) and a detail explaining it. Snippets are not
+evidence; only fetched pages count. Proxies remain off by default; explicit
+`--proxy`/`--proxy-file` pools, `--use-env-proxy`, or the Python
+`auto_proxies=True` option enable the proxy manager, which validates proxies
+(TCP + live HTTP), prefers SOCKS5, rotates per request and logs only the proxy
+class.
 
 ### Platform detection
 

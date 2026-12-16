@@ -120,7 +120,7 @@ def test_bad_arguments_exit_with_usage(argv):
 def test_username_parser_defaults():
     args = cli.build_parser().parse_args(["username", "acme"])
     assert args.username == "acme"
-    assert args.concurrency == 8
+    assert args.concurrency == username.DEFAULT_CONCURRENCY
     assert args.all is False
     assert args.urls is None
 

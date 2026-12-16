@@ -189,13 +189,22 @@ def extract_entities(payload: dict[str, Any]) -> list[dict[str, str]]:
         platform = str(prof.get("platform") or "").strip()
         if handle:
             add("handle", handle, platform or "profile")
-        url = str(prof.get("profile_url") or "")
+        url = str(prof.get("profile_url") or prof.get("url") or "")
         host = _host(url)
         if host:
             add("domain", host, "profile.url")
-        text = " ".join(str(prof.get(k) or "") for k in ("title", "description"))
+        text = " ".join(str(prof.get(k) or "") for k in (
+            "title", "description", "bio", "meta_description"))
         for email in _EMAIL_RE.findall(text):
             add("email", email, "profile.text")
+        for email in prof.get("emails") or []:
+            if isinstance(email, str):
+                add("email", email, "profile.email")
+        for link in prof.get("external_links") or []:
+            if isinstance(link, str):
+                link_host = _host(link)
+                if link_host:
+                    add("domain", link_host, "profile.link")
     # also carry explicit entities from payload
     for ent in payload.get("entities", []) or []:
         if isinstance(ent, dict):
@@ -242,11 +251,13 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
     if not isinstance(payload, dict):
         raise ValueError(f"report is not a JSON object: {rp}")
 
+    summary_payload = payload.get("summary") if isinstance(payload.get("summary"), dict) else {}
     source = {
         "path": str(rp),
         "sha256": _sha256(rp),
         "imported_at": _now(),
-        "query": str((payload.get("summary") or {}).get("query") or payload.get("query") or ""),
+        "query": str(summary_payload.get("query") or payload.get("query")
+                     or payload.get("username") or summary_payload.get("username") or ""),
         "label": label or rp.name,
     }
     data.setdefault("sources", []).append(source)
@@ -259,7 +270,12 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
     # merge records
     seen_records = {_record_key(r): i for i, r in enumerate(records) if isinstance(r, dict)}
     added_records = 0
-    for rec in payload.get("results", []) or []:
+    payload_records = payload.get("results")
+    if payload_records is None:
+        payload_records = payload.get("rows")
+    if payload_records is None:
+        payload_records = payload.get("records")
+    for rec in payload_records or []:
         if not isinstance(rec, dict):
             continue
         k = _record_key(rec)
@@ -299,11 +315,22 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
             k = "raw|" + json.dumps(prof, sort_keys=True, ensure_ascii=False)[:200]
         if k in seen_profiles:
             existing = profiles[seen_profiles[k]]
-            for field in ("platform", "profile_url", "category", "handle", "source", "page_signal", "title", "description", "status"):
+            for field in ("platform", "profile_url", "category", "handle",
+                          "source", "page_signal", "title", "description",
+                          "status", "url", "final_url", "signal", "detail",
+                          "display_name", "bio", "avatar_url", "user_id",
+                          "location", "engine"):
+                if not existing.get(field) and prof.get(field):
+                    existing[field] = prof.get(field)
+            for field in ("external_links", "emails", "source_engines"):
                 if not existing.get(field) and prof.get(field):
                     existing[field] = prof.get(field)
             existing["verified"] = bool(existing.get("verified") or prof.get("verified"))
             existing["confidence"] = max(int(existing.get("confidence") or 0), int(prof.get("confidence") or 0))
+            if prof.get("followers") is not None and existing.get("followers") is None:
+                existing["followers"] = prof.get("followers")
+            if prof.get("following") is not None and existing.get("following") is None:
+                existing["following"] = prof.get("following")
         else:
             item = dict(prof)
             item["_source_query"] = source["query"]

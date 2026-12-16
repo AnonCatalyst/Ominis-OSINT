@@ -7,6 +7,51 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.2 - 2026-12-16
+
+### Added
+
+- **`--usr` alias for `--username` with optional value.** On `search`,
+  `--usr`/`--username` checks the input query when left bare, or the supplied
+  handle when a value follows. `--web` runs the web lane only; username flags
+  run username-only unless `--web` is also passed. `ominis usr` is a
+  subcommand alias for `ominis username`.
+- **Dual-engine username live-search pipeline** with modular components:
+  `engine_queriers` (per-engine DuckDuckGo/Bing/StyxNet queriers and parsers,
+  concurrent aggregation, rate limiting/backoff, rotated headers),
+  `url_normalizer` (canonical URL normalization + per-run deduplication with
+  `source_engines`), `page_inspector` (page-fetch evidence schema with
+  `profile_match` / `weak_mention` / `not_found` / `blocked` / `error`
+  signals, metadata, JSON-LD and identity fields), `proxy_manager` (opt-in
+  proxy harvesting/validation/rotation with class-only logs),
+  `report_writer` and `orchestrator`.
+- **5,110-platform username source catalog** imported from StyxNet
+  `platform_db` (`platform_catalog.json`), with profile metadata extraction
+  (display name, bio, avatar, user ID, verified, followers/following,
+  location, external links, emails, social handles, JSON-LD).
+- **Username reports support html/jsonl and case import** (`--case`).
+- **Canonical URL deduplication and hardened request headers** for username
+  template checks (retry once on 403/429/503).
+
+### Fixed
+
+- `username --case` was ignored; now imports the username JSON report into
+  the case workspace and extracts entities from username profiles.
+- `username --format html,jsonl` wrote plain text content under those
+  extensions; proper HTML and JSONL writers added.
+- Case report import now reads `username`/`summary.username` provenance and
+  profile `url`/`bio`/`emails`/`external_links` fields.
+- Username concurrency default raised to 32 for the 5,000+ source catalog.
+- `ominis search --help` crashed with an argparse format error because
+  `%USERPROFILE%` / `%APPDATA%` in the `--styxnet-key` help text were not
+  escaped; help now renders for all commands.
+- `setup.py` package version was stale at 1.2.8; now 1.5.2.
+
+### Changed
+
+- Version bump to 1.5.2. Proxies remain off by default; `proxy_manager` is
+  opt-in.
+
 ## 1.5.1 - 2026-12-09
 
 ### Added
