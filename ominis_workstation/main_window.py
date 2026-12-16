@@ -1494,9 +1494,12 @@ class MainWindow(QMainWindow):
             f"{summary.get('raw_results', 0)} raw / "
             f"{summary.get('deduplicated_results', 0)} deduplicated"
             + (f" · {signal_text}" if signal_text else ""))
+        clusters = int(summary.get("clusters") or 0)
+        pivots = int(summary.get("pivots") or 0)
         self.profiles_caption.setText(
             f"{len(profiles)} confirmed profile(s) · "
             f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
+            f"{clusters} identity cluster(s) · {pivots} pivot(s) · "
             "signal shows how each one was confirmed")
         self.tabs.setCurrentWidget(self.overview)
 

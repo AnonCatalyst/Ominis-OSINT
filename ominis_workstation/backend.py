@@ -102,6 +102,8 @@ def username_payload(outcome: username_mod.UsernameReport,
         "pages_fetched": int(outcome.pages_fetched),
         "signal_counts": counts,
         "engines_queried": list(outcome.engines_queried),
+        "clusters": len(getattr(outcome, "clusters", None) or []),
+        "pivots": len(getattr(outcome, "pivots", None) or []),
     }
     profile_rows = []
     for hit in found:
@@ -136,6 +138,8 @@ def username_payload(outcome: username_mod.UsernameReport,
             "social_handles": dict(hit.social_handles),
             "engine": hit.engine,
             "source_engines": list(hit.source_engines),
+            "fetched_at": hit.fetched_at,
+            "content_sha256": hit.content_sha256,
         })
     return {
         "mode": MODE_USERNAME,
@@ -146,6 +150,8 @@ def username_payload(outcome: username_mod.UsernameReport,
         "detections": outcome.detections(),
         "hits": [asdict(hit) for hit in outcome.hits],
         "profiles": profile_rows,
+        "clusters": list(getattr(outcome, "clusters", None) or []),
+        "pivots": list(getattr(outcome, "pivots", None) or []),
         "errors": [
             {"url": hit.url, "error": hit.error} for hit in errors
         ],

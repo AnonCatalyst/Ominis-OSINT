@@ -77,7 +77,10 @@ def test_parse_page_reads_title_and_description():
 async def test_check_one_matches_title():
     def handler(request):
         assert str(request.url) == "https://example.com/acme"
-        return httpx.Response(200, text="<title>Acme profile</title>")
+        return httpx.Response(
+            200, text='<title>Acme profile</title>'
+                      '<body><img class="avatar" src="/a.png">'
+                      "<p>Acme profile, 12 followers</p></body>")
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://example.com/")
@@ -207,7 +210,11 @@ class _FakeClient:
 @pytest.mark.asyncio
 async def test_run_checks_every_template_and_passes_proxy(monkeypatch):
     _FakeClient.instances = []
-    _FakeClient.bodies = {"https://a.example/acme": "<title>acme</title>"}
+    _FakeClient.bodies = {
+        "https://a.example/acme": '<title>acme</title>'
+        '<body><img class="avatar" src="/a.png">'
+        "<p>acme profile, 12 followers</p></body>"
+    }
     monkeypatch.setattr(username.httpx, "AsyncClient", _FakeClient)
     seen = []
     outcome = await username.run(
@@ -297,7 +304,9 @@ def test_write_keeps_dots_in_a_username(tmp_path):
 @pytest.mark.asyncio
 async def test_check_one_labels_an_unregistered_host():
     def handler(request):
-        return httpx.Response(200, text="<title>acme</title>")
+        return httpx.Response(
+            200, text='<title>acme</title><body><img class="avatar" '
+                      'src="/a.png"><p>acme profile, 12 followers</p></body>')
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://bionluk.com/")
@@ -317,6 +326,9 @@ async def test_check_one_labels_the_detected_platform():
     assert hit.category == "dev"
     assert hit.confidence == 90
     assert hit.handle == "acme"
+    # Title-only metadata is not enough to confirm a profile.
+    assert hit.found is False
+    assert hit.signal == "weak_mention"
 
 
 @pytest.mark.asyncio
@@ -325,7 +337,9 @@ async def test_check_one_uses_open_graph_metadata():
         return httpx.Response(
             200,
             text='<title>Profile</title>'
-                 '<meta property="og:title" content="Acme on Example">')
+                 '<meta property="og:title" content="Acme on Example">'
+                 '<body><img class="avatar" src="/a.png">'
+                 "<p>Acme profile, 12 followers</p></body>")
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://example.com/")
@@ -364,7 +378,9 @@ async def test_check_one_rejects_twitch_shell_with_only_a_canonical_url():
     real = ('<title>acme - Twitch</title>'
             '<meta property="og:title" content="acme - Twitch">'
             '<meta property="og:description" content="acme streams live on Twitch!">'
-            '<link rel="canonical" href="https://www.twitch.tv/acme">')
+            '<link rel="canonical" href="https://www.twitch.tv/acme">'
+            '<body><img class="avatar" src="/a.png">'
+            "<p>acme profile, 12 followers</p></body>")
 
     def real_handler(request):
         return httpx.Response(200, text=real)
@@ -425,7 +441,8 @@ async def test_check_one_reads_a_title_beyond_the_old_scan_window():
     def handler(request):
         return httpx.Response(
             200, text=f"<html><head>{padding}<title>acme on YouTube</title>"
-                      "</head></html>")
+                      '</head><body><img class="avatar" src="/a.png">'
+                      "<p>acme profile, 12 followers</p></body></html>")
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://youtube.com/")
@@ -436,7 +453,11 @@ async def test_check_one_reads_a_title_beyond_the_old_scan_window():
 @pytest.mark.asyncio
 async def test_run_dedupes_templates_and_puts_matches_first(monkeypatch):
     _FakeClient.instances = []
-    _FakeClient.bodies = {"https://b.example/acme": "<title>acme</title>"}
+    _FakeClient.bodies = {
+        "https://b.example/acme": '<title>acme</title>'
+        '<body><img class="avatar" src="/a.png">'
+        "<p>acme profile, 12 followers</p></body>"
+    }
     monkeypatch.setattr(username.httpx, "AsyncClient", _FakeClient)
     outcome = await username.run(
         "acme", ["https://a.example/", "https://b.example/",

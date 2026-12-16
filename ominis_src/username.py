@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import inspect
 import json
 import random
@@ -108,6 +109,8 @@ class Hit:
     engine: str = ""
     source_engines: list[str] = field(default_factory=list)
     query: str = ""
+    fetched_at: str = ""
+    content_sha256: str = ""
 
     @property
     def found(self) -> bool:
@@ -136,7 +139,10 @@ class PageInfo:
 
 
 _EMBEDDED_MISSING = re.compile(
-    r'"(?:httpStatus|status)"\s*:\s*404|"httpErrorPage"', re.IGNORECASE)
+    r'"(?:httpStatus|status)"\s*:\s*404|"httpErrorPage"|'
+    r'"errorPage"\s*:\s*true|"notFound"\s*:\s*true|'
+    r'"error"\s*:\s*\{[^{}]{0,120}"(?:code|status)"\s*:\s*"?(?:404|not[_-]?found)',
+    re.IGNORECASE)
 _HANDLE_KEYS = (
     "uniqueId", "vanityChannelUrl", "canonicalBaseUrl", "alternateName",
     "username", "login", "screen_name",
@@ -184,6 +190,8 @@ class UsernameReport:
     failures: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     proxy_log: list[dict] = field(default_factory=list)
+    clusters: list[dict] = field(default_factory=list)
+    pivots: list[dict] = field(default_factory=list)
 
     @property
     def found(self) -> list[Hit]:
@@ -244,6 +252,8 @@ class UsernameReport:
             "count_by_signal": counts,
             "failures": len(self.failures),
             "notes": list(self.notes),
+            "clusters": len(self.clusters),
+            "pivots": len(self.pivots),
         }
 
 
@@ -574,6 +584,10 @@ def _enrich_hit(hit: Hit, body: str, username: str) -> None:
         hit.social_handles = evidence.social_handles
     if evidence.jsonld:
         hit.jsonld = evidence.jsonld
+    if getattr(evidence, "fetched_at", ""):
+        hit.fetched_at = evidence.fetched_at
+    if getattr(evidence, "content_sha256", ""):
+        hit.content_sha256 = evidence.content_sha256
     if not hit.platform and evidence.platform:
         hit.platform = evidence.platform
     if not hit.category and evidence.category:
@@ -661,7 +675,10 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
               status=response.status_code, platform=platform,
               category=category, confidence=confidence, handle=handle,
               final_url=final_url, canonical_url=canonical,
-              engine="platform", source_engines=["platform"])
+              engine="platform", source_engines=["platform"],
+              fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              content_sha256=hashlib.sha256(
+                  (response.text or "").encode("utf-8", "replace")).hexdigest())
     status = int(response.status_code)
     body_text = response.text or ""
     body_scan = body_text[:MAX_BODY_SCAN]
@@ -695,7 +712,7 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     # any metadata or body signal so an echoed handle cannot make it a hit.
     missing_reason = validation.soft_404_reason(
         0, info.title, visible, info.embedded_missing,
-        raw_head=body_scan[:6000])
+        raw_head=body_scan[:6000], username=username)
     if missing_reason:
         hit.signal = "not_found"
         hit.detail = missing_reason
@@ -758,29 +775,28 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     visible_profile = bool(scan_body and visible
                            and validation.profile_context(visible, username))
     # Next.js/SPA pages often echo the route/query handle in embedded JSON even
-    # on an empty/not-found page.  A structured handle is real evidence only
-    # when the page also renders profile-like content or names the handle in
-    # its metadata/title/body.
+    # on an empty/not-found page.  Explicit profile identity keys (login,
+    # screen_name, uniqueId, ...) are strong evidence; a generic "username"
+    # key alone needs rendered profile content before it can confirm a match.
     structured_evidence = bool(
-        structured_hit and (strong_structured_hit or structure >= 1
-                            or visible_mention or visible_profile
-                            or metadata_title_hit or metadata_desc_hit))
+        strong_structured_hit
+        or (structured_hit and (structure >= 1 or visible_profile)))
     # A redirect only becomes a hit when the destination page itself carries
     # content evidence; an app shell that merely echoes the handle in its URL
-    # (e.g. Garmin Connect) is not a profile.
+    # or title (e.g. Garmin Connect) is not a profile.
     if (redirected and not validation.final_url_looks_like_utility(
             url, final_url, username)
-            and (metadata_title_hit or metadata_desc_hit
-                 or structured_evidence or body_hit or visible_profile)):
+            and (structured_evidence or body_hit or visible_profile
+                 or ((metadata_title_hit or metadata_desc_hit)
+                     and structure >= 1))):
         hit.matched, hit.match = True, "redirect"
         hit.signal = "profile_match"
         hit.detail = "Redirect target is a profile URL with page evidence for the handle."
         _enrich_hit(hit, body_text, username)
         return hit
-    # For real platform checks (catalog metadata supplied), metadata alone is
-    # not enough: an echoed title/description with no rendered profile content
-    # or structured identity is treated as an unconfirmed mention.
-    if (meta is not None and (metadata_title_hit or metadata_desc_hit)
+    # Metadata alone is never enough: an echoed title/description with no
+    # rendered profile content or structured identity is an unconfirmed mention.
+    if ((metadata_title_hit or metadata_desc_hit)
             and not (structured_evidence or body_hit or visible_profile
                      or structure >= 1)):
         hit.signal = "weak_mention"
@@ -968,6 +984,8 @@ def _hit_from_evidence(evidence) -> Hit:
         jsonld=list(evidence.jsonld or []),
         engine=str(evidence.engine or ""),
         source_engines=list(evidence.source_engines or []),
+        fetched_at=str(getattr(evidence, "fetched_at", "") or ""),
+        content_sha256=str(getattr(evidence, "content_sha256", "") or ""),
     )
 
 
@@ -1094,6 +1112,30 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
             continue
         seen.add(key)
         outcome.hits.append(hit)
+    # Cross-profile correlation and next-step pivots are derived only from
+    # confirmed profiles; no additional network requests are made.
+    try:
+        from . import correlate
+        profile_rows = [{
+            "platform": hit.platform,
+            "profile_url": hit.url,
+            "url": hit.url,
+            "handle": hit.handle,
+            "display_name": hit.display_name,
+            "bio": hit.bio,
+            "avatar_url": hit.avatar_url,
+            "external_links": list(hit.external_links),
+            "emails": list(hit.emails),
+            "social_handles": dict(hit.social_handles),
+            "signal": hit.signal or hit.match,
+            "confidence": hit.confidence,
+        } for hit in outcome.found]
+        outcome.clusters = correlate.build_clusters(profile_rows)
+        outcome.pivots = correlate.suggest_pivots(profile_rows,
+                                                  searched_username=username)
+    except Exception:
+        outcome.clusters = []
+        outcome.pivots = []
     outcome.finished = datetime.now(timezone.utc).isoformat(timespec="seconds")
     if structured is None and not custom_list:
         outcome.pages_fetched = len(outcome.hits)
@@ -1133,7 +1175,7 @@ def _hit_columns() -> list[str]:
             "display_name", "bio", "avatar_url", "user_id", "verified",
             "followers", "following", "join_date", "location",
             "external_links", "emails", "social_handles", "engine",
-            "source_engines"]
+            "source_engines", "fetched_at", "content_sha256"]
 
 
 def _hit_payload(hit: Hit) -> dict[str, object]:
@@ -1182,7 +1224,9 @@ def _write_html(outcome: UsernameReport) -> str:
                 ("Joined", hit.join_date), ("Location", hit.location),
                 ("User ID", hit.user_id), ("Verified", "yes" if hit.verified else ""),
                 ("Links", ", ".join(hit.external_links)),
-                ("Emails", ", ".join(hit.emails))):
+                ("Emails", ", ".join(hit.emails)),
+                ("Fetched at", hit.fetched_at),
+                ("Content SHA-256", hit.content_sha256)):
             if value not in (None, "", False, []):
                 details.append(f"{label}: {value}")
         href = safe_href(hit.url)
@@ -1197,11 +1241,49 @@ def _write_html(outcome: UsernameReport) -> str:
             f"<td>{esc('; '.join(details))}</td>"
             f"<td>{esc(STATE_LABELS.get(hit.match, hit.match))}</td>"
             f"<td>{esc(hit.confidence)}</td></tr>")
+    cluster_html = ""
+    if outcome.clusters:
+        cluster_rows = []
+        for cluster in outcome.clusters:
+            members = ", ".join(
+                (f"<a href='{esc(safe_href(item.get('profile_url')))}' "
+                 f"rel='noopener noreferrer'>{esc(item.get('platform') or item.get('profile_url'))}</a>"
+                 if safe_href(item.get("profile_url"))
+                 else esc(item.get("platform") or item.get("profile_url") or ""))
+                for item in cluster.get("profiles", []))
+            reasons = ", ".join(
+                f"{esc(reason.get('kind'))}: {esc(reason.get('value'))}"
+                for reason in cluster.get("reasons", []))
+            cluster_rows.append(
+                "<tr>"
+                f"<td>{esc(cluster.get('cluster_id'))}</td>"
+                f"<td>{esc(cluster.get('size'))}</td>"
+                f"<td>{esc(cluster.get('confidence'))}</td>"
+                f"<td>{members}</td><td>{reasons}</td></tr>")
+        cluster_html = (
+            "<h2>Identity clusters</h2>"
+            "<table><thead><tr><th>#</th><th>Profiles</th><th>Confidence</th>"
+            "<th>Members</th><th>Shared evidence</th></tr></thead><tbody>"
+            + "".join(cluster_rows) + "</tbody></table>")
+    pivot_html = ""
+    if outcome.pivots:
+        pivot_rows = "".join(
+            "<tr>"
+            f"<td>{esc(pivot.get('kind'))}</td>"
+            f"<td>{esc(pivot.get('value'))}</td>"
+            f"<td>{esc(pivot.get('platform'))}</td>"
+            f"<td>{esc(pivot.get('source_profile'))}</td></tr>"
+            for pivot in outcome.pivots)
+        pivot_html = (
+            "<h2>Suggested pivots</h2>"
+            "<table><thead><tr><th>Kind</th><th>Value</th><th>Platform</th>"
+            "<th>Source profile</th></tr></thead><tbody>"
+            + pivot_rows + "</tbody></table>")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ominis Identity Verification Engine - {esc(outcome.username)}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:26px}}
-h1{{margin:0 0 4px}} .muted{{color:#8b949e}}
+h1{{margin:0 0 4px}} h2{{margin:22px 0 6px}} .muted{{color:#8b949e}}
 .cards{{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}}
 .card{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px 14px;min-width:110px}}
 .num{{font-size:21px;font-weight:700}} .lbl{{font-size:11px;color:#8b949e;text-transform:uppercase}}
@@ -1215,6 +1297,8 @@ th{{background:#161b22}} a{{color:#58a6ff}}
 <table><thead><tr><th>URL</th><th>Platform</th><th>Category</th><th>Handle</th>
 <th>Display name</th><th>Bio</th><th>Title</th><th>Profile metadata</th><th>Matched on</th><th>Confidence</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan="10">No matches</td></tr>'}</tbody></table>
+{cluster_html}
+{pivot_html}
 <p class="muted">Generated by Ominis Identity Verification Engine. Snippets are not evidence; every row was fetched and inspected.</p>
 </body></html>
 """
@@ -1251,6 +1335,8 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 "records": [_hit_payload(hit) for hit in outcome.found],
                 "results": [_hit_payload(hit) for hit in outcome.found],
                 "errors": [_hit_payload(hit) for hit in outcome.errors],
+                "clusters": list(outcome.clusters),
+                "pivots": list(outcome.pivots),
                 "failures": list(outcome.failures),
                 "notes": list(outcome.notes),
                 "engines_queried": list(outcome.engines_queried),
@@ -1269,6 +1355,14 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                     lines.append(json.dumps({"type": "record",
                                              **_hit_payload(hit)},
                                             ensure_ascii=False))
+            if outcome.clusters:
+                lines.append(json.dumps({"type": "clusters",
+                                         "clusters": list(outcome.clusters)},
+                                        ensure_ascii=False))
+            if outcome.pivots:
+                lines.append(json.dumps({"type": "pivots",
+                                         "pivots": list(outcome.pivots)},
+                                        ensure_ascii=False))
             for failure in outcome.failures:
                 lines.append(json.dumps({"type": "failure",
                                          "detail": failure},
@@ -1305,6 +1399,30 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 lines.append(f"- Verified leads: **{detections['verified']}** "
                              f"of {detections['leads']}")
                 lines.append("")
+            if outcome.clusters:
+                lines += ["## Identity clusters", ""]
+                for cluster in outcome.clusters:
+                    members = ", ".join(
+                        f"[{item.get('platform') or item.get('profile_url')}]"
+                        f"({item.get('profile_url')})"
+                        for item in cluster.get("profiles", []))
+                    reasons = ", ".join(
+                        f"{reason.get('kind')}: `{reason.get('value')}`"
+                        for reason in cluster.get("reasons", []))
+                    lines.append(
+                        f"- Cluster {cluster.get('cluster_id')} "
+                        f"(confidence {cluster.get('confidence')}, "
+                        f"{cluster.get('size')} profiles): {members} - "
+                        f"shared {reasons}")
+                lines.append("")
+            if outcome.pivots:
+                lines += ["## Suggested pivots", ""]
+                for pivot in outcome.pivots:
+                    lines.append(
+                        f"- {pivot.get('kind')}: `{pivot.get('value')}` "
+                        f"(from {pivot.get('platform')}: "
+                        f"{pivot.get('source_profile')})")
+                lines.append("")
             for hit in outcome.found:
                 label = hit.platform or hit.url
                 if hit.category:
@@ -1330,7 +1448,9 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                         ("Joined", hit.join_date),
                         ("Location", hit.location),
                         ("External links", ", ".join(hit.external_links) if hit.external_links else ""),
-                        ("Emails", ", ".join(hit.emails) if hit.emails else "")):
+                        ("Emails", ", ".join(hit.emails) if hit.emails else ""),
+                        ("Fetched at", hit.fetched_at),
+                        ("Content SHA-256", hit.content_sha256)):
                     if value not in (None, "", False, []):
                         lines.append(f"  - {name_label}: {value}")
             if include_all:
@@ -1363,6 +1483,25 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 lines.append(f"Failures: {len(outcome.failures)}")
                 for failure in outcome.failures:
                     lines.append(f"  - {failure}")
+            if outcome.clusters:
+                lines += ["", "Identity clusters", "=" * 78]
+                for cluster in outcome.clusters:
+                    lines.append(
+                        f"Cluster {cluster.get('cluster_id')}: "
+                        f"{cluster.get('size')} profiles, "
+                        f"confidence {cluster.get('confidence')}")
+                    for reason in cluster.get("reasons", []):
+                        lines.append(
+                            f"  shared {reason.get('kind')}: {reason.get('value')}")
+                    for item in cluster.get("profiles", []):
+                        lines.append(
+                            f"  - {item.get('platform')}: {item.get('profile_url')}")
+            if outcome.pivots:
+                lines += ["", "Suggested pivots", "=" * 78]
+                for pivot in outcome.pivots:
+                    lines.append(
+                        f"{pivot.get('kind')}: {pivot.get('value')} "
+                        f"({pivot.get('platform')})")
             for hit in outcome.found:
                 lines += [f"URL: {hit.url}", f"Status: {hit.status}"]
                 if hit.platform:
@@ -1398,6 +1537,10 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                     lines.append(f"Signal: {hit.signal}")
                 if hit.detail:
                     lines.append(f"Detail: {hit.detail}")
+                if hit.fetched_at:
+                    lines.append(f"Fetched at: {hit.fetched_at}")
+                if hit.content_sha256:
+                    lines.append(f"Content SHA-256: {hit.content_sha256}")
                 if hit.match:
                     lines.append("Matched on: "
                                  f"{STATE_LABELS.get(hit.match, hit.match)}")

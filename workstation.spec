@@ -31,6 +31,7 @@ a = Analysis(
         "ominis_src.report_writer",
         "ominis_src.orchestrator",
         "ominis_src.validation",
+        "ominis_src.correlate",
     ],
     hookspath=[],
     hooksconfig={},

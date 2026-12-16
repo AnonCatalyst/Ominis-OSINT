@@ -7,6 +7,61 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.6 - 2026-12-16
+
+### Added
+
+- **Cross-profile identity correlation** (`ominis_src/correlate.py`): confirmed
+  profiles are clustered by shared email, non-placeholder avatar, external link,
+  cross-linked social handle, non-generic display name and long bio, with
+  reasons and confidence. Pivots (emails, domains, URLs, alternate handles) are
+  deduplicated, exclude the searched handle, and come only from verified
+  metadata.
+- **Forensic evidence fields**: `fetched_at` and `content_sha256` on inspected
+  pages/evidence rows and hits, preserved across JSON, JSONL, CSV, Markdown,
+  text, HTML and workstation payloads.
+- **Correlation in reports and CLI**: username reports and structured reports
+  include `clusters` and `pivots`; CLI prints cluster and pivot summaries;
+  workstation payload exposes them.
+- **New documents**: `docs/The New Standard/README.md` +
+  `docs/The New Standard/WHY-OMINIS-IS-THE-NEW-STANDARD.md` (brute-force enumerators vs evidence-first
+  Ominis); `docs/TRUE OSINT/README.md` (the practice standard and new username
+  enumeration standard); `docs/TRUE OSINT/SIGNAL-IDENTIFICATION.md` (how evidence
+  becomes classified signals using Ominis functionality as reference).
+- **GitHub security setup**: `.github/SECURITY.md` pointer makes the security
+  policy active; secret scanning, push protection and private vulnerability
+  reporting enabled; zero open code-scanning and Dependabot alerts verified.
+- **Workstation spec** bundles `ominis_src.correlate` for future builds.
+
+### Fixed
+
+- **Full 5,110-source catalog live stress sweep** (5,087 unique templates from
+  catalog + legacy list) exposed confirmed false positives and validation gaps
+  (including Xbox Cloud Gaming SSR login-wall echo); all fixed and
+  regression-tested:
+  - title-based search-results rejection independent of search form markup;
+  - soft-404 wordings: "No player ... found", "not a registered member",
+    MediaWiki "not registered"/"no text in this page" and related phrases;
+  - raw JSON/API echo responses (Wayback availability etc.) rejected unless
+    explicit profile identity fields are present;
+  - metadata-only echo pages rejected without catalog metadata; redirects need
+    destination content evidence;
+  - generic `"username"` JSON route/query echoes require rendered profile
+    content; explicit structured identity keys stay strong;
+  - embedded missing-state parity (`notFound`, `errorPage`, error objects)
+    between template checker and page inspector;
+  - placeholder/default avatars and navigation-only follower labels excluded
+    from structural scoring; boundary-aware handle context (no substring
+    matches);
+  - inline script/style/error text ignored by soft-404 and error-page checks;
+    handle self-markers (e.g. username `404`) do not soft-404 their own page.
+  - Final post-fix full-catalog sweeps: 0 confirmed false positives.
+
+### Changed
+
+- Version bump to 1.5.6. Engine 1.5.6 remains compatible with Workstation
+  1.1.0 (bundled engine 1.5.5); workstation source/spec updated for next build.
+
 ## 1.5.5 - 2026-12-16
 
 ### Added

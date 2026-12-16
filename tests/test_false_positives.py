@@ -449,6 +449,194 @@ def test_page_inspector_full_profile_metadata_including_socid_and_joined():
     assert ev.visible_mention is True and ev.visible_context == "profile"
 
 
+def test_live_sweep_validation_regressions():
+    # RuneScape Hiscores: nonexistent player wording in visible content.
+    runescape = ('<title>RuneScape 2007 Server</title><body><p>No player '
+                 '"acme" found</p><p>Search by name</p></body>')
+    assert validation.soft_404_reason(
+        200, "RuneScape 2007 Server",
+        'No player "acme" found Search by name', username="acme")
+
+    # BuiltWith: "Search results for <handle>" title without a search <form>.
+    builtwith = ('<title>Search results for acme</title><body>'
+                 "<p>Search results for acme</p><p>acme profile data acme</p>"
+                 "</body>")
+    reasons = validation.false_positive_reasons(
+        builtwith.casefold(), "search results for acme",
+        "https://builtwith.com/acme", "acme",
+        visible="Search results for acme acme profile data acme")
+    assert "search results page" in reasons
+
+    # Coders Rank: unregistered member page.
+    assert validation.soft_404_reason(
+        200, "acme's CodersRank profile",
+        "acme is not a registered member Sign up now", username="acme")
+
+    # MediaWiki (Wikizilla): nonexistent user page.
+    assert validation.soft_404_reason(
+        200, "User:Acme | Wikizilla",
+        'User account "Acme" is not registered on this wiki. There is '
+        "currently no text in this page. You can search for this page title.",
+        username="acme")
+
+    # Archive.org Wayback availability API: raw JSON echoing the profile URL.
+    archive_body = ('{"url": "https://parler.com/profile/acme", '
+                    '"archived_snapshots": {}}')
+    assert "JSON/API" in validation.platform_reject_reason(
+        "https://archive.org/wayback/available?url=https://parler.com/profile/acme",
+        archive_body, "", archive_body, "acme")
+
+    # A JSON profile API with explicit identity fields is not auto-rejected.
+    profile_json = '{"username": "acme", "display_name": "Acme", "bio": "hi"}'
+    assert "JSON/API" not in validation.platform_reject_reason(
+        "https://api.example/user/acme", profile_json, "", profile_json, "acme")
+
+
+def test_ssr_login_wall_profile_echo_is_rejected():
+    # Xbox Cloud Gaming returns HTTP 200 with a handle-specific title and a
+    # "sign in to view this profile" wall, but no profile content.
+    html = ('<title>View acme\'s profile | Xbox Cloud Gaming on Xbox.com</title>'
+            '<meta property="og:title" content="View acme\'s profile | Xbox Cloud Gaming on Xbox.com">'
+            "<body><p>You can&#8217;t view this profile until you sign in</p>"
+            "<p>Stay connected with acme by signing in to your account</p>"
+            "<footer>Account &amp; profile</footer></body>")
+    reasons = validation.false_positive_reasons(
+        html.casefold(), "view acme's profile | xbox cloud gaming on xbox.com",
+        "https://www.xbox.com/en-US/play/user/acme", "acme",
+        visible="You can't view this profile until you sign in Stay connected "
+                "with acme by signing in to your account Account & profile")
+    assert "login wall" in reasons
+    ev = page_inspector.extract_evidence(
+        "acme", "https://www.xbox.com/en-US/play/user/acme", 200,
+        "https://www.xbox.com/en-US/play/user/acme", html)
+    assert ev.signal != "profile_match"
+
+
+@pytest.mark.asyncio
+async def test_live_sweep_hits_are_rejected_by_check_one_and_inspector():
+    pages = [
+        ("https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=acme",
+         '<title>RuneScape 2007 Server</title><body><p>No player "acme" '
+         "found</p></body>"),
+        ("https://builtwith.com/acme",
+         '<title>Search results for acme</title><body><p>Search results for '
+         "acme</p><p>acme profile data</p></body>"),
+        ("https://profile.codersrank.io/user/acme/",
+         "<title>acme's CodersRank profile</title><body><p>acme is not a "
+         "registered member</p><p>Sign up now</p></body>"),
+        ("https://archive.org/wayback/available?url=https://parler.com/profile/acme",
+         '{"url": "https://parler.com/profile/acme", "archived_snapshots": {}}'),
+        ("https://wikizilla.org/wiki/User:Acme",
+         '<title>User:Acme | Wikizilla</title><body><p>User account "acme" '
+         "is not registered on this wiki. There is currently no text in this "
+         "page.</p></body>"),
+    ]
+    for url, html in pages:
+        ev = page_inspector.extract_evidence("acme", url, 200, url, html)
+        assert ev.signal != "profile_match", (url, ev.detail)
+
+        def handler(request, html=html, url=url):
+            return httpx.Response(200, text=html,
+                                  request=httpx.Request("GET", url))
+        async with _client(handler) as client:
+            hit = await username.check_one(client, "acme", url)
+        assert hit.found is False, (url, hit.match, hit.detail)
+
+
+def test_validation_ignores_script_error_text_and_handle_self_markers():
+    # Inline JS error strings must not reject a real rendered profile.
+    profile = ('<title>Acme (@acme) | Site</title><body>'
+               "<img class='avatar' src='/a.png'>"
+               "<p>Acme profile, 12 followers</p>"
+               '<script>var msg={error:"Something went wrong, please try again"};</script>'
+               "</body>")
+    ev = page_inspector.extract_evidence(
+        "acme", "https://example.com/acme", 200,
+        "https://example.com/acme", profile)
+    assert ev.signal == "profile_match"
+
+    # A username named "404" should not make its own title a soft 404.
+    assert validation.soft_404_reason(
+        200, "404 (@404) | Example", "404 profile", username="404") == ""
+    assert validation.soft_404_reason(200, "Acme", "404") != ""
+
+
+def test_profile_context_uses_handle_boundaries_not_substrings():
+    text = "Announcements announcements announcements. Meet ann in the footer."
+    assert validation.mentions(text, "ann")
+    # "ann" inside "announcements" must not count as repeated handle mentions
+    # or create profile context.
+    assert validation.profile_context(text, "ann") is False
+    assert validation.profile_context(
+        "ann profile with 12 followers", "ann") is True
+
+
+def test_navigation_only_followers_and_placeholder_avatar_are_not_structure():
+    html = ('<title>Acme | Example</title><body>'
+            '<img class="avatar" src="/static/default-avatar.png">'
+            "<nav>Followers Following</nav><p>Welcome</p></body>")
+    assert validation.profile_structure_score(html.casefold(),
+                                              "Followers Following Welcome") == 0
+    ev = page_inspector.extract_evidence(
+        "acme", "https://example.com/acme", 200,
+        "https://example.com/acme", html)
+    assert ev.signal != "profile_match"
+
+
+@pytest.mark.asyncio
+async def test_generic_username_json_echo_needs_rendered_content():
+    html = ('<title>Acme | App</title><body><div id="root"></div>'
+            '<script>window.__DATA__={"username":"acme","bio":"",'
+            '"followers_count":0}</script></body>')
+    def handler(request):
+        return httpx.Response(200, text=html,
+                              request=httpx.Request("GET", "https://app.example/acme"))
+    async with _client(handler) as client:
+        hit = await username.check_one(client, "acme", "https://app.example/")
+    assert hit.found is False
+    assert hit.signal == "weak_mention"
+
+    # strong explicit identity key still confirms when the page renders data.
+    real = ('<title>Acme (@acme) | App</title><body>'
+            '<img class="avatar" src="/u/42.png"><p>Acme profile</p>'
+            '<script>window.__DATA__={"screen_name":"acme"}</script></body>')
+    def real_handler(request):
+        return httpx.Response(200, text=real,
+                              request=httpx.Request("GET", "https://app.example/acme"))
+    async with _client(real_handler) as client:
+        hit2 = await username.check_one(client, "acme", "https://app.example/")
+    assert hit2.found is True
+
+
+@pytest.mark.asyncio
+async def test_check_one_rejects_metadata_only_echo_without_catalog_meta():
+    html = ('<title>Acme on Example - Profile and Posts</title>'
+            '<meta name="description" content="Visit Acme\'s profile on Example.">'
+            "<body><p>Generic page.</p></body>")
+    def handler(request):
+        return httpx.Response(200, text=html,
+                              request=httpx.Request("GET", "https://example.com/acme"))
+    async with _client(handler) as client:
+        hit = await username.check_one(client, "acme", "https://example.com/")
+    assert hit.found is False
+    assert hit.signal == "weak_mention"
+
+
+@pytest.mark.asyncio
+async def test_check_one_rejects_next_data_not_found_true():
+    html = ('<title>Acme | Site</title><body><img class="avatar" src="/a.png">'
+            "<p>Acme profile 12 followers</p>"
+            '<script id="__NEXT_DATA__">{"props":{"pageProps":'
+            '{"username":"acme","notFound":true}}}</script></body>')
+    def handler(request):
+        return httpx.Response(200, text=html,
+                              request=httpx.Request("GET", "https://example.com/acme"))
+    async with _client(handler) as client:
+        hit = await username.check_one(client, "acme", "https://example.com/")
+    assert hit.found is False
+    assert hit.signal == "not_found"
+
+
 def test_page_inspector_socid_extractors_fill_platform_fields():
     twitter = """<html><head><title>Acme (@acme) / X</title></head><body>
 <script>window.__INITIAL_STATE__={"screen_name":"acme","description":"Bio from X",

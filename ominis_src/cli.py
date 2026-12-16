@@ -355,6 +355,30 @@ def _print_record(record: engines.Result) -> None:
         print(f"  {record.snippet[:200]}")
 
 
+def _print_correlation(outcome: object) -> None:
+    """Print identity clusters and suggested pivots for a username report."""
+    clusters = list(getattr(outcome, "clusters", None) or [])
+    pivots = list(getattr(outcome, "pivots", None) or [])
+    if clusters:
+        print(f"Identity clusters: {len(clusters)}")
+        for cluster in clusters:
+            members = ", ".join(
+                str(member.get("platform") or member.get("profile_url") or "")
+                for member in cluster.get("profiles", []))
+            reasons = ", ".join(
+                f"{reason.get('kind')}={reason.get('value')}"
+                for reason in cluster.get("reasons", []))
+            print(f"  cluster {cluster.get('cluster_id')} "
+                  f"(confidence {cluster.get('confidence')}): {members} "
+                  f"[{reasons}]")
+    if pivots:
+        shown = ", ".join(
+            f"{pivot.get('kind')}:{pivot.get('value')}"
+            for pivot in pivots[:12])
+        more = f" (+{len(pivots) - 12} more)" if len(pivots) > 12 else ""
+        print(f"Suggested pivots: {shown}{more}")
+
+
 def _username_lane(args: argparse.Namespace, username: str,
                    proxies: tuple[str, ...],
                    *, header: bool = False) -> int:
@@ -415,6 +439,7 @@ def _username_lane(args: argparse.Namespace, username: str,
     if any(counts.values()):
         print("Signals: " + ", ".join(f"{key}={value}"
                                       for key, value in counts.items()))
+    _print_correlation(outcome)
     for note in (outcome.notes or []):
         print(f"note: {note}", file=sys.stderr)
     for failure in (outcome.failures or []):
@@ -639,6 +664,7 @@ def cmd_username(args: argparse.Namespace) -> int:
     if any(counts.values()):
         print("Signals: " + ", ".join(f"{key}={value}"
                                       for key, value in counts.items()))
+    _print_correlation(outcome)
     for note in (getattr(outcome, "notes", None) or []):
         print(f"note: {note}", file=sys.stderr)
     for failure in (getattr(outcome, "failures", None) or []):

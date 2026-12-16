@@ -53,7 +53,15 @@ MISSING_RE = re.compile(
     r"no\s*such\s*(?:user|account|profile|member)|"
     r"unknown\s*(?:user|account)|invalid\s*(?:user|account|profile)|"
     r"not\s*a\s*valid|isn['\u2019]?t\s*a\s*valid|"
-    r"has\s*been\s*(?:deleted|suspended|removed|terminated|deactivated)|"
+    r"not\s*a\s*registered\s*(?:member|user|account)|"
+    r"(?:user\s+account|account|user|member)[^.]{0,80}?"
+    r"is\s*not\s*registered\b|"
+    r"not\s+registered\s+(?:on|with)\b|"
+    r"no\s+(?:player|character|gamer)\b[^.]{0,120}?\bfound\b|"
+    r"there\s+is\s+currently\s+no\s+text\s+in\s+this\s+page|"
+    r"does\s+not\s+have\s+a\s+page\s+(?:with|of)\s+this|"
+    r"no\s+article\s+(?:with|of)\s+(?:this|that)\s+(?:exact\s+)?name|"
+    r"has\s+been\s*(?:deleted|suspended|removed|terminated|deactivated)|"
     r"account\s*(?:suspended|deactivated|deleted|removed|terminated|disabled)|"
     r"(?:user|profile|account|this\s+page|page)\s*(?:is\s*)?unavailable|"
     r"couldn['\u2019]?t\s*find|could\s*not\s*find|"
@@ -62,7 +70,7 @@ MISSING_RE = re.compile(
     r"no\s*results?(?:\s*found)?|no\s*member|no\s*profile|"
     r"this\s*page\s*(?:isn['\u2019]?t|is\s*not)\s*available|"
     r"sorry,?\s*this\s*page|"
-    r"404\s*error|error\s*404|\b404\b|"
+    r"404\s*error|error\s*404|"
     r"не\s*существует|не\s*найден[а]?|страница\s*не\s*найдена|"
     r"пользователь\s*не\s*найден|такой\s*страницы|"
     r"benutzer\s+nicht\s+gefunden|seite\s+nicht\s+gefunden|"
@@ -170,6 +178,15 @@ JS_CHALLENGE_RE = re.compile(
     re.IGNORECASE,
 )
 
+LOGIN_WALL_RE = re.compile(
+    r"(?:sign|log)\s*in\s+to\s+(?:view|see|continue|access|unlock|read|connect)"
+    r"|you\s+can['\u2019]?t\s+view\s+this\s+profile\s+until\s+you\s+(?:sign|log)\s*in"
+    r"|(?:sign|log)[\s-]*in\s+required|login\s+required"
+    r"|(?:private|protected)\s+(?:profile|account)\b"
+    r"|create\s+an\s+account\s+to\s+(?:view|see|continue)",
+    re.IGNORECASE,
+)
+
 GENERIC_TITLES = (
     "sign up", "sign in", "log in", "login", "register", "home", "welcome",
     "getting started", "create account", "create an account", "search",
@@ -220,6 +237,31 @@ def _host(url: str) -> str:
         return ""
     return host.rstrip(".")
 
+_SCRIPT_STYLE_RE = re.compile(
+    r"<(script|style|noscript|template|svg)\b[^>]*>.*?</\1\s*>",
+    re.IGNORECASE | re.DOTALL)
+_PLACEHOLDER_AVATAR_RE = re.compile(
+    r"default|placeholder|blank|anonymous|no[-_ ]?(?:avatar|photo|image|pic)|"
+    r"generic|silhouette|sprite|logo|icon|grey[-_ ]?avatar|gray[-_ ]?avatar",
+    re.IGNORECASE)
+
+
+def _clean_html_text(html: str) -> str:
+    """Strip scripts/styles/tags so wording checks only see page text."""
+    text = _SCRIPT_STYLE_RE.sub(" ", str(html or ""))
+    text = re.sub(r"<meta\b[^>]*>", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return " ".join(text.split())
+
+
+def _without_username(text: str, username: str) -> str:
+    """Remove the searched handle so marker words like '404' do not self-hit."""
+    if not text or not username:
+        return text or ""
+    pattern = (rf"(?<![{HANDLE_CHARS}]){re.escape(username)}"
+               rf"(?![{HANDLE_CHARS}])")
+    return re.sub(pattern, " ", text, flags=re.IGNORECASE)
+
 
 def known_fp_domain(url: str) -> bool:
     host = _host(url)
@@ -242,19 +284,20 @@ def profile_context(text: str, username: str) -> bool:
     """True when ``username`` appears in a profile-like context."""
     if not text or not username:
         return False
-    lowered = text.casefold()
-    needle = username.casefold()
-    if lowered.count(needle) >= 3:
+    pattern = (rf"(?<![{HANDLE_CHARS}]){re.escape(username)}"
+               rf"(?![{HANDLE_CHARS}])")
+    matches = list(re.finditer(pattern, text, re.IGNORECASE))
+    if not matches:
+        return False
+    if len(matches) >= 3:
         return True
-    start = 0
-    while True:
-        index = lowered.find(needle, start)
-        if index < 0:
-            return False
-        window = lowered[max(0, index - 140): index + len(needle) + 140]
+    lowered = text.casefold()
+    for match in matches:
+        window = lowered[max(0, match.start() - 140):
+                         match.end() + 140]
         if any(word in window for word in PROFILE_WORDS):
             return True
-        start = index + len(needle)
+    return False
 
 
 def body_match_strong(text: str, username: str) -> bool:
@@ -299,26 +342,34 @@ def blocked_kind(status: int, body_lower: str, title_lower: str = "") -> str:
 
 def soft_404_reason(status: int, title: str, visible: str,
                     embedded_missing: bool = False,
-                    raw_head: str = "") -> str:
+                    raw_head: str = "", username: str = "") -> str:
     """Return an explanation when a page is a 404/soft-404, else ``''``."""
     code = int(status or 0)
     if code in (404, 410):
         return f"HTTP {code}: page does not exist"
     if embedded_missing:
         return "soft 404: embedded page data marks the profile missing"
-    title_l = (title or "").casefold()
+    title_clean = _without_username(title or "", username)
+    title_l = title_clean.casefold()
     if title_l:
         for marker in MISSING_TITLE_MARKERS:
             if marker in title_l:
                 return f"soft 404: page title says the account does not exist ({marker!r})"
-        if MISSING_RE.search(title or ""):
+        if MISSING_RE.search(title_clean):
             return "soft 404: page title indicates the account does not exist"
-    body_head = (visible or "")[:12000]
+    body_clean = _without_username(visible or "", username)
+    body_head = body_clean[:12000]
     if body_head:
         match = MISSING_RE.search(body_head)
         if match:
             return f"soft 404: page text says the account does not exist ({match.group(0)!r})"
-    raw = (raw_head or "")[:6000]
+        if re.search(r"\b404\b", body_head) and (
+                len(body_clean) <= 400 or re.search(
+                    r"error|not\s*found|sorry|doesn['\u2019]?t\s*exist|"
+                    r"does\s*not\s*exist|unavailable",
+                    body_head, re.IGNORECASE)):
+            return "soft 404: page text indicates a 404 error"
+    raw = _clean_html_text((raw_head or "")[:6000])
     if raw and ERROR_PAGE_RE.search(raw):
         return "soft 404/error page wording in the page head"
     return ""
@@ -340,24 +391,41 @@ def is_generic_title(title: str, username: str) -> bool:
 def profile_structure_score(body_lower: str, visible: str = "") -> int:
     """0-3 score of structural profile signals (avatar/followers/bio).
 
-    Matches actual markup or visible profile text, not generic words inside
-    ``<meta name="description">`` tags, so a templated metadata-only echo page
-    cannot score as a profile.
+    Matches actual non-placeholder avatar markup, counts/joined dates in
+    rendered text, and explicit bio markup.  Scripts, styles and metadata-only
+    echo strings are ignored, so SPA shells and templated echo pages cannot
+    score as profiles, and navigation labels such as "Followers Following"
+    without numbers do not count.
     """
     body = (body_lower or "")[:200000]
-    vis = (visible or "").casefold()
+    text = (visible or "").casefold()
+    if not text:
+        text = _clean_html_text(body).casefold()
     score = 0
-    if re.search(r"<img[^>]*(?:avatar|profile|user|photo|pic)[^>]*>", body):
+    for img in re.finditer(r"<img\b[^>]*>", body):
+        tag = img.group(0)
+        if (re.search(r"avatar|profile|user|photo|pic", tag)
+                and not _PLACEHOLDER_AVATAR_RE.search(tag)):
+            score += 1
+            break
+    if re.search(
+            r"(?:\b\d[\d,.]*\s*[kKmMbB]?\s*(?:followers?|following|"
+            r"subscribers?|friends|posts|contributions|reputation|karma|"
+            r"points|repositories?|tracks?|connections?)\b|"
+            r"\b(?:followers?|following|subscribers?|reputation|karma|"
+            r"contributions|posts|repositories?|tracks?|connections?)\b"
+            r"[^0-9\n]{0,14}\d)", text):
         score += 1
-    if re.search(r"follower|following|subscrib|member\s*since|joined|"
-                 r"reputation|karma|contributions", vis or body):
+    elif re.search(
+            r"\b(?:member\s+since|joined(?:\s+on)?|registered(?:\s+on)?)\b"
+            r".{0,30}\b(?:19|20)\d{2}\b", text):
         score += 1
     if re.search(
             r"class=[\"'][^\"']*(?:bio|about|profile-info|user-profile|"
             r"p-note|vcard)[^\"']*[\"']|"
             r"data-bio-text|itemprop=[\"'](?:description|bio|homeLocation)[\"']|"
             r"<div[^>]*id=[\"'][^\"']*(?:bio|about)[^\"']*[\"']|"
-            r"\b(?:bio|about\s+me)\b\s*[:—\-]", vis or body):
+            r"\b(?:bio|about\s+me)\b\s*[:—\-]", text):
         score += 1
     return score
 
@@ -407,6 +475,20 @@ def platform_reject_reason(url: str, body: str, title: str,
             and any(marker in vis_lower for marker in APP_SHELL_MARKERS)):
         return ("JavaScript/unsupported-browser app shell without rendered "
                 "profile content (handle not confirmed)")
+    # Raw JSON/API responses (availability checks, search APIs, status
+    # endpoints) often echo the requested profile URL and handle but are not
+    # rendered profile pages.  Only reject when they carry no explicit profile
+    # identity fields.
+    stripped = raw.lstrip()
+    if stripped[:1] in ("{", "[") and not re.search(
+            r"<(?:!doctype|html|head|body|div|span|table|form|main)\b",
+            raw[:4000], re.IGNORECASE):
+        if not re.search(
+                r'"(?:display_?name|displayName|full_?name|fullName|nickname|'
+                r'bio|description|avatar(?:_?url)?|profile_?image|followers?|'
+                r'followers_?count|following|screen_?name|user_?id)"\s*:',
+                stripped[:30000], re.IGNORECASE):
+            return "Raw JSON/API response without rendered profile evidence"
     if username and re.search(
             r"(?:^|\|\s*)User\s*[-–—]\s*" + re.escape(username) + r"\s*$",
             title or "", re.IGNORECASE):
@@ -439,27 +521,31 @@ def false_positive_reasons(body_lower: str, title_lower: str,
     """Return reasons a 200 page looks like a non-profile page."""
     body = (body_lower or "")[:60000]
     title = (title_lower or "")[:500]
+    text = (visible or "").casefold() if visible else _clean_html_text(body).casefold()
     reasons: list[str] = []
     if LOGIN_FORM_RE.search(body[:30000]):
         reasons.append("login form")
+    if LOGIN_WALL_RE.search(text[:8000]):
+        reasons.append("login wall")
+    title_search = bool(SEARCH_RESULTS_TITLE_RE.search(title)) and not (
+        "profile" in title or "channel" in title)
+    input_value = False
     if SEARCH_FORM_RE.search(body[:30000]):
         input_value = bool(username) and bool(re.search(
             r"<input[^>]*name=[\"'](?:q|query|search|search_query|keyword|u|user|username)[\"'][^>]*"
             r"value=[\"']" + re.escape(username) + r"[\"']",
             body[:30000], re.IGNORECASE))
-        title_search = bool(SEARCH_RESULTS_TITLE_RE.search(title)) and not (
-            "profile" in title or "channel" in title)
-        if input_value or title_search:
-            reasons.append("search results page")
-    if RATE_LIMIT_RE.search(body[:5000]) or RATE_LIMIT_RE.search(title):
+    if input_value or title_search:
+        reasons.append("search results page")
+    if RATE_LIMIT_RE.search(text[:8000]) or RATE_LIMIT_RE.search(title):
         reasons.append("rate limited")
-    if MAINTENANCE_RE.search(body[:5000]) or MAINTENANCE_RE.search(title):
+    if MAINTENANCE_RE.search(text[:8000]) or MAINTENANCE_RE.search(title):
         reasons.append("maintenance page")
     if JS_CHALLENGE_RE.search(body[:4000]) or JS_CHALLENGE_RE.search(title):
         reasons.append("javascript challenge")
-    if ERROR_PAGE_RE.search(title) or ERROR_PAGE_RE.search(body[:5000]):
+    if ERROR_PAGE_RE.search(title) or ERROR_PAGE_RE.search(text[:8000]):
         reasons.append("error page")
-    if GENERIC_LANDING_RE.search(body[:10000]):
+    if GENERIC_LANDING_RE.search(text[:10000]):
         reasons.append("generic landing page")
     if is_generic_title(title, username):
         reasons.append("generic title")

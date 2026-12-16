@@ -53,57 +53,76 @@ hitting.
 Read the full notice, root-cause breakdown, and practical workarounds:
 [**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.5
+## What's new in 1.5.6
 
-- **Fully updated Ominis Investigation Workstation 1.1.0** bundled with the
-  **1.5.5 Identity Verification Engine**:
-  - Runs the full live username verification pipeline (dual-engine search +
-  - page-evidence inspection + 5,110-source catalog), not only raw template
-    checks, and reports raw/deduplicated results, pages fetched and signal
-    counts.
-  - New username controls: reliable-curated-sources mode, platform filter,
-    category filter, live page inspection cap, and concurrency default 32.
-  - Profiles table inspector now shows full profile metadata (display name,
-    bio, user ID, followers/following, join date, location, verified badge,
-    avatar, links, emails, evidence signal/detail).
-  - Build spec now bundles `platform_catalog.json` and the live-pipeline
-    modules so the frozen executable has the full 5,110-source catalog.
-  - Workstation version 1.1.0 / bundled engine 1.5.5; installer/filename,
-    version info and docs updated.
-- **Security & code-scanning audit fixes.**
-  - Fixed both GitHub CodeQL high-severity alerts (`py/incomplete-url-substring-sanitization`)
-    in tests.
-  - HTML report writers (web and username) now only render clickable links for
-    `http://`/`https://` URLs; `javascript:`/`data:` values render as escaped
-    text. Workstation table/inspector link opening also restricts to http(s).
-- **Verification deepening.** Added checks/tests for Next.js empty-state/query
-  handle echoes (Arduino Project Hub), weak generic `"username"` JSON echoes
-  vs strong profile identity fields, Figma platform detection, and multi-layer
-  placeholder rejection; live fake sweeps repeated across 900/1200/1500
-  platforms with zero confirmed false positives.
-- **Repository layout cleanup.** All root markdown files except `README.md`
-  moved into dedicated `docs/` folders: `docs/legal/` (CONTRIBUTING,
-  CODE_OF_CONDUCT, SECURITY, CODE_SIGNING, TRADEMARKS),
-  `docs/changelog/CHANGELOG.md`, and `docs/reports/PYPI-BUG_REPORT.md`; all
-  links, MANIFEST, setup metadata and installer references updated.
-- **Additional QoL/security fixes.** Wizard/detector docs synced with new
-  engine branding, safe-href tests, and platform/registration polish carried
-  from 1.5.4.
+- **Cross-profile correlation and pivot extraction.** New `ominis_src/correlate.py`
+  links confirmed profiles that share strong identity evidence (email,
+  non-placeholder avatar, external link, cross-linked social handle, display
+  name, long bio) into identity clusters with explicit reasons and confidence.
+  Verified metadata from those profiles becomes deduplicated next-step pivots
+  (emails, domains, URLs, alternate handles) with the searched handle excluded.
+- **Forensic evidence provenance.** Fetched pages and confirmed hits now carry
+  `fetched_at` (UTC inspection time) and `content_sha256` of the inspected
+  body, including rejected HTTP/soft-404 pages that were actually fetched. The
+  fields flow through JSON, JSONL, CSV, Markdown, text, HTML and the
+  workstation payload.
+- **Reports and CLI surface correlation.** Username reports (and the structured
+  pipeline report writer) now include identity clusters and suggested pivots
+  in every format, plus cluster/pivot counts in summaries and CLI output.
+- **Full-catalog stress sweep and validation hardening.** All 5,087 unique URL
+  templates loaded from the 5,110-source catalog and legacy platform list were
+  stress-swept live with synthetic handles. The baseline sweep exposed six confirmed
+  false-positive classes and several validation gaps; each was fixed in the
+  shared validation brain and covered by regression tests:
+  - title-based search-results rejection now works without a search `<form>`
+    (BuiltWith-style "Search results for <handle>" pages);
+  - soft-404 wording now covers "No player ... found", "not a registered
+    member", MediaWiki "not registered ... no text in this page" and related
+    wording;
+  - raw JSON/API responses (Wayback availability and similar echo endpoints)
+    are rejected unless they carry explicit profile identity fields;
+  - metadata-only echo pages are rejected even without catalog metadata, and
+    redirects confirm only when the destination carries content evidence;
+  - generic `"username"` JSON route/query echoes require rendered profile
+    content; explicit identity keys remain strong;
+  - embedded missing-state detection (`notFound`, `errorPage`, error objects)
+    is consistent between the template checker and page inspector;
+  - placeholder/default avatars and navigation-only "Followers Following"
+    labels no longer count as profile structure; handle context matching is
+    boundary-aware (no substring false context);
+  - script/style/error strings no longer reject real profiles in soft-404 or
+    error-page checks, and a handle like `404` cannot soft-404 itself.
+  - Final full-catalog sweeps after the fixes: **0 confirmed false positives**
+    across all 5,087 unique templates.
+- **New editorial and practice documents.**
+  - [`The New Standard/`](docs/The%20New%20Standard/README.md) explains why
+    brute-force enumerators such as Maigret and Sherlock are obsolete for
+    verification, and why Ominis-OSINT replaces status-code sweeps with
+    evidence-first identity verification.
+  - [`TRUE OSINT/`](docs/TRUE%20OSINT/README.md) defines TRUE OSINT and the new
+    standard for username enumeration, including
+    [`SIGNAL-IDENTIFICATION.md`](docs/TRUE%20OSINT/SIGNAL-IDENTIFICATION.md) on how
+    evidence becomes classified, explained signals.
+- **Repository security setup.** Added GitHub-recognized `.github/SECURITY.md`
+  (canonical policy remains `docs/legal/SECURITY.md`), enabled secret scanning,
+  push protection and private vulnerability reporting, and verified zero open
+  code-scanning and Dependabot alerts. Dependency and malware alerts remain
+  managed through GitHub's repository security settings.
+- **Compatibility.** Engine 1.5.6 remains compatible with the released Ominis
+  Investigation Workstation 1.1.0 (which bundles engine 1.5.5); the workstation
+  spec now also bundles `ominis_src.correlate` for the next desktop build.
 
-### Fixed in 1.5.5
+### Fixed in 1.5.6
 
-- GitHub CodeQL alerts `py/incomplete-url-substring-sanitization` in
-  `tests/test_username_pipeline.py` and `tests/test_quality_of_life.py`.
-- Workstation backend progress count used the unfiltered source list and
-  omitted live-pipeline pages/filters; now mirrors the selected filters and
-  pipeline summary.
-- Workstation frozen build was missing the shipped `platform_catalog.json` and
-  lazy pipeline modules; `workstation.spec` now bundles them.
-- Report HTML links no longer trust non-HTTP URL schemes.
-- Docs links updated after moving markdown files into `docs/legal/`,
-  `docs/changelog/`, and `docs/reports/`.
-- Username verification rejects SPA template echoes (e.g. Arduino Project Hub
-  `Nothing to discover here`) while preserving real structured profile data.
+- Live sweep false positives on RuneScape Hiscores, BuiltWith, Coders Rank,
+  Archive.org Wayback availability endpoints and MediaWiki-style missing user
+  pages.
+- Validation inconsistencies between the template lane and live-search page
+  inspector (generic structured echo, metadata-only echo, embedded missing
+  state, handle self-markers, script error text).
+- Username report `include_all`/JSON/JSONL/Markdown/text/HTML outputs now
+  preserve every confirmation's evidence signal and provenance.
+- Workstation username payload includes clusters, pivots and forensic fields.
 
 Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
@@ -172,7 +191,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** · Current engine: **1.5.5**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.6**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -453,6 +472,19 @@ disk.
 characters. `../../notes` becomes `notes`, so a query can never choose the
 directory a report is written to.
 
+## The New Standard and TRUE OSINT
+
+- [About Ominis-OSINT](docs/about/README.md) - evergreen, version-independent
+  overview of the project, principles, ecosystem and reusable descriptions.
+- [The New Standard](docs/The%20New%20Standard/README.md) - why brute-force
+  username enumerators are obsolete and how Ominis-OSINT is different.
+- [Why Ominis-OSINT Is the New Standard](docs/The%20New%20Standard/WHY-OMINIS-IS-THE-NEW-STANDARD.md) -
+  full comparison, false-positive analysis and pipeline detail.
+- [TRUE OSINT](docs/TRUE%20OSINT/README.md) - what TRUE OSINT is and the new
+  standard for username enumeration.
+- [Signal Identification in OSINT](docs/TRUE%20OSINT/SIGNAL-IDENTIFICATION.md) -
+  how Ominis turns raw page observations into classified, explained signals.
+
 ## Development
 
 ```sh
@@ -478,13 +510,21 @@ ominis_src/
   config.py            settings, environment, proxy files
   engines.py           DuckDuckGo, Bing, SerpBase, parsers
   search.py            orchestration, de-duplication, reports
-  username.py          profile checks
+  username.py          identity verification lane + 5,110-source catalog
+  validation.py        shared false-positive validation brain
+  page_inspector.py    live page-evidence inspection + metadata
+  orchestrator.py      live search pipeline (dual-engine + inspection)
+  correlate.py         identity clusters and pivot extraction
   report.py            safe file names and writers
+  report_writer.py     structured pipeline reports
+  platform_catalog.json  5,110-source platform catalog
   proxy_handler.py     opt-in harvesting and validation
   wizard.py            guided first run
   tools_handler.py     legacy scraping API (kept for compatibility)
   utils.py             mentions, profiles, forums
-tests/                 offline tests
+tests/                 offline test suite
+docs/The New Standard/  why brute-force enumerators are obsolete
+docs/TRUE OSINT/        TRUE OSINT practice standard + signal identification
 ```
 
 ## Security

@@ -62,6 +62,8 @@ class StructuredReport:
     failures: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     proxy_log: list[dict[str, Any]] = field(default_factory=list)
+    clusters: list[dict[str, Any]] = field(default_factory=list)
+    pivots: list[dict[str, Any]] = field(default_factory=list)
 
     def signal_counts(self) -> dict[str, int]:
         counts = {signal: 0 for signal in SIGNALS}
@@ -81,6 +83,39 @@ class StructuredReport:
         return [row.to_dict() for row in self.records
                 if row.signal == "profile_match"]
 
+    def _correlation_rows(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for row in self.records:
+            if row.signal != "profile_match":
+                continue
+            rows.append({
+                "platform": row.platform,
+                "profile_url": row.final_url or row.url,
+                "url": row.url,
+                "handle": row.handle,
+                "display_name": row.display_name,
+                "bio": row.bio,
+                "avatar_url": row.avatar_url,
+                "external_links": list(row.external_links or []),
+                "emails": list(row.emails or []),
+                "social_handles": dict(row.social_handles or {}),
+                "signal": row.signal or "profile_match",
+                "confidence": 90 if row.signal == "profile_match" else 0,
+            })
+        return rows
+
+    def ensure_correlation(self) -> None:
+        """Populate clusters/pivots from confirmed profiles (no network)."""
+        if self.clusters or self.pivots:
+            return
+        rows = self._correlation_rows()
+        if len(rows) < 1:
+            return
+        from . import correlate
+        self.clusters = correlate.build_clusters(rows)
+        self.pivots = correlate.suggest_pivots(
+            rows, searched_username=self.username)
+
     def summary(self) -> dict[str, Any]:
         counts = self.signal_counts()
         return {
@@ -98,9 +133,12 @@ class StructuredReport:
             "profiles": counts.get("profile_match", 0),
             "failures": len(self.failures),
             "notes": list(self.notes),
+            "clusters": len(self.clusters),
+            "pivots": len(self.pivots),
         }
 
     def to_dict(self) -> dict[str, Any]:
+        self.ensure_correlation()
         return {
             "tool": "ominis",
             "schema": "ominis.username_search/2",
@@ -116,6 +154,8 @@ class StructuredReport:
             "rows": self.rows(),
             "records": self.rows(),
             "profiles": self.profiles(),
+            "clusters": list(self.clusters),
+            "pivots": list(self.pivots),
         }
 
 
@@ -388,6 +428,7 @@ async def run_username_search(
             except Exception:
                 pass
     report.records = inspected
+    report.ensure_correlation()
     report.finished = _now()
     if manager is not None:
         report.proxy_log = list(manager.run_log)

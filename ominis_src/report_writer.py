@@ -24,7 +24,8 @@ ROW_COLUMNS = [
     "title", "meta_description", "og_title", "og_description", "og_image",
     "canonical", "display_name", "bio", "avatar_url", "user_id", "verified",
     "followers", "following", "join_date", "location", "external_links",
-    "emails", "social_handles", "jsonld", "error",
+    "emails", "social_handles", "jsonld", "error", "fetched_at",
+    "content_sha256",
 ]
 
 
@@ -131,6 +132,14 @@ def write_report(
             for row in rows:
                 lines.append(json.dumps({"type": "record", **row},
                                         ensure_ascii=False))
+            if data.get("clusters"):
+                lines.append(json.dumps({"type": "clusters",
+                                         "clusters": list(data.get("clusters") or [])},
+                                        ensure_ascii=False))
+            if data.get("pivots"):
+                lines.append(json.dumps({"type": "pivots",
+                                         "pivots": list(data.get("pivots") or [])},
+                                        ensure_ascii=False))
             for failure in data.get("failures") or []:
                 lines.append(json.dumps({"type": "failure", "detail": failure},
                                         ensure_ascii=False))
@@ -160,7 +169,7 @@ write = write_report
 def _summary_lines(summary: Mapping[str, Any]) -> list[str]:
     counts = summary.get("signal_counts") or summary.get("count_by_signal") or {}
     engines = summary.get("engines_queried") or []
-    return [
+    lines = [
         f"Query: {summary.get('query', '')}",
         f"Username: {summary.get('username', '')}",
         f"Started: {summary.get('started', '')}",
@@ -172,6 +181,11 @@ def _summary_lines(summary: Mapping[str, Any]) -> list[str]:
         f"Pages fetched: {summary.get('total_pages_fetched', 0)}",
         "Signals: " + ", ".join(f"{key}={value}" for key, value in counts.items()),
     ]
+    if summary.get("clusters"):
+        lines.append(f"Identity clusters: {summary.get('clusters')}")
+    if summary.get("pivots"):
+        lines.append(f"Suggested pivots: {summary.get('pivots')}")
+    return lines
 
 
 def _text(data: Mapping[str, Any], summary: Mapping[str, Any],
@@ -211,11 +225,30 @@ def _text(data: Mapping[str, Any], summary: Mapping[str, Any],
                            ("Title", "title"),
                            ("Description", "meta_description"),
                            ("OG image", "og_image"),
-                           ("Canonical", "canonical")):
+                           ("Canonical", "canonical"),
+                           ("Fetched at", "fetched_at"),
+                           ("Content SHA-256", "content_sha256")):
             value = row.get(key)
             if value not in (None, "", False, []):
                 lines.append(f"  {label}: {_join(value)}")
         lines.append("-" * 78)
+    for cluster in data.get("clusters") or []:
+        if not isinstance(cluster, Mapping):
+            continue
+        lines += ["Identity cluster " + str(cluster.get("cluster_id", "")),
+                  f"  size: {cluster.get('size', 0)}  confidence: {cluster.get('confidence', '')}"]
+        for reason in cluster.get("reasons") or []:
+            if isinstance(reason, Mapping):
+                lines.append(f"  shared {reason.get('kind')}: {reason.get('value')}")
+        for member in cluster.get("profiles") or []:
+            if isinstance(member, Mapping):
+                lines.append(f"  - {member.get('platform')}: {member.get('profile_url')}")
+    if data.get("pivots"):
+        lines.append("Suggested pivots")
+        for pivot in data.get("pivots") or []:
+            if isinstance(pivot, Mapping):
+                lines.append(f"  {pivot.get('kind')}: {pivot.get('value')} "
+                             f"({pivot.get('platform')})")
     lines.append(f"Found {summary.get('signal_counts', {}).get('profile_match', 0)} "
                  f"profile match(es) across {summary.get('total_pages_fetched', 0)} "
                  "inspected page(s).")
@@ -241,6 +274,34 @@ def _markdown(data: Mapping[str, Any], summary: Mapping[str, Any],
         lines += ["", "## Notes", ""] + [f"- {n}" for n in notes]
     if failures:
         lines += ["", "## Failures", ""] + [f"- {f}" for f in failures]
+    clusters = data.get("clusters") or []
+    if clusters:
+        lines += ["", "## Identity clusters", ""]
+        for cluster in clusters:
+            if not isinstance(cluster, Mapping):
+                continue
+            members = ", ".join(
+                f"[{member.get('platform') or member.get('profile_url')}]"
+                f"({member.get('profile_url')})"
+                for member in cluster.get("profiles") or []
+                if isinstance(member, Mapping))
+            reasons = ", ".join(
+                f"{reason.get('kind')}: `{reason.get('value')}`"
+                for reason in cluster.get("reasons") or []
+                if isinstance(reason, Mapping))
+            lines.append(
+                f"- Cluster {cluster.get('cluster_id')} "
+                f"(confidence {cluster.get('confidence')}, "
+                f"{cluster.get('size')} profiles): {members} - shared {reasons}")
+    pivots = data.get("pivots") or []
+    if pivots:
+        lines += ["", "## Suggested pivots", ""]
+        for pivot in pivots:
+            if isinstance(pivot, Mapping):
+                lines.append(
+                    f"- {pivot.get('kind')}: `{pivot.get('value')}` "
+                    f"(from {pivot.get('platform')}: "
+                    f"{pivot.get('source_profile')})")
     lines += ["", "## Evidence rows", "",
               "| Signal | HTTP | Final URL | Engine(s) | Detail | Handle |",
               "| --- | --- | --- | --- | --- | --- |"]
@@ -262,7 +323,9 @@ def _markdown(data: Mapping[str, Any], summary: Mapping[str, Any],
                            ("User ID", "user_id"), ("Verified", "verified"),
                            ("Followers", "followers"), ("Following", "following"),
                            ("Location", "location"), ("External links", "external_links"),
-                           ("Emails", "emails"), ("Title", "title")):
+                           ("Emails", "emails"), ("Title", "title"),
+                           ("Fetched at", "fetched_at"),
+                           ("Content SHA-256", "content_sha256")):
             value = row.get(key)
             if value not in (None, "", False, []):
                 lines.append(f"- {label}: {_join(value)}")
@@ -307,11 +370,57 @@ def _html_document(data: Mapping[str, Any], summary: Mapping[str, Any],
             f"<td>{esc(row.get('display_name'))}</td>"
             f"<td>{esc(row.get('bio'))}</td>"
             f"<td>{esc(row.get('platform'))}</td>"
+            f"<td>{esc(row.get('fetched_at'))}</td>"
+            f"<td>{esc(row.get('content_sha256'))}</td>"
             "</tr>")
     failures = data.get("failures") or []
     failure_html = ("<h2>Failures</h2><ul>" +
                     "".join(f"<li>{esc(item)}</li>" for item in failures) +
                     "</ul>") if failures else ""
+    cluster_html = ""
+    clusters = data.get("clusters") or []
+    if clusters:
+        cluster_rows = []
+        for cluster in clusters:
+            if not isinstance(cluster, Mapping):
+                continue
+            members = ", ".join(
+                (f"<a href='{esc(_safe_href(member.get('profile_url')))}' "
+                 f"rel='noopener noreferrer'>{esc(member.get('platform') or member.get('profile_url'))}</a>"
+                 if _safe_href(member.get("profile_url"))
+                 else esc(member.get("platform") or member.get("profile_url") or ""))
+                for member in cluster.get("profiles") or []
+                if isinstance(member, Mapping))
+            reasons = ", ".join(
+                f"{esc(reason.get('kind'))}: {esc(reason.get('value'))}"
+                for reason in cluster.get("reasons") or []
+                if isinstance(reason, Mapping))
+            cluster_rows.append(
+                "<tr>"
+                f"<td>{esc(cluster.get('cluster_id'))}</td>"
+                f"<td>{esc(cluster.get('size'))}</td>"
+                f"<td>{esc(cluster.get('confidence'))}</td>"
+                f"<td>{members}</td><td>{reasons}</td></tr>")
+        cluster_html = (
+            "<h2>Identity clusters</h2>"
+            "<table><thead><tr><th>#</th><th>Profiles</th><th>Confidence</th>"
+            "<th>Members</th><th>Shared evidence</th></tr></thead><tbody>"
+            + "".join(cluster_rows) + "</tbody></table>")
+    pivot_html = ""
+    pivots = data.get("pivots") or []
+    if pivots:
+        pivot_rows = "".join(
+            "<tr>"
+            f"<td>{esc(pivot.get('kind'))}</td>"
+            f"<td>{esc(pivot.get('value'))}</td>"
+            f"<td>{esc(pivot.get('platform'))}</td>"
+            f"<td>{esc(pivot.get('source_profile'))}</td></tr>"
+            for pivot in pivots if isinstance(pivot, Mapping))
+        pivot_html = (
+            "<h2>Suggested pivots</h2>"
+            "<table><thead><tr><th>Kind</th><th>Value</th><th>Platform</th>"
+            "<th>Source profile</th></tr></thead><tbody>"
+            + pivot_rows + "</tbody></table>")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -336,8 +445,11 @@ th{{background:#161b22}} a{{color:#58a6ff}}
 {failure_html}
 <h2>Evidence rows</h2>
 <table><thead><tr><th>Signal</th><th>HTTP</th><th>Final URL</th><th>Engine(s)</th>
-<th>Detail</th><th>Handle</th><th>Display name</th><th>Bio</th><th>Platform</th></tr></thead>
-<tbody>{''.join(table_rows) or '<tr><td colspan="9">No evidence rows</td></tr>'}</tbody></table>
+<th>Detail</th><th>Handle</th><th>Display name</th><th>Bio</th><th>Platform</th>
+<th>Fetched at</th><th>Content SHA-256</th></tr></thead>
+<tbody>{''.join(table_rows) or '<tr><td colspan="11">No evidence rows</td></tr>'}</tbody></table>
+{cluster_html}
+{pivot_html}
 <p class="muted">Generated by Ominis Identity Verification Engine {esc(__version__)}. Snippets are not evidence; every row above was fetched and inspected.</p>
 </body></html>
 """

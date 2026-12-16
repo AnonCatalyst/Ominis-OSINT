@@ -18,11 +18,13 @@ The module has no persistent state: nothing is stored between runs.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
 import urllib.parse
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Iterable
 
 import httpx
@@ -155,6 +157,8 @@ class Evidence:
     social_handles: dict[str, str] = field(default_factory=dict)
     visible_mention: bool = False
     visible_context: str = ""  # "profile", "incidental" or ""
+    fetched_at: str = ""
+    content_sha256: str = ""
     error: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -736,6 +740,14 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     except Exception:
         pass
 
+    text_body = body or ""
+    # Forensic provenance is recorded whenever a response body was received,
+    # even when the page is later rejected or is an HTTP error: investigators
+    # can prove exactly what was inspected and when.
+    if not error:
+        evidence.fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        evidence.content_sha256 = hashlib.sha256(
+            text_body.encode("utf-8", "replace")).hexdigest()
     if error:
         evidence.signal = "error"
         evidence.error = str(error)
@@ -747,7 +759,6 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
         evidence.detail = f"The page returned HTTP {status_int}."
         return evidence
 
-    text_body = body or ""
     body_scan = text_body[:MAX_BODY_SCAN]
     body_lower = body_scan.casefold()
     soup = BeautifulSoup(body_scan, "html.parser")
@@ -793,7 +804,7 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     embedded_missing = bool(validation.EMBEDDED_MISSING_RE.search(body_scan))
     missing_reason = validation.soft_404_reason(
         status_int, title, visible, embedded_missing,
-        raw_head=body_scan[:6000])
+        raw_head=body_scan[:6000], username=target)
     if missing_reason:
         evidence.signal = "not_found"
         evidence.detail = missing_reason
@@ -1033,11 +1044,12 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     evidence.visible_context = ("profile" if visible_match and profile_context
                                 else "incidental" if visible_match else "")
     # Embedded route/query JSON can echo the handle on an empty SPA page;
-    # require rendered/visible or metadata evidence alongside it.
+    # explicit identity keys are strong, while a generic "username" key needs
+    # rendered profile content alongside it.
     structured_evidence = bool(
-        matched_structured and (
-            strong_structured_match or structure_score >= 1 or visible_match
-            or matched_title or matched_og_title or matched_meta))
+        strong_structured_match
+        or (matched_structured
+            and (structure_score >= 1 or profile_context)))
     profile_url_shape = False
     if validation.mentions(urllib.parse.unquote(str(fin or raw_url)), target) and (
             final_handle.casefold() == target.casefold()
