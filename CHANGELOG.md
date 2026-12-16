@@ -7,6 +7,53 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.3 - 2026-12-16
+
+### Added
+
+- **Multi-layer false-positive validation** shared by the direct template
+  checker and page inspector: multilingual soft-404/internal-404 wording and
+  embedded JSON 404 flags, bot/CAPTCHA/Cloudflare/DDoS-Guard/Vercel/Incapsula
+  blocking markers, login-wall/search-results/landing/error-page rejection,
+  redirect target checks, known hosted-template domain checks, unrendered
+  template placeholder checks, app-shell/unsupported-browser shells, parked
+  domain pages, Telegram placeholder detection, GETTR template detection,
+  LiveTrack24 empty-shell detection, structural profile evidence requirements
+  and visible-text profile-context checks. Only rows passing every layer are
+  emitted as `profile_match`; unconfirmed 200 responses are discarded from the
+  found set.
+- **Richer profile metadata**: join date, SOCID/Maigret-style per-platform
+  extractors (X/Twitter, GitHub, Reddit, Instagram, Bluesky, Twitch, TikTok,
+  YouTube, LinkedIn, Pinterest, SoundCloud, Steam, Medium, Discourse,
+  StackOverflow, Keybase, Gravatar), mailto emails, boilerplate link filtering,
+  GitHub location/avatar user ID, follower/following parsing from rendered
+  text, and placeholder-avatar handling.
+
+### Fixed
+
+- Twitch SPA shell pages with only a handle-shaped canonical URL and no
+  profile content no longer count as found; Twitch real profiles still match
+  via title/OG/metadata. Canonical links are supporting evidence only.
+- Redirect-only matches now require destination page content evidence, so
+  app-shell redirects (e.g. Garmin Connect) are not false positives.
+- Metadata-only echo pages no longer confirm a profile when catalog metadata
+  is present; structured identity, rendered profile content or visible
+  profile-context evidence is required.
+- Generic "User - handle" placeholder pages, parked/domain-for-sale pages,
+  unrendered `{{...}}` template pages, unsupported-browser/JavaScript app
+  shells, GETTR template pages, Telegram placeholder pages, LiveTrack24 empty
+  user shells and third-party bot-verification viewer pages are rejected even
+  when they return HTTP 200.
+- Username report metadata now includes join dates, full SOCID-style fields,
+  mailto emails, GitHub/Instagram/Threads external-link cleanup, placeholder
+  avatar detection and GitHub/X/Twitch/Pinterest profile details.
+
+### Changed
+
+- Version bump to 1.5.3.
+- README now only documents the current release; older release sections stay
+  in this changelog.
+
 ## 1.5.2 - 2026-12-16
 
 ### Added
@@ -32,23 +79,6 @@ The full list of older releases and their assets is on the
 - **Username reports support html/jsonl and case import** (`--case`).
 - **Canonical URL deduplication and hardened request headers** for username
   template checks (retry once on 403/429/503).
-- **Multi-layer false-positive validation** shared by the direct template
-  checker and page inspector: multilingual soft-404/internal-404 wording and
-  embedded JSON 404 flags, bot/CAPTCHA/Cloudflare/DDoS-Guard/Vercel/Incapsula
-  blocking markers, login-wall/search-results/landing/error-page rejection,
-  redirect target checks, known hosted-template domain checks, unrendered
-  template placeholder checks, app-shell/unsupported-browser shells, parked
-  domain pages, Telegram placeholder detection, GETTR template detection,
-  LiveTrack24 empty-shell detection, structural profile evidence requirements
-  and visible-text profile-context checks. Only rows passing every layer are
-  emitted as `profile_match`; unconfirmed 200 responses are discarded from the
-  found set.
-- **Richer profile metadata**: join date, SOCID/Maigret-style per-platform
-  extractors (X/Twitter, GitHub, Reddit, Instagram, Bluesky, Twitch, TikTok,
-  YouTube, LinkedIn, Pinterest, SoundCloud, Steam, Medium, Discourse,
-  StackOverflow, Keybase, Gravatar), mailto emails, boilerplate link filtering,
-  GitHub location/avatar user ID, follower/following parsing from rendered
-  text, and placeholder-avatar handling.
 
 ### Fixed
 
@@ -62,14 +92,6 @@ The full list of older releases and their assets is on the
 - `ominis search --help` crashed with an argparse format error because
   `%USERPROFILE%` / `%APPDATA%` in the `--styxnet-key` help text were not
   escaped; help now renders for all commands.
-- Twitch SPA shell pages with only a handle-shaped canonical URL and no
-  profile content no longer count as found; Twitch real profiles still match
-  via title/OG/metadata. Canonical links are supporting evidence only.
-- Redirect-only matches now require destination page content evidence, so
-  app-shell redirects (e.g. Garmin Connect) are not false positives.
-- Metadata-only echo pages no longer confirm a profile when catalog metadata
-  is present; structured identity, rendered profile content or visible
-  profile-context evidence is required.
 - `setup.py` package version was stale at 1.2.8; now 1.5.2.
 
 ### Changed

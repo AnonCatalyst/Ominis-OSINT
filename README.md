@@ -24,7 +24,7 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
 
-## What's new in 1.5.2
+## What's new in 1.5.3
 
 - **`--usr` alias for `--username` with optional value.** `ominis search "acme" --usr`
   and `--username` check the input query as the username. Passing a value
@@ -85,7 +85,7 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
   JSONL outputs for username reports are now real HTML/JSONL (previously the
   text writer was used under those extensions).
 
-### Fixed in 1.5.2
+### Fixed in 1.5.3
 
 - `username --case` was accepted by the shared options but ignored; it now
   imports the report into the case workspace and extracts entities from
@@ -95,7 +95,7 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 - Username `--concurrency` default raised to 32 for the 5,000+ source catalog.
 - `ominis search --help` crashed on unescaped `%USERPROFILE%` placeholders in
   the `--styxnet-key` help text; help now renders for every command.
-- `setup.py` package version now matches the engine version (1.5.2).
+- `setup.py` package version now matches the engine version (1.5.3).
 - Case report import uses the username report's `username`/`summary.query`
   for provenance instead of an empty query.
 
@@ -166,7 +166,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for web search, username checks, and StyxNet, and it labels every profile
 with the signal that detected it.
 
-- Latest workstation: **1.0.7** · Current engine: **1.5.2**
+- Latest workstation: **1.0.7** · Current engine: **1.5.3**
 - Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
