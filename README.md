@@ -82,10 +82,10 @@ Read the full notice, root-cause breakdown, and practical workarounds:
   placeholder rejection; live fake sweeps repeated across 900/1200/1500
   platforms with zero confirmed false positives.
 - **Repository layout cleanup.** All root markdown files except `README.md`
-  moved into `docs/project/` (CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT,
-  SECURITY, CODE_SIGNING, TRADEMARKS) and the PyPI notice moved to
-  `docs/reports/PYPI-BUG_REPORT.md`; all links, MANIFEST, setup metadata and
-  installer references updated.
+  moved into dedicated `docs/` folders: `docs/legal/` (CONTRIBUTING,
+  CODE_OF_CONDUCT, SECURITY, CODE_SIGNING, TRADEMARKS),
+  `docs/changelog/CHANGELOG.md`, and `docs/reports/PYPI-BUG_REPORT.md`; all
+  links, MANIFEST, setup metadata and installer references updated.
 - **Additional QoL/security fixes.** Wizard/detector docs synced with new
   engine branding, safe-href tests, and platform/registration polish carried
   from 1.5.4.
@@ -100,12 +100,12 @@ Read the full notice, root-cause breakdown, and practical workarounds:
 - Workstation frozen build was missing the shipped `platform_catalog.json` and
   lazy pipeline modules; `workstation.spec` now bundles them.
 - Report HTML links no longer trust non-HTTP URL schemes.
-- Docs links updated after moving project markdown files into `docs/project/`
-  and `docs/reports/`.
+- Docs links updated after moving markdown files into `docs/legal/`,
+  `docs/changelog/`, and `docs/reports/`.
 - Username verification rejects SPA template echoes (e.g. Arduino Project Hub
   `Nothing to discover here`) while preserving real structured profile data.
 
-Full history: [CHANGELOG.md](docs/project/CHANGELOG.md).
+Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
 ## Free and standalone
 
@@ -466,8 +466,8 @@ the same command on Python 3.10, 3.11, and 3.12. CodeQL runs through the
 repository default setup, with dependency updates from
 `.github/dependabot.yml`.
 
-See [CONTRIBUTING.md](docs/project/CONTRIBUTING.md) for setup, style, and pull-request
-expectations, and [CODE_OF_CONDUCT.md](docs/project/CODE_OF_CONDUCT.md) for community rules.
+See [CONTRIBUTING.md](docs/legal/CONTRIBUTING.md) for setup, style, and pull-request
+expectations, and [CODE_OF_CONDUCT.md](docs/legal/CODE_OF_CONDUCT.md) for community rules.
 
 Layout:
 
@@ -493,13 +493,13 @@ tests/                 offline tests
   personal data.
 - Proxy endpoints are untrusted input. The parser rejects malformed entries and
   never logs credentials.
-- Please report vulnerabilities privately: see [SECURITY.md](docs/project/SECURITY.md) or use
+- Please report vulnerabilities privately: see [SECURITY.md](docs/legal/SECURITY.md) or use
   the repository's Security tab. Never open a public issue with a live key.
 - No API key, token or proxy credential is written to disk by the tool.
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE). This release is not code-signed; see
-[CODE_SIGNING.md](docs/project/CODE_SIGNING.md) for the SHA-256 verification steps and why
+[CODE_SIGNING.md](docs/legal/CODE_SIGNING.md) for the SHA-256 verification steps and why
 there is no self-signed certificate. The WinterGate names and logos are covered
-by [TRADEMARKS.md](docs/project/TRADEMARKS.md), not by the MIT licence.
+by [TRADEMARKS.md](docs/legal/TRADEMARKS.md), not by the MIT licence.

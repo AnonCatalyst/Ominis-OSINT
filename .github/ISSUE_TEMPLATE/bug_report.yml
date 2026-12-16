@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for the report. Please redact API keys, tokens, proxy
         credentials and personal data before posting. Security problems go to
-        the private flow in docs/project/SECURITY.md, not here.
+        the private flow in docs/legal/SECURITY.md, not here.
   - type: input
     id: version
     attributes:

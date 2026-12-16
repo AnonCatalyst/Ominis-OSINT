@@ -57,7 +57,7 @@ setup(
         "Changelog": "https://github.com/AnonCatalyst/Ominis-OSINT/releases",
     },
     license="MIT",
-    license_files=["LICENSE", "docs/project/TRADEMARKS.md"],
+    license_files=["LICENSE", "docs/legal/TRADEMARKS.md"],
     classifiers=[
         "Development Status :: 5 - Production/Stable",
         "Environment :: Console",

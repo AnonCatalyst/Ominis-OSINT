@@ -32,7 +32,7 @@ Uninstalling removes the program and its shortcuts; it leaves case reports,
 saved preferences, and the StyxNet key file alone.
 
 The build is **unsigned**. Windows SmartScreen may show a warning for an
-unknown publisher. No code signing is claimed; see `docs/project/CODE_SIGNING.md` in the
+unknown publisher. No code signing is claimed; see `docs/legal/CODE_SIGNING.md` in the
 repository for why.
 
 SHA-256 digests for every release asset are published with the release.
@@ -236,7 +236,7 @@ ISCC.exe workstation.iss
 The result is `dist\Ominis-Workstation-1.1.0-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
 the same executable as the portable zip plus `README.md`, `LICENSE`,
-`docs/project/TRADEMARKS.md`, and `docs/project/CODE_SIGNING.md`.
+`docs/legal/TRADEMARKS.md`, and `docs/legal/CODE_SIGNING.md`.
 
 ## Tests
 

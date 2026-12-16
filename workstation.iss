@@ -56,8 +56,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "docs\workstation\README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "docs\project\TRADEMARKS.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "docs\project\CODE_SIGNING.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\legal\TRADEMARKS.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\legal\CODE_SIGNING.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Ominis Investigation Workstation"; Filename: "{app}\{#MyAppExeName}"; Comment: "Identity verification, web search, and StyxNet in one desk"

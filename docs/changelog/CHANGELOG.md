@@ -21,8 +21,7 @@ The full list of older releases and their assets is on the
 - **Verification deepening:** Next.js empty-state/query-handle echo rejection,
   strong structured identity vs generic `username` echo handling, Figma
   platform detection and additional false-positive tests.
-- **Docs reorganization:** root markdown files except README moved to
-  `docs/project/`; PyPI notice moved to `docs/reports/PYPI-BUG_REPORT.md`.
+- **Docs reorganization:** root markdown files except README moved into `docs/` (`docs/legal/` for governance/legal files, `docs/changelog/CHANGELOG.md` for changelog, `docs/reports/PYPI-BUG_REPORT.md` for the PyPI notice).
 
 ### Fixed
 
