@@ -404,7 +404,10 @@ async def test_fetch_and_inspect_retries_transient_errors_but_not_404():
         calls.append(str(request.url))
         if len(calls) == 1:
             raise httpx.ConnectError("boom", request=request)
-        return httpx.Response(200, text="<title>Acme</title>")
+        return httpx.Response(
+            200, text='<title>Acme profile</title><body>'
+                      '<img class="avatar" src="/a.png">'
+                      "<p>Acme profile bio and followers</p></body>")
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         ev = await page_inspector.fetch_and_inspect(
             "https://example.com/acme", "acme", client=client, retries=2)

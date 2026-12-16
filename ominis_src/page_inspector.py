@@ -27,7 +27,7 @@ from typing import Any, Iterable
 
 import httpx
 
-from . import platforms, utils
+from . import platforms, utils, validation
 from .url_normalizer import normalize_url
 
 logger = logging.getLogger(__name__)
@@ -96,6 +96,9 @@ _SKIP_LINK_HOSTS = (
     "pixel", "analytics", "tracking", "ads", "ad", "beacon", "widget",
     "doubleclick", "googlesyndication", "googleadservices", "amazon-adsystem",
     "gstatic", "googleapis", "cloudflare", "cloudfront", "akamai",
+    "avatar", "avatars", "scontent", "pbs", "twimg", "pinimg", "fbcdn",
+    "cdninstagram", "ytimg", "ggpht", "tiktokcdn", "licdn", "scdn",
+    "media-amazon", "media", "video", "videos",
 )
 _PROFILE_WORDS = (
     "profile", "bio", "about", "follower", "followers", "following",
@@ -106,6 +109,8 @@ _PROFILE_WORDS = (
 _GENERIC_DISPLAY_SUFFIXES = (
     " - overview", " · github", " | twitter", " on instagram", " - youtube",
     " | linkedin", " on x", " (@", " • instagram photos and videos",
+    " - twitch", " on twitch", " / x", " - kick", " | patreon",
+    " on facebook", " | facebook", " - github",
 )
 
 
@@ -137,6 +142,7 @@ class Evidence:
     verified: bool = False
     followers: int | None = None
     following: int | None = None
+    join_date: str = ""
     location: str = ""
     external_links: list[str] = field(default_factory=list)
     jsonld: list[dict[str, Any]] = field(default_factory=list)
@@ -317,9 +323,212 @@ def _looks_missing(status: int, title_lower: str, body_lower: str,
     ))
 
 
+#: Platform-specific structured metadata extractors (Maigret/SOCID style,
+#: adapted from StyxNet).  They fill fields the generic parsers may miss.
+_SOCID_EXTRACTORS: dict[str, list[tuple[re.Pattern, dict[str, str]]]] = {
+    "X (Twitter)": [
+        (re.compile(r'"screen_name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"description"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"(?:rest_id|id_str)"\s*:\s*"(?P<v>\d{3,25})"'), {"v": "user_id"}),
+        (re.compile(r'"id"\s*:\s*(?P<v>\d{3,20})'), {"v": "user_id"}),
+        (re.compile(r'"profile_image_url(?:_https)?"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"followers_count"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"friends_count"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+        (re.compile(r'"created_at"\s*:\s*"(?P<v>[^"]+)"'), {"v": "join_date"}),
+        (re.compile(r'"location"\s*:\s*"(?P<v>[^"]*)"'), {"v": "location"}),
+    ],
+    "Twitter/X": [],
+    "GitHub": [
+        (re.compile(r'"login"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"bio"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"id"\s*:\s*(?P<v>\d{3,20})'), {"v": "user_id"}),
+        (re.compile(r'"avatar_url"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"followers"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"following"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+        (re.compile(r'"company"\s*:\s*"(?P<v>[^"]+)"'), {"v": "location"}),
+        (re.compile(r'"created_at"\s*:\s*"(?P<v>[^"]+)"'), {"v": "join_date"}),
+        (re.compile(r'"location"\s*:\s*"(?P<v>[^"]+)"'), {"v": "location"}),
+    ],
+    "Reddit": [
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"id"\s*:\s*"(?P<v>[^"]+)"'), {"v": "user_id"}),
+        (re.compile(r'"icon_img"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"total_karma"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"created_utc"\s*:\s*(?P<v>\d+)'), {"v": "join_date"}),
+    ],
+    "Instagram": [
+        (re.compile(r'"full_name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"biography"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"id"\s*:\s*"(?P<v>\d+)"'), {"v": "user_id"}),
+        (re.compile(r'"profile_pic_url(?:_hd)?"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"edge_followed_by"\s*:\s*\{\s*"count"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"edge_follow"\s*:\s*\{\s*"count"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+    ],
+    "Bluesky": [
+        (re.compile(r'"displayName"\s*:\s*"(?P<v>[^"]*)"'), {"v": "display_name"}),
+        (re.compile(r'"description"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"did"\s*:\s*"(?P<v>[^"]+)"'), {"v": "user_id"}),
+        (re.compile(r'"avatar"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"followersCount"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"followsCount"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+    ],
+    "Twitch": [
+        (re.compile(r'"displayName"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"description"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"id"\s*:\s*"(?P<v>\d+)"'), {"v": "user_id"}),
+        (re.compile(r'"profileImageURL"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"followers"\s*:\s*\{\s*"totalCount"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"createdAt"\s*:\s*"(?P<v>[^"]+)"'), {"v": "join_date"}),
+    ],
+    "TikTok": [
+        (re.compile(r'"nickname"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"signature"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"id"\s*:\s*"(?P<v>\d+)"'), {"v": "user_id"}),
+        (re.compile(r'"avatarLarger"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"followerCount"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"followingCount"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+    ],
+    "YouTube": [
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"description"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"externalId"\s*:\s*"(?P<v>[^"]+)"'), {"v": "user_id"}),
+        (re.compile(r'"avatar"\s*:\s*\{[^}]*"url"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"subscriberCountText"\s*:\s*\{[^}]*"simpleText"\s*:\s*"(?P<v>[^"]+)"'), {"v": "followers"}),
+        (re.compile(r'"joinedDateText"\s*:\s*\{[^}]*"simpleText"\s*:\s*"?(?P<v>[^"}]+)'), {"v": "join_date"}),
+        (re.compile(r'"country"\s*:\s*"(?P<v>[^"]+)"'), {"v": "location"}),
+    ],
+    "LinkedIn": [
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"headline"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"locationName"\s*:\s*"(?P<v>[^"]+)"'), {"v": "location"}),
+    ],
+    "Pinterest": [
+        (re.compile(r'"id"\s*:\s*"(?P<v>[^"]+)"'), {"v": "user_id"}),
+        (re.compile(r'"full_name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"image_xlarge_url"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"image_square_url"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"avatar_url"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"follower_count"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+        (re.compile(r'"following_count"\s*:\s*(?P<v>\d+)'), {"v": "following"}),
+    ],
+    "SoundCloud": [
+        (re.compile(r'"username"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"description"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+        (re.compile(r'"id"\s*:\s*(?P<v>\d+)'), {"v": "user_id"}),
+        (re.compile(r'"followers_count"\s*:\s*(?P<v>\d+)'), {"v": "followers"}),
+    ],
+    "Steam": [
+        (re.compile(r'"steamid"\s*:\s*"(?P<v>\d+)"'), {"v": "user_id"}),
+        (re.compile(r'"personaname"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"avatarfull"\s*:\s*"(?P<v>[^"]+)"'), {"v": "avatar_url"}),
+        (re.compile(r'"loccountrycode"\s*:\s*"(?P<v>[^"]+)"'), {"v": "location"}),
+    ],
+    "Medium": [
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"bio"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+    ],
+    "Discourse forum": [
+        (re.compile(r'"id"\s*:\s*(?P<v>\d+)'), {"v": "user_id"}),
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"bio_raw"\s*:\s*"(?P<v>[^"]*)"'), {"v": "bio"}),
+    ],
+    "Keybase": [
+        (re.compile(r'"name"\s*:\s*"(?P<v>[^"]+)"'), {"v": "display_name"}),
+        (re.compile(r'"bio"\s*:\s*"(?P<v>[^"]+)"'), {"v": "bio"}),
+    ],
+}
+
+
+def _apply_socid(platform: str, body: str, current: dict[str, Any]) -> None:
+    """Fill missing identity fields from platform-specific JSON patterns."""
+    extractors = _SOCID_EXTRACTORS.get(platform)
+    if not extractors:
+        # Case-insensitive fallback (e.g. YouTube channel names).
+        lowered = platform.casefold()
+        for name, items in _SOCID_EXTRACTORS.items():
+            if name.casefold() == lowered:
+                extractors = items
+                break
+    if not extractors:
+        return
+    window = body[:200000]
+    for regex, mapping in extractors:
+        match = regex.search(window)
+        if not match:
+            continue
+        value = match.group("v")
+        if not value or value.casefold() in ("null", "undefined"):
+            continue
+        target_key = mapping["v"]
+        if current.get(target_key) in (None, "", False, []):
+            if target_key in ("followers", "following"):
+                parsed = _as_int(value)
+                if parsed is not None:
+                    current[target_key] = parsed
+            else:
+                current[target_key] = utils.clean_text(value)[:400]
+
+
+def _join_date(body: str, blocks: list[dict[str, Any]],
+               visible: str = "") -> str:
+    for block in blocks:
+        for key in ("dateCreated", "foundingDate", "startDate", "dateJoined",
+                    "created_at", "joined", "memberSince", "registration_date"):
+            value = block.get(key)
+            if isinstance(value, str) and 4 <= len(value) <= 40:
+                return utils.clean_text(value)[:40]
+    for text in (body[:180000], visible[:20000]):
+        if not text:
+            continue
+        for pattern in (
+            r'"(?:created_at|dateJoined|joined|memberSince|registration_date|'
+            r'join_date|createdAt)"\s*:\s*"(?P<v>[^"]{4,40})"',
+            r'(?:Joined|Member since|Member Since|On .{0,20}since)\s*(?:on\s+)?'
+            r'[:\-]?\s*(?P<v>(?:[A-Z][a-z]+\s+)?\d{4}|'
+            r'[A-Z][a-z]+\s+\d{1,2},\s*\d{4}|\d{4}[-/]\d{1,2}[-/]\d{1,2})',
+            r'(?:created|joined)[^0-9]{0,20}(?P<v>\d{4}-\d{2}-\d{2}T[0-9:+Z.\-]{4,25})',
+        ):
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                return utils.clean_text(match.group("v"))[:40]
+    return ""
+
+
+_BOILERPLATE_HOSTS = (
+    "github.blog", "githubstatus.com", "githubuniverse.com", "docs.github.com",
+    "about.meta.com", "developers.facebook.com", "help.instagram.com",
+    "about.instagram.com", "about.threads.com", "help.threads.com",
+    "meta.ai", "muse.ai", "ai.meta.com", "about.fb.com",
+    "business.facebook.com", "developers.google.com", "support.google.com",
+    "policies.google.com", "play.google.com", "apps.apple.com",
+    "help.twitter.com", "help.x.com", "about.x.com", "business.x.com",
+    "developer.x.com", "support.discord.com", "discord.com", "status.",
+    "support.", "help.", "docs.", "developers.", "developer.", "about.",
+    "legal.", "privacy.", "policies.", "terms.", "blog.", "careers.",
+)
+_BOILERPLATE_PATH_WORDS = (
+    "privacy", "terms", "legal", "policy", "policies", "help", "support",
+    "docs", "documentation", "developer", "developers", "api", "about",
+    "careers", "press", "security", "status", "changelog", "release-notes",
+    "login", "signin", "signup", "register", "cookies", "accessibility",
+    "community-guidelines", "safety", "transparency",
+)
+_RESERVED_SOCIAL_HANDLES = frozenset({
+    "explore", "search", "home", "feed", "login", "signin", "signup",
+    "settings", "about", "help", "topics", "tags", "trending", "share",
+    "intent", "docs", "documentation", "developer", "developers", "api",
+    "blog", "status", "privacy", "terms", "legal", "policies", "support",
+    "business", "marketplace", "creators", "creator", "features", "pricing",
+    "careers", "press", "security", "download", "downloads", "explore",
+    "hashtag", "watch", "reels", "stories", "shop", "groups", "pages",
+    "events", "gaming", "videos", "photos", "music", "podcasts", "live",
+})
+
+
 def _external_links(soup, base_url: str) -> tuple[list[str], dict[str, str]]:
     parsed_base = urllib.parse.urlsplit(base_url)
     base_host = (parsed_base.hostname or "").lower().lstrip("www.")
+    brand = base_host.split(".")[-2] if "." in base_host else base_host
     links: list[str] = []
     social: dict[str, str] = {}
     seen: set[str] = set()
@@ -340,6 +549,19 @@ def _external_links(soup, base_url: str) -> tuple[list[str], dict[str, str]]:
         if any(host == bad or host.startswith(bad + ".")
                or host.endswith("." + bad) for bad in _SKIP_LINK_HOSTS):
             continue
+        if any(host == bad or host.startswith(bad)
+               for bad in _BOILERPLATE_HOSTS):
+            continue
+        if brand and brand in host and host.split(".")[0] in (
+                "github", "blog", "status", "docs", "help", "support",
+                "about", "developer", "developers", "api", "legal",
+                "privacy", "policies"):
+            continue
+        path_words = set(re.split(r"[^a-z0-9]+", parsed.path.casefold()))
+        if path_words & set(_BOILERPLATE_PATH_WORDS):
+            continue
+        if host in ("threads.com", "threads.net") and not parsed.path.strip("/"):
+            continue
         normalized = normalize_url(absolute) or absolute
         if normalized in seen:
             continue
@@ -349,10 +571,7 @@ def _external_links(soup, base_url: str) -> tuple[list[str], dict[str, str]]:
         match = _SOCIAL_RE.search(absolute)
         if match:
             handle = match.group(1).rstrip("/")
-            if handle.casefold() not in (
-                    "explore", "search", "home", "feed", "login", "signup",
-                    "settings", "about", "help", "topics", "tags",
-                    "trending", "share", "intent"):
+            if handle.casefold() not in _RESERVED_SOCIAL_HANDLES:
                 label = match.group(0).split("/", 1)[0]
                 social.setdefault(label, handle)
     return links, social
@@ -379,8 +598,8 @@ def _counts_from_text(text: str, keys: tuple[str, ...]) -> int | None:
     return None
 
 
-def _followers_following(text: str, blocks: list[dict[str, Any]]
-                         ) -> tuple[int | None, int | None]:
+def _followers_following(text: str, blocks: list[dict[str, Any]],
+                         visible: str = "") -> tuple[int | None, int | None]:
     followers = None
     following = None
     for block in blocks:
@@ -399,10 +618,15 @@ def _followers_following(text: str, blocks: list[dict[str, Any]]
                     break
         if followers is not None and following is not None:
             break
+    if followers is None and visible:
+        followers = _counts_from_text(
+            visible, ("followers", "subscribers"))
     if followers is None:
         followers = _counts_from_text(
             text, ("followers", "followers_count", "follower_count",
                    "subscribers", "subscriber_count", "subscriberCount"))
+    if following is None and visible:
+        following = _counts_from_text(visible, ("following",))
     if following is None:
         following = _counts_from_text(
             text, ("following", "following_count", "friends",
@@ -423,7 +647,7 @@ def _verified(text: str, blocks: list[dict[str, Any]]) -> bool:
 
 
 def _location(blocks: list[dict[str, Any]], text: str,
-              soup) -> str:
+              soup, visible: str = "") -> str:
     for block in blocks:
         for key in ("location", "address", "homeLocation", "basedIn"):
             value = _jsonld_str(block.get(key))
@@ -433,8 +657,22 @@ def _location(blocks: list[dict[str, Any]], text: str,
         node = soup.find("meta", attrs={attr: name})
         if node and node.get("content"):
             return utils.clean_text(node.get("content"))[:120]
+    match = re.search(r'aria-label="Home location:\s*([^"]{2,120})"',
+                      text, re.IGNORECASE)
+    if match:
+        return utils.clean_text(match.group(1))[:120]
     match = re.search(r'"location"\s*:\s*"([^"]{2,120})"', text)
-    return utils.clean_text(match.group(1)) if match else ""
+    if match:
+        return utils.clean_text(match.group(1))[:120]
+    for source in (visible, ):
+        if not source:
+            continue
+        match = re.search(
+            r'\bLocation\s*[:\-]\s*([^\n|·•]{2,60})',
+            source, re.IGNORECASE)
+        if match:
+            return utils.clean_text(match.group(1))[:120]
+    return ""
 
 
 def _avatar_from_jsonld(blocks: list[dict[str, Any]]) -> str:
@@ -465,7 +703,10 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     """Build an :class:`Evidence` row from a fetched page body.
 
     Pure function: no network access.  One of the five signal labels is
-    always assigned and ``detail`` explains the decision.
+    always assigned and ``detail`` explains the decision.  A 200 response is
+    not accepted on its own: soft 404s, login walls, search pages, CAPTCHAs
+    and generic landing pages are rejected before any identity signal is
+    trusted.
     """
     from bs4 import BeautifulSoup
 
@@ -523,24 +764,117 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
             fin or raw_url, utils.clean_text(canonical_node.get("href", "")))
     jsonld = _parse_jsonld(soup)
 
-    # Identity fields.
+    # Visible text comes from the body, not the document head, so a word in
+    # <title> cannot by itself create a profile-like context for an incidental
+    # body mention.
+    for node in soup(["script", "style", "noscript", "template", "svg",
+                      "iframe", "title"]):
+        node.decompose()
+    body_root = soup.body or soup
+    visible = utils.clean_text(body_root.get_text(" ", strip=True))
+    title_lower = title.casefold()
+
+    # 1. Blocking/bot-challenge pages (even when served as HTTP 200).
+    if validation.is_blocked(status_int, body_lower[:8000], title_lower):
+        evidence.signal = "blocked"
+        evidence.detail = "Blocked by " + validation.blocked_kind(
+            status_int, body_lower[:8000], title_lower) + "."
+        return evidence
+    if not target:
+        evidence.signal = "not_found"
+        evidence.detail = "No username was supplied for page matching."
+        return evidence
+    # 2. Soft 404 / internal 404 pages returned with HTTP 200.
+    embedded_missing = bool(validation.EMBEDDED_MISSING_RE.search(body_scan))
+    missing_reason = validation.soft_404_reason(
+        status_int, title, visible, embedded_missing,
+        raw_head=body_scan[:6000])
+    if missing_reason:
+        evidence.signal = "not_found"
+        evidence.detail = missing_reason
+        return evidence
+    platform_reason = validation.platform_reject_reason(
+        fin or raw_url, body_scan, title, visible, target)
+    if platform_reason:
+        evidence.signal = "not_found"
+        evidence.detail = platform_reason
+        return evidence
+    # 3. Login walls, site search pages, generic landing/error pages.
+    fp_reasons = validation.false_positive_reasons(
+        body_lower, title_lower, fin or raw_url, target, visible=visible)
+    severe = [reason for reason in fp_reasons if reason in (
+        "rate limited", "maintenance page", "javascript challenge",
+        "error page", "login form", "search results page")]
+    if severe:
+        evidence.signal = ("blocked" if any(reason in severe for reason in (
+            "rate limited", "javascript challenge")) else "not_found")
+        evidence.detail = "Rejected non-profile page (" + ", ".join(severe) + ")."
+        return evidence
+    soft = [reason for reason in fp_reasons if reason not in severe]
+    structure_score = validation.profile_structure_score(body_lower, visible)
+    if soft and not validation.has_structural_override(
+            body_lower, title_lower, target, visible):
+        evidence.signal = "not_found"
+        evidence.detail = "Rejected non-profile page (" + ", ".join(soft) + ")."
+        return evidence
+    if validation.known_fp_domain(fin or raw_url) and structure_score < 1:
+        evidence.signal = "not_found"
+        evidence.detail = ("Generic hosted template without avatar, follower or "
+                           "bio evidence; not counted as a profile.")
+        return evidence
+    if validation.final_url_looks_like_utility(raw_url, fin or raw_url, target):
+        evidence.signal = "not_found"
+        evidence.detail = "Redirected to a login/search/utility page, not a profile."
+        return evidence
+
+    # Identity fields.  Prefer explicit profile-name/bio markup over the
+    # document title (which often carries generic site suffixes).
     display = ""
     for block in jsonld:
         value = block.get("name") or block.get("headline")
         if isinstance(value, str) and value.strip():
             display = utils.clean_text(value)
             break
+    profile_name_node = soup.select_one(
+        ".p-name, .vcard-fullname, .profile-name, .user-profile-name, "
+        ".tgme_page_title, [itemprop='name'], [data-display-name]")
+    profile_name_text = ""
+    if profile_name_node:
+        profile_name_text = utils.clean_text(
+            profile_name_node.get_text(" ", strip=True)
+            or profile_name_node.get("content", "")
+            or profile_name_node.get("data-display-name", ""))
     h1 = soup.find("h1")
     h1_text = utils.clean_text(h1.get_text(" ", strip=True)) if h1 else ""
+    if not profile_name_text and h1_text:
+        profile_name_text = h1_text
+    if profile_name_text and not display:
+        display = profile_name_text
     if not display:
         display = og_title or h1_text or title
     display_name = _clean_display(display)
-    bio = (_jsonld_str(_jsonld_value(jsonld, ("description", "bio",
-                                               "summary")))
+    profile_bio_node = soup.select_one(
+        ".p-note, .user-profile-bio, .profile-bio, .biography, "
+        "[itemprop='description'], [data-bio-text]")
+    profile_bio = ""
+    if profile_bio_node:
+        profile_bio = utils.clean_text(
+            profile_bio_node.get("data-bio-text", "")
+            or profile_bio_node.get_text(" ", strip=True))
+    bio = (profile_bio
+           or _jsonld_str(_jsonld_value(jsonld, ("description", "bio",
+                                                  "summary")))
            or og_description or meta_description)
     bio = utils.clean_text(bio)[:400]
-    avatar = (og_image or _avatar_from_jsonld(jsonld)
-              or _meta(soup, "name", "twitter:image"))
+    og_image_is_placeholder = bool(og_image and any(
+        word in og_image.casefold() for word in (
+            "default_open_graph", "default_profile", "default-avatar",
+            "default_avatar", "default-og", "placeholder", "/og-default",
+            "og_default", "open_graph_1200")))
+    avatar = ((og_image if not og_image_is_placeholder else "")
+              or _avatar_from_jsonld(jsonld)
+              or _meta(soup, "name", "twitter:image")
+              or og_image)
     if not avatar:
         image_node = soup.find("img", attrs={
             "class": re.compile(r"avatar|profile|user", re.IGNORECASE)})
@@ -573,17 +907,15 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
                         break
             if user_id:
                 break
+    if not user_id and avatar:
+        avatar_id = re.search(r"/u/(\d{2,25})(?:[/?]|$)", str(avatar))
+        if avatar_id:
+            user_id = avatar_id.group(1)
     verified = _verified(body_scan, jsonld)
-    followers, following = _followers_following(body_scan, jsonld)
-    location = _location(jsonld, body_scan, soup)
-    for node in soup(["script", "style", "noscript", "template", "svg",
-                      "iframe"]):
-        node.decompose()
-    # Visible text comes from the body, not the document head, so a word in
-    # <title> cannot by itself create a profile-like context for an incidental
-    # body mention.
-    body_root = soup.body or soup
-    visible = utils.clean_text(body_root.get_text(" ", strip=True))
+    followers, following = _followers_following(body_scan, jsonld,
+                                                visible=visible)
+    location = _location(jsonld, body_scan, soup, visible=visible)
+    join_date = _join_date(body_scan, jsonld, visible=visible)
     links, social = _external_links(soup, fin or raw_url)
     emails: list[str] = []
     for match in _EMAIL_RE.finditer(visible[:60_000]):
@@ -595,6 +927,15 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
             emails.append(value)
         if len(emails) >= 10:
             break
+    if len(emails) < 10:
+        for anchor in soup.find_all("a", href=True):
+            href = str(anchor.get("href") or "").strip()
+            if href.casefold().startswith("mailto:"):
+                value = urllib.parse.unquote(href[7:].split("?", 1)[0]).strip()
+                if value and _EMAIL_RE.fullmatch(value) and value not in emails:
+                    emails.append(value)
+                    if len(emails) >= 10:
+                        break
     handles_json = [_handle_from_value(m.group(1))
                     for m in _HANDLE_JSON.finditer(body_scan)]
     handles_json = [h for h in handles_json if h]
@@ -613,84 +954,80 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     evidence.verified = bool(verified)
     evidence.followers = followers
     evidence.following = following
+    evidence.join_date = join_date
     evidence.location = location
     evidence.external_links = links
     evidence.jsonld = jsonld
     evidence.emails = emails
     evidence.social_handles = social
+    # Platform-specific structured metadata (Maigret/SOCID style).  Fills
+    # only fields still missing after generic metadata/JSON-LD parsing.
+    current = {
+        "display_name": evidence.display_name, "bio": evidence.bio,
+        "avatar_url": evidence.avatar_url, "user_id": evidence.user_id,
+        "followers": evidence.followers, "following": evidence.following,
+        "join_date": evidence.join_date, "location": evidence.location,
+    }
+    _apply_socid(evidence.platform, body_scan, current)
+    evidence.display_name = str(current.get("display_name") or "")
+    evidence.bio = str(current.get("bio") or "")
+    evidence.avatar_url = str(current.get("avatar_url") or "")
+    evidence.user_id = str(current.get("user_id") or "")
+    evidence.followers = current.get("followers")
+    evidence.following = current.get("following")
+    evidence.join_date = str(current.get("join_date") or "")
+    evidence.location = str(current.get("location") or "")
+
     # Prefer the structured handle that matches the queried username.
     for handle in handles_json:
         if target and handle.casefold() == target.casefold():
             evidence.handle = handle
             break
 
-    title_lower = title.casefold()
     heading_text = " ".join(part for part in (
         title, og_title, h1_text, display_name) if part)
-    metadata_text = " ".join(part for part in (
-        title, meta_description, og_title, og_description) if part)
     canonical_handle = _handle_from_value(canonical_joined) if canonical_joined else ""
     final_handle = _handle_from_value(str(fin or raw_url))
 
-    if _looks_blocked(status_int, body_lower, title_lower):
-        evidence.signal = "blocked"
-        if any(marker in body_lower[:6000] or marker in title_lower
-               for marker in ("captcha", "recaptcha", "hcaptcha", "turnstile",
-                              "verify you are human", "just a moment",
-                              "checking your browser", "cf-challenge",
-                              "cloudflare", "attention required")):
-            evidence.detail = "Blocked by a bot challenge or CAPTCHA page."
-        elif status_int == 429:
-            evidence.detail = "Blocked by rate limiting (HTTP 429)."
-        else:
-            evidence.detail = f"Blocked by the server (HTTP {status_int or '403'})."
-        return evidence
-
-    if _looks_missing(status_int, title_lower, body_lower,
-                      bool(_EMBEDDED_MISSING.search(body_scan))):
-        evidence.signal = "not_found"
-        if status_int in (404, 410):
-            evidence.detail = f"The page returned HTTP {status_int}; profile does not exist."
-        else:
-            evidence.detail = "The page is a soft 404 or says the account does not exist."
-        return evidence
-
-    if not target:
-        evidence.signal = "not_found"
-        evidence.detail = "No username was supplied for page matching."
-        return evidence
-
-    matched_title = bool(title and _mentions(title, target))
-    matched_og_title = bool(og_title and _mentions(og_title, target))
-    matched_meta = bool(meta_description and _mentions(meta_description, target)
-                        ) or bool(og_description and _mentions(og_description,
-                                                               target))
-    matched_display = bool(display_name and _mentions(display_name, target))
-    matched_url = _mentions(urllib.parse.unquote(fin or raw_url), target)
-    matched_canonical = bool(canonical_joined and _mentions(
+    matched_title = bool(title and validation.mentions(title, target))
+    matched_og_title = bool(og_title and validation.mentions(og_title, target))
+    matched_meta = bool(meta_description and validation.mentions(
+        meta_description, target)) or bool(
+        og_description and validation.mentions(og_description, target))
+    matched_display = bool(display_name and validation.mentions(
+        display_name, target))
+    matched_canonical = bool(canonical_joined and validation.mentions(
         urllib.parse.unquote(canonical_joined), target))
     matched_structured = any(h.casefold() == target.casefold()
                              for h in handles_json) or bool(
         user_id and user_id.casefold() == target.casefold())
-    matched_jsonld_any = False
+    matched_jsonld = False
     for block in jsonld:
-        blob = json.dumps(block, ensure_ascii=False)
-        if _mentions(blob, target):
-            matched_jsonld_any = True
+        block_type = str(block.get("@type") or "")
+        if not any(kind in block_type for kind in (
+                "Person", "ProfilePage", "Organization")):
+            continue
+        for key in ("name", "alternateName", "identifier", "url", "sameAs",
+                    "@id", "mainEntityOfPage"):
+            value = block.get(key)
+            text_value = _jsonld_str(value) if not isinstance(value, str) else value
+            if text_value and validation.mentions(text_value, target):
+                matched_jsonld = True
+                break
+        if matched_jsonld:
             break
-    visible_match = bool(visible and _mentions(visible, target))
-    profile_context = bool(visible and _profile_context(visible, target))
+    visible_match = bool(visible and validation.mentions(visible, target))
+    profile_context = bool(visible and validation.profile_context(
+        visible, target))
     evidence.visible_mention = visible_match
     evidence.visible_context = ("profile" if visible_match and profile_context
                                 else "incidental" if visible_match else "")
     profile_url_shape = False
-    if _mentions(urllib.parse.unquote(str(fin or raw_url)), target) and (
+    if validation.mentions(urllib.parse.unquote(str(fin or raw_url)), target) and (
             final_handle.casefold() == target.casefold()
             or canonical_handle.casefold() == target.casefold()):
-        # Handle appears at the end of the URL path / query (profile shape).
         profile_url_shape = True
 
-    # Collect the signals that make this a profile.
     hits: list[str] = []
     if matched_title:
         hits.append("page title")
@@ -702,7 +1039,7 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
         hits.append("display name")
     if matched_structured:
         hits.append("structured identity data")
-    if matched_jsonld_any and not matched_structured:
+    if matched_jsonld and not matched_structured:
         hits.append("JSON-LD structured data")
     if matched_canonical and canonical_handle.casefold() == target.casefold():
         hits.append("canonical URL")
@@ -711,15 +1048,23 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     if visible_match and profile_context:
         hits.append("visible profile content")
 
-    # A URL that merely contains the handle (e.g. a search query page) is not
-    # proof.  Require either a page-content signal or a canonical/structured
-    # profile handle match.
+    # Canonical alone is supporting evidence only (some SPAs emit a
+    # handle-shaped canonical for unknown handles); require a page-content or
+    # structured identity signal for profile_match.
     strong = bool(matched_title or matched_og_title or matched_meta
                   or matched_structured
-                  or matched_jsonld_any
-                  or (matched_canonical
-                      and canonical_handle.casefold() == target.casefold())
+                  or matched_jsonld
+                  or (matched_display and structure_score >= 2)
                   or (visible_match and profile_context))
+    profile_evidence = bool(
+        matched_structured or matched_jsonld
+        or (visible_match and profile_context) or structure_score >= 1)
+    if strong and not profile_evidence:
+        evidence.signal = "weak_mention"
+        evidence.detail = ("Handle only appears in page metadata with no "
+                           "rendered profile content (possible echo/template "
+                           "page).")
+        return evidence
     if strong:
         evidence.signal = "profile_match"
         unique_hits = list(dict.fromkeys(hits))
@@ -739,7 +1084,7 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
         return evidence
 
     evidence.signal = "not_found"
-    evidence.detail = "Page loaded but the username was not found on it."
+    evidence.detail = "Page loaded but no profile evidence for the handle was found."
     return evidence
 
 

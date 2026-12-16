@@ -99,6 +99,7 @@ class Hit:
     verified: bool = False
     followers: int | None = None
     following: int | None = None
+    join_date: str = ""
     location: str = ""
     external_links: list[str] = field(default_factory=list)
     emails: list[str] = field(default_factory=list)
@@ -402,9 +403,14 @@ def parse_page_info(body: str) -> PageInfo:
                                   body[:MAX_BODY_SCAN]))
         if handle)
     embedded_missing = bool(_EMBEDDED_MISSING.search(body[:MAX_BODY_SCAN]))
-    for node in soup(["script", "style", "noscript", "template"]):
+    for node in soup(["script", "style", "noscript", "template", "svg",
+                      "iframe", "title"]):
         node.decompose()
-    visible = utils.clean_text(soup.get_text(" ", strip=True))
+    # Visible text comes from the body, not the document head: a word in
+    # <title> must not create a profile-like context for an incidental body
+    # mention.
+    body_root = soup.body or soup
+    visible = utils.clean_text(body_root.get_text(" ", strip=True))
     return PageInfo(title=title, description=description, og_title=og_title,
                     og_description=og_description, canonical=canonical,
                     og_url=og_url, handles=handles, visible=visible,
@@ -476,7 +482,17 @@ def _enrich_hit(hit: Hit, body: str, username: str) -> None:
     hit.verified = bool(evidence.verified or hit.verified)
     hit.followers = evidence.followers if evidence.followers is not None else hit.followers
     hit.following = evidence.following if evidence.following is not None else hit.following
+    hit.join_date = evidence.join_date or hit.join_date
     hit.location = evidence.location or hit.location
+    if evidence.bio and not hit.bio:
+        hit.bio = evidence.bio
+    if evidence.display_name and not hit.display_name:
+        hit.display_name = evidence.display_name
+    if evidence.avatar_url and not hit.avatar_url:
+        hit.avatar_url = evidence.avatar_url
+    if evidence.user_id and not hit.user_id:
+        hit.user_id = evidence.user_id
+    hit.verified = bool(evidence.verified or hit.verified)
     if evidence.external_links:
         hit.external_links = evidence.external_links
     if evidence.emails:
@@ -528,6 +544,8 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
                     *, timeout: float = 15.0, scan_body: bool = True,
                     meta: dict | None = None,
                     retries: int = 1) -> Hit:
+    from . import validation
+
     url = profile_url(base, username)
     detected = platforms.detect_profiles(url)
     details: dict[str, object] = detected[0] if detected else {}
@@ -551,7 +569,7 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
         response = await _request_page(client, url, timeout=timeout,
                                        accept_headers=accept_headers)
         attempt = 0
-        while (response.status_code in (403, 429, 503)
+        while (response.status_code in (403, 407, 429, 503)
                and attempt < max(0, retries)):
             attempt += 1
             await asyncio.sleep(0.4 * attempt)
@@ -571,90 +589,151 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
               category=category, confidence=confidence, handle=handle,
               final_url=final_url, canonical_url=canonical,
               engine="platform", source_engines=["platform"])
-    if response.status_code in (401, 403, 429):
+    status = int(response.status_code)
+    body_text = response.text or ""
+    body_scan = body_text[:MAX_BODY_SCAN]
+    body_lower = body_scan.casefold()
+    if status in (401, 403, 407, 429, 999):
         hit.signal = "blocked"
-        hit.detail = f"Blocked by the server (HTTP {response.status_code})."
+        hit.detail = "Blocked by " + validation.blocked_kind(
+            status, body_lower[:8000], "") + "."
         return hit
-    if response.status_code != 200:
+    if status == 503:
+        hit.signal = "error"
+        hit.detail = "The page returned HTTP 503 (service unavailable)."
+        hit.error = "HTTP 503"
+        return hit
+    if status != 200:
         hit.signal = "not_found"
-        hit.detail = f"The page returned HTTP {response.status_code}."
+        hit.detail = f"The page returned HTTP {status}."
         return hit
-    info = parse_page_info(response.text)
+    info = parse_page_info(body_scan)
     hit.title = info.title or info.og_title
     hit.description = info.description or info.og_description
-    # A soft 404 is a 200 page that says the account is gone. Never let a
-    # footer mention of the username turn that into a "found".
-    if any(marker in hit.title.casefold() for marker in _MISSING_MARKERS):
-        hit.signal = "not_found"
-        hit.detail = "Soft 404: the page title says the account does not exist."
+    visible = info.visible or ""
+    title_lower = (info.title or "").casefold()
+    # 1. Bot challenge / CAPTCHA pages that return HTTP 200.
+    if validation.is_blocked(0, body_lower[:8000], title_lower):
+        hit.signal = "blocked"
+        hit.detail = "Blocked by " + validation.blocked_kind(
+            0, body_lower[:8000], title_lower) + "."
         return hit
-    if info.embedded_missing:
+    # 2. Soft 404 / internal 404 pages that return HTTP 200.  Checked before
+    # any metadata or body signal so an echoed handle cannot make it a hit.
+    missing_reason = validation.soft_404_reason(
+        0, info.title, visible, info.embedded_missing,
+        raw_head=body_scan[:6000])
+    if missing_reason:
         hit.signal = "not_found"
-        hit.detail = "Soft 404: embedded page data marks the profile missing."
+        hit.detail = missing_reason
         return hit
-    # Bot challenge / CAPTCHA pages return 200 and must not be mistaken for a
-    # profile even if the handle is echoed in the page.
-    try:
-        from . import page_inspector
-        if page_inspector._looks_blocked(0, response.text[:8000].casefold(),
-                                         hit.title.casefold()):
-            hit.signal = "blocked"
-            hit.detail = "Blocked by a bot challenge or CAPTCHA page."
-            return hit
-    except Exception:
-        pass
-    # The requested URL always contains the username, so only a redirect to a
-    # different address says anything about the profile. A trailing slash is
-    # the same address; treating it as a redirect marked reddit.com/user/x/
-    # as a profile even when the page was empty.
+    platform_reason = validation.platform_reject_reason(
+        final_url, body_scan, info.title or "", visible, username)
+    if platform_reason:
+        hit.signal = "not_found"
+        hit.detail = platform_reason
+        return hit
+    # 3. Generic login walls, search pages, landing pages and error pages.
+    fp_reasons = validation.false_positive_reasons(
+        body_lower, title_lower, final_url, username, visible=visible)
+    severe = [reason for reason in fp_reasons if reason in (
+        "rate limited", "maintenance page", "javascript challenge",
+        "error page", "login form", "search results page")]
+    if severe:
+        hit.signal = ("blocked" if any(reason in severe for reason in (
+            "rate limited", "javascript challenge")) else "not_found")
+        hit.detail = "Rejected non-profile page (" + ", ".join(severe) + ")."
+        return hit
+    soft = [reason for reason in fp_reasons if reason not in severe]
+    structure = validation.profile_structure_score(body_lower, visible)
+    if soft and not validation.has_structural_override(
+            body_lower, title_lower, username, visible):
+        hit.signal = "not_found"
+        hit.detail = "Rejected non-profile page (" + ", ".join(soft) + ")."
+        return hit
+    if validation.known_fp_domain(final_url) and structure < 1:
+        hit.signal = "not_found"
+        hit.detail = ("Generic hosted template without avatar, follower or "
+                      "bio evidence; not counted as a profile.")
+        return hit
+    # 4. Redirects to login/search/utility pages are never profiles.
+    if validation.final_url_looks_like_utility(url, final_url, username):
+        hit.signal = "not_found"
+        hit.detail = "Redirected to a login/search/utility page, not a profile."
+        return hit
     requested = urllib.parse.urlsplit(url)
     final = urllib.parse.urlsplit(final_url)
     path_changed = final.path.rstrip("/") != requested.path.rstrip("/")
     redirected = path_changed and _mentions(final.path, username)
-    if redirected:
+    meta_title_text = " ".join(part for part in (
+        info.title, info.og_title) if part)
+    meta_desc_text = " ".join(part for part in (
+        info.description, info.og_description) if part)
+    metadata_title_hit = _mentions(meta_title_text, username)
+    metadata_desc_hit = _mentions(meta_desc_text, username)
+    structured_hit = any(
+        handle.casefold() == username.casefold() for handle in info.handles)
+    # A canonical link naming the handle is supporting evidence only: some
+    # single-page apps (e.g. Twitch) emit a handle-shaped canonical for
+    # unregistered handles too, so canonical alone never confirms a profile.
+    body_hit = bool(scan_body and visible
+                    and validation.body_match_strong(visible, username))
+    visible_profile = bool(scan_body and visible
+                           and validation.profile_context(visible, username))
+    # A redirect only becomes a hit when the destination page itself carries
+    # content evidence; an app shell that merely echoes the handle in its URL
+    # (e.g. Garmin Connect) is not a profile.
+    if (redirected and not validation.final_url_looks_like_utility(
+            url, final_url, username)
+            and (metadata_title_hit or metadata_desc_hit or structured_hit
+                 or body_hit or visible_profile)):
         hit.matched, hit.match = True, "redirect"
-        hit.signal, hit.detail = "profile_match", "Redirect target is a profile URL for the handle."
-        _enrich_hit(hit, response.text, username)
+        hit.signal = "profile_match"
+        hit.detail = "Redirect target is a profile URL with page evidence for the handle."
+        _enrich_hit(hit, body_text, username)
         return hit
-
-    signals = " ".join(part for part in (
-        info.title, info.description, info.og_title, info.og_description) if part)
-    if _mentions(signals, username):
+    # For real platform checks (catalog metadata supplied), metadata alone is
+    # not enough: an echoed title/description with no rendered profile content
+    # or structured identity is treated as an unconfirmed mention.
+    if (meta is not None and (metadata_title_hit or metadata_desc_hit)
+            and not (structured_hit or body_hit or visible_profile
+                     or structure >= 1)):
+        hit.signal = "weak_mention"
+        hit.detail = ("Handle only appears in page metadata with no rendered "
+                      "profile content (possible echo/template page).")
+        return hit
+    if metadata_title_hit:
         hit.matched, hit.match = True, "metadata"
-        hit.signal, hit.detail = "profile_match", "Handle found in page title or metadata."
-        _enrich_hit(hit, response.text, username)
+        hit.signal = "profile_match"
+        hit.detail = "Handle found in page title or og:title."
+        _enrich_hit(hit, body_text, username)
         return hit
-
-    if any(handle.casefold() == username.casefold() for handle in info.handles):
+    if structured_hit:
         hit.matched, hit.match = True, "structured"
-        hit.signal, hit.detail = "profile_match", "Handle found in structured page data."
-        _enrich_hit(hit, response.text, username)
+        hit.signal = "profile_match"
+        hit.detail = "Handle found in structured page data."
+        _enrich_hit(hit, body_text, username)
         return hit
-
-    host = (final.hostname or "").lower().rstrip(".")
-    if host.startswith("www."):
-        host = host[4:]
-    canonical_handle = _canonical_handle(info)
-    if (host in _CANONICAL_PROFILE_HOSTS
-            and canonical_handle.casefold() == username.casefold()):
-        hit.matched, hit.match = True, "canonical"
-        hit.signal, hit.detail = "profile_match", "Canonical URL points to the handle's profile."
-        _enrich_hit(hit, response.text, username)
+    if metadata_desc_hit:
+        hit.matched, hit.match = True, "metadata"
+        hit.signal = "profile_match"
+        hit.detail = "Handle found in page metadata description."
+        _enrich_hit(hit, body_text, username)
         return hit
-
-    if scan_body and info.visible:
-        if any(marker in info.visible.casefold()
-               for marker in _BODY_MISSING_MARKERS):
-            hit.signal = "not_found"
-            hit.detail = "Soft 404: visible page text says the account does not exist."
-            return hit
-        if _mentions(info.visible, username):
-            hit.matched, hit.match = True, "body"
-            hit.signal, hit.detail = "profile_match", "Handle found in visible profile content."
-            _enrich_hit(hit, response.text, username)
-            return hit
+    if body_hit:
+        hit.matched, hit.match = True, "body"
+        hit.signal = "profile_match"
+        hit.detail = "Handle found in visible profile content."
+        _enrich_hit(hit, body_text, username)
+        return hit
+    # An incidental visible mention (footer/nav) is explicitly not a match.
+    if scan_body and visible and _mentions(visible, username):
+        hit.signal = "weak_mention"
+        hit.detail = ("Username appears only in visible page text without "
+                      "profile evidence (incidental mention).")
+        return hit
     hit.signal = "not_found"
-    hit.detail = "Page loaded but the username was not found on it."
+    hit.detail = "Page loaded but no profile evidence for the handle was found."
     return hit
 
 
@@ -796,6 +875,7 @@ def _hit_from_evidence(evidence) -> Hit:
         verified=bool(evidence.verified),
         followers=evidence.followers,
         following=evidence.following,
+        join_date=str(getattr(evidence, "join_date", "") or ""),
         location=str(evidence.location or ""),
         external_links=list(evidence.external_links or []),
         emails=list(evidence.emails or []),
@@ -953,8 +1033,9 @@ def _hit_columns() -> list[str]:
             "match", "error", "platform", "category", "confidence", "handle",
             "source", "final_url", "canonical_url", "signal", "detail",
             "display_name", "bio", "avatar_url", "user_id", "verified",
-            "followers", "following", "location", "external_links", "emails",
-            "social_handles", "engine", "source_engines"]
+            "followers", "following", "join_date", "location",
+            "external_links", "emails", "social_handles", "engine",
+            "source_engines"]
 
 
 def _hit_payload(hit: Hit) -> dict[str, object]:
@@ -1129,6 +1210,7 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                         ("Avatar", hit.avatar_url), ("User ID", hit.user_id),
                         ("Followers", hit.followers),
                         ("Following", hit.following),
+                        ("Joined", hit.join_date),
                         ("Location", hit.location),
                         ("External links", ", ".join(hit.external_links) if hit.external_links else ""),
                         ("Emails", ", ".join(hit.emails) if hit.emails else "")):
@@ -1189,6 +1271,8 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                     lines.append(f"Followers: {hit.followers}")
                 if hit.following is not None:
                     lines.append(f"Following: {hit.following}")
+                if hit.join_date:
+                    lines.append(f"Joined: {hit.join_date}")
                 if hit.location:
                     lines.append(f"Location: {hit.location}")
                 if hit.external_links:

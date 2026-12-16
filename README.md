@@ -69,6 +69,16 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
   Username template checks now send rotating browser headers, retry once on
   403/429/503, canonicalize final profile URLs, and deduplicate by canonical
   URL key. Every username report now includes full identity metadata.
+- **Multi-layer false-positive validation.** A 200 response is never accepted
+  on its own. Every username/page row runs through soft-404/internal-404
+  detection (multilingual wording + embedded JSON 404 flags), bot/CAPTCHA
+  blocking, login-wall/search-results/landing/error detection, unrendered
+  template and app-shell/placeholder checks (Telegram, GETTR, LiveTrack24,
+  parked domains, unsupported-browser shells), known hosted-template domain
+  checks, redirect-target checks, structural profile evidence checks, and
+  visible-text profile-context validation. Only rows passing every layer are
+  emitted as `profile_match` / found profiles; unconfirmed rows are discarded
+  from the found set.
 - **Username reports work with cases and every output format.** `ominis
   username ... --case <case>` imports the username JSON report into the case
   workspace (timeline + entities), including `--format none` runs. HTML and
@@ -85,55 +95,9 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 - Username `--concurrency` default raised to 32 for the 5,000+ source catalog.
 - `ominis search --help` crashed on unescaped `%USERPROFILE%` placeholders in
   the `--styxnet-key` help text; help now renders for every command.
-- `setup.py` package version was stale at 1.2.8; it now matches 1.5.2.
+- `setup.py` package version now matches the engine version (1.5.2).
 - Case report import uses the username report's `username`/`summary.query`
   for provenance instead of an empty query.
-
-## Previous (1.5.1)
-
-- **Investigation case workspace.** ominis case init/add/note/show/report/open/list
-  manages local cases (case.json) with imported report sources, investigator
-  notes, timeline events, and merged records/profiles/entities.
-- **Multi-case workflow.** ominis case list <root> discovers cases; case open
-  re-opens a case and updates last_opened_at.
-- **Pivots & export.** case pivots suggests next search/username pivots from
-  entities; case export writes a full case JSON (metadata + merged observations).
-- **Search-to-case workflow.** ominis search ... --case <case> auto-imports
-  the run's JSON report into a case for cross-run correlation.
-- **Bug fixes.** search --case --format none now writes the needed JSON import
-  file correctly; report JSON payload generation is unified.
-
-## Previous (1.4.0)
-
-- **Machine-readable diagnostics.** ominis doctor --json outputs structured
-  install/health checks for automation and troubleshooting.
-- **JSONL report export.** --format jsonl writes one JSON object per line
-  (summary/results/profiles) for pipelines.
-- **ll format alias.** --format all exports every supported report format
-  in one run.
-- **Report provenance metadata.** JSON reports include 	ool and
-  	ool_version in summary.
-
-## Previous (1.3.0)
-
-- **HTML report export (CLI).** `--format html` writes a self-contained,
-  shareable HTML report (summary cards, mentions, profiles, entities, detection
-  signals, captures) with no external assets or scripts.
-- **Full multi-format CLI reports.** Export results as `txt`, `json`, `csv`,
-  `md`, or `html` (or `none` for console-only/raw runs) with safe file names.
-
-## Previous (1.2.8)
-
-- **Profile evidence merging fixed.** Known profiles from StyxNet now inherit
-  page-scan evidence, verified status, and higher confidence from matching
-  search records instead of keeping only the original lead.
-- **Free and standalone clarified.** Ominis works without StyxNet. Local search
-  and username checks need no key, no account, and no WinterGate service.
-  `--styxnet` is optional and off by default.
-- **StyxNet integration documented.** Added a downstream integration note for
-  users who want to see how the WinterGate platform uses Ominis page inspection.
-- **Internal cleanup.** Removed unused source imports and variables; no
-  standalone behavior changed by that cleanup.
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 

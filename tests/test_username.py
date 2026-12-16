@@ -87,13 +87,28 @@ async def test_check_one_matches_title():
 
 
 @pytest.mark.asyncio
-async def test_check_one_falls_back_to_the_body():
+async def test_check_one_falls_back_to_profile_context_in_the_body():
     def handler(request):
-        return httpx.Response(200, text="<title>Profile</title><p>I am Acme</p>")
+        return httpx.Response(
+            200,
+            text="<title>Profile</title><p>Acme — bio, followers and posts</p>")
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://example.com/")
     assert hit.found
+
+
+@pytest.mark.asyncio
+async def test_check_one_rejects_an_incidental_body_mention():
+    def handler(request):
+        return httpx.Response(
+            200, text="<title>About this site</title>"
+                      "<p>Thanks to Acme for the footer credit.</p>")
+
+    async with _client(handler) as client:
+        hit = await username.check_one(client, "acme", "https://example.com/")
+    assert hit.found is False
+    assert hit.signal in ("weak_mention", "not_found")
 
 
 @pytest.mark.asyncio
@@ -333,7 +348,9 @@ async def test_check_one_uses_a_structured_handle():
 
 
 @pytest.mark.asyncio
-async def test_check_one_trusts_twitch_canonical_url():
+async def test_check_one_rejects_twitch_shell_with_only_a_canonical_url():
+    # Twitch returns the same SPA shell with a handle-shaped canonical link
+    # for registered and unregistered handles.  Canonical alone is not proof.
     def handler(request):
         return httpx.Response(
             200,
@@ -342,8 +359,20 @@ async def test_check_one_trusts_twitch_canonical_url():
 
     async with _client(handler) as client:
         hit = await username.check_one(client, "acme", "https://twitch.tv/")
-    assert hit.found
-    assert hit.match == "canonical"
+    assert hit.found is False
+
+    real = ('<title>acme - Twitch</title>'
+            '<meta property="og:title" content="acme - Twitch">'
+            '<meta property="og:description" content="acme streams live on Twitch!">'
+            '<link rel="canonical" href="https://www.twitch.tv/acme">')
+
+    def real_handler(request):
+        return httpx.Response(200, text=real)
+
+    async with _client(real_handler) as client:
+        hit2 = await username.check_one(client, "acme", "https://twitch.tv/")
+    assert hit2.found is True
+    assert hit2.match == "metadata"
 
 
 @pytest.mark.asyncio

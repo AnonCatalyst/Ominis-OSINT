@@ -23,8 +23,8 @@ ROW_COLUMNS = [
     "final_url", "signal", "detail", "platform", "category", "handle",
     "title", "meta_description", "og_title", "og_description", "og_image",
     "canonical", "display_name", "bio", "avatar_url", "user_id", "verified",
-    "followers", "following", "location", "external_links", "emails",
-    "social_handles", "jsonld", "error",
+    "followers", "following", "join_date", "location", "external_links",
+    "emails", "social_handles", "jsonld", "error",
 ]
 
 
