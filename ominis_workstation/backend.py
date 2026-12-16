@@ -50,6 +50,10 @@ class InvestigationRequest:
     concurrency: int = 8
     timeout: float = 15.0
     include_all: bool = False
+    username_categories: str = ""
+    username_platforms: str = ""
+    username_reliable_only: bool = False
+    username_max_pages: int = 10
     styxnet_engines: int = 35
     styxnet_scopes: tuple[str, ...] = SCOPES
     styxnet_key: str = ""
@@ -87,36 +91,67 @@ def username_payload(outcome: username_mod.UsernameReport,
                      paths: dict[str, str], elapsed_ms: int) -> dict[str, Any]:
     found = outcome.found
     errors = outcome.errors
+    counts = outcome.signal_counts()
+    summary = {
+        "checked": len(outcome.hits),
+        "found": len(found),
+        "errors": len(errors),
+        "elapsed_ms": elapsed_ms,
+        "raw_results": int(outcome.raw_results),
+        "deduplicated_results": len(outcome.dedup_results),
+        "pages_fetched": int(outcome.pages_fetched),
+        "signal_counts": counts,
+        "engines_queried": list(outcome.engines_queried),
+    }
+    profile_rows = []
+    for hit in found:
+        profile_rows.append({
+            "platform": hit.platform,
+            "profile_url": hit.url,
+            "url": hit.url,
+            "final_url": hit.final_url or hit.url,
+            "canonical_url": hit.canonical_url,
+            "category": hit.category,
+            "confidence": hit.confidence,
+            "handle": hit.handle,
+            "title": hit.title,
+            "description": hit.description,
+            "source": hit.match or "local",
+            "match": hit.match,
+            "signal": hit.signal,
+            "detail": hit.detail,
+            "status": hit.status,
+            "verified": hit.matched,
+            "account_verified": bool(hit.verified),
+            "display_name": hit.display_name,
+            "bio": hit.bio,
+            "avatar_url": hit.avatar_url,
+            "user_id": hit.user_id,
+            "followers": hit.followers,
+            "following": hit.following,
+            "join_date": hit.join_date,
+            "location": hit.location,
+            "external_links": list(hit.external_links),
+            "emails": list(hit.emails),
+            "social_handles": dict(hit.social_handles),
+            "engine": hit.engine,
+            "source_engines": list(hit.source_engines),
+        })
     return {
         "mode": MODE_USERNAME,
         "target": outcome.username,
         "started": outcome.started,
         "elapsed_ms": elapsed_ms,
-        "summary": {
-            "checked": len(outcome.hits),
-            "found": len(found),
-            "errors": len(errors),
-            "elapsed_ms": elapsed_ms,
-        },
+        "summary": summary,
         "detections": outcome.detections(),
         "hits": [asdict(hit) for hit in outcome.hits],
-        "profiles": [
-            {
-                "platform": hit.platform,
-                "profile_url": hit.url,
-                "category": hit.category,
-                "confidence": hit.confidence,
-                "handle": hit.handle,
-                "title": hit.title,
-                "source": hit.match or "local",
-                "status": hit.status,
-                "verified": hit.matched,
-            }
-            for hit in found
-        ],
+        "profiles": profile_rows,
         "errors": [
             {"url": hit.url, "error": hit.error} for hit in errors
         ],
+        "failures": list(getattr(outcome, "failures", None) or []),
+        "notes": list(getattr(outcome, "notes", None) or []),
+        "engines_queried": list(getattr(outcome, "engines_queried", None) or []),
         "paths": paths,
         "version": __version__,
     }
@@ -166,7 +201,18 @@ async def execute_async(request: InvestigationRequest,
     started = time.perf_counter()
 
     if request.is_username:
-        total = len(username_mod.load_platforms())
+        categories = [part.strip() for part in
+                      str(request.username_categories or "").split(",")
+                      if part.strip()] or None
+        platforms = [part.strip() for part in
+                     str(request.username_platforms or "").split(",")
+                     if part.strip()] or None
+        if categories or platforms or request.username_reliable_only:
+            total = len(username_mod.filter_catalog_templates(
+                categories=categories, platform_filter=platforms,
+                reliable_only=request.username_reliable_only))
+        else:
+            total = len(username_mod.load_platforms())
         done = 0
 
         def on_hit(hit: username_mod.Hit) -> None:
@@ -179,11 +225,15 @@ async def execute_async(request: InvestigationRequest,
                 log(f"error  {hit.url}  {hit.error}")
             progress(done, total)
 
-        log(f"Checking {total} platform templates for {target} ...")
+        log(f"Verifying {target} across {total} platform sources and up to "
+            f"{request.username_max_pages} live result page(s) ...")
         outcome = await username_mod.run(
             target, concurrency=request.concurrency,
             timeout=request.timeout, proxies=tuple(request.proxies),
-            use_env_proxy=request.use_env_proxy, progress=on_hit)
+            use_env_proxy=request.use_env_proxy, progress=on_hit,
+            categories=categories, platform_filter=platforms,
+            reliable_only=request.username_reliable_only,
+            max_pages=request.username_max_pages)
         paths = username_mod.write(
             outcome, request.out_dir, request.formats,
             include_all=request.include_all)
@@ -308,8 +358,25 @@ class DoctorWorker(QThread):
 
 def doctor_checks() -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
-    checks.append({"label": "Ominis", "ok": True,
-                   "detail": f"version {__version__}"})
+    checks.append({"label": "Ominis engine", "ok": True,
+                   "detail": f"Identity Verification Engine {__version__}"})
+    try:
+        from . import __version__ as workstation_version
+        checks.append({"label": "Workstation", "ok": True,
+                       "detail": f"version {workstation_version}"})
+    except Exception as exc:
+        checks.append({"label": "Workstation", "ok": False,
+                       "detail": str(exc)})
+    try:
+        catalog = username_mod.load_catalog()
+        checks.append({
+            "label": "Platform catalog", "ok": bool(catalog),
+            "detail": f"{len(catalog)} sources across "
+                      f"{len(username_mod.catalog_categories())} categories",
+        })
+    except Exception as exc:
+        checks.append({"label": "Platform catalog", "ok": False,
+                       "detail": str(exc)})
     checks.append({"label": "Python", "ok": True,
                    "detail": sys.version.split()[0]})
     for module in ("httpx", "bs4", "colorama", "validators"):

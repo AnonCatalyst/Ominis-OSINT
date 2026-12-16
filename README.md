@@ -51,55 +51,61 @@ hitting.
   avoid the TOTP new-device email prompt.
 
 Read the full notice, root-cause breakdown, and practical workarounds:
-[**PYPI-BUG_REPORT.md**](PYPI-BUG_REPORT.md).
+[**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.4
+## What's new in 1.5.5
 
-- **Renamed to Ominis-OSINT Identity Verification Engine.** CLI banner, version
-  output, help text, report headings/HTML, package metadata and docs now use
-  the new identity and explain the evolution from Web Hunter.
-- **Verification-focused CLI aliases.** `ominis verify <username>` joins
-  `ominis username` / `ominis usr`, and `--verify` is accepted as an alias for
-  `--username` / `--usr` on `search`.
-- **Source filters and speed controls.** Username verification supports
-  `--platform NAME_OR_HOST`, `--category CAT` (both repeatable) and
-  `--reliable-only` to narrow the 5,110-source catalog, plus `--max-pages N`
-  to cap inspected live-search result pages. The same filters work with
-  `search --usr` and are rejected cleanly when combined with `--urls`.
-- **Richer reports and diagnostics.** Username HTML reports now include full
-  profile metadata (followers/following, join date, location, verification,
-  links, emails) under the new engine branding. `ominis doctor` reports the
-  engine version and platform catalog size/categories. Web-search HTML report
-  summary cards now show the correct result/profile/verified/scanned/page-match
-  counts and profile handles.
-- **Bug fixes and reliability.** Guided wizard now runs the full username
-  verification pipeline (instead of skipping it with a raw template list) when
-  a username is requested; `OMINIS_FORMATS=all` expands correctly in
-  environment-driven settings; case phone entity normalization is simpler and
-  stable; report HTML profile handles no longer render blank.
-- **Deep false-positive validation** live-tested again: fake usernames across
-  hundreds/thousands of random catalog platforms return zero confirmed
-  profiles, while real profiles still match with metadata. Every 200 response
-  must pass soft-404/internal-404, bot/CAPTCHA,
-  login/search/landing/error, placeholder/app-shell, parked-domain,
-  known-hosted-template, redirect-target, structural-evidence and
-  visible-context checks before it is counted as `profile_match`.
+- **Fully updated Ominis Investigation Workstation 1.1.0** bundled with the
+  **1.5.5 Identity Verification Engine**:
+  - Runs the full live username verification pipeline (dual-engine search +
+  - page-evidence inspection + 5,110-source catalog), not only raw template
+    checks, and reports raw/deduplicated results, pages fetched and signal
+    counts.
+  - New username controls: reliable-curated-sources mode, platform filter,
+    category filter, live page inspection cap, and concurrency default 32.
+  - Profiles table inspector now shows full profile metadata (display name,
+    bio, user ID, followers/following, join date, location, verified badge,
+    avatar, links, emails, evidence signal/detail).
+  - Build spec now bundles `platform_catalog.json` and the live-pipeline
+    modules so the frozen executable has the full 5,110-source catalog.
+  - Workstation version 1.1.0 / bundled engine 1.5.5; installer/filename,
+    version info and docs updated.
+- **Security & code-scanning audit fixes.**
+  - Fixed both GitHub CodeQL high-severity alerts (`py/incomplete-url-substring-sanitization`)
+    in tests.
+  - HTML report writers (web and username) now only render clickable links for
+    `http://`/`https://` URLs; `javascript:`/`data:` values render as escaped
+    text. Workstation table/inspector link opening also restricts to http(s).
+- **Verification deepening.** Added checks/tests for Next.js empty-state/query
+  handle echoes (Arduino Project Hub), weak generic `"username"` JSON echoes
+  vs strong profile identity fields, Figma platform detection, and multi-layer
+  placeholder rejection; live fake sweeps repeated across 900/1200/1500
+  platforms with zero confirmed false positives.
+- **Repository layout cleanup.** All root markdown files except `README.md`
+  moved into `docs/project/` (CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT,
+  SECURITY, CODE_SIGNING, TRADEMARKS) and the PyPI notice moved to
+  `docs/reports/PYPI-BUG_REPORT.md`; all links, MANIFEST, setup metadata and
+  installer references updated.
+- **Additional QoL/security fixes.** Wizard/detector docs synced with new
+  engine branding, safe-href tests, and platform/registration polish carried
+  from 1.5.4.
 
-### Fixed in 1.5.4
+### Fixed in 1.5.5
 
-- Web-search HTML report cards used wrong summary keys and showed zeros for
-  Verified / Scanned / Page matches; they now use real detection/summary values,
-  and profile rows show the detected handle.
-- `ominis wizard` username branch passed a raw platform list, bypassing the
-  live-search pipeline and metadata extraction; it now runs the full pipeline.
-- `Settings.from_env()` did not expand `OMINIS_FORMATS=all`; it does now.
-- Phone entity normalization in cases no longer uses fragile character-index
-  filtering.
-- Username HTML report includes full metadata columns and engine branding.
-- README now contains only the current release; older release notes live in
-  [CHANGELOG.md](CHANGELOG.md).
+- GitHub CodeQL alerts `py/incomplete-url-substring-sanitization` in
+  `tests/test_username_pipeline.py` and `tests/test_quality_of_life.py`.
+- Workstation backend progress count used the unfiltered source list and
+  omitted live-pipeline pages/filters; now mirrors the selected filters and
+  pipeline summary.
+- Workstation frozen build was missing the shipped `platform_catalog.json` and
+  lazy pipeline modules; `workstation.spec` now bundles them.
+- Report HTML links no longer trust non-HTTP URL schemes.
+- Docs links updated after moving project markdown files into `docs/project/`
+  and `docs/reports/`.
+- Username verification rejects SPA template echoes (e.g. Arduino Project Hub
+  `Nothing to discover here`) while preserving real structured profile data.
 
-Full history: [CHANGELOG.md](CHANGELOG.md).
+Full history: [CHANGELOG.md](docs/project/CHANGELOG.md).
 
 ## Free and standalone
 
@@ -163,12 +169,12 @@ How each capture was produced: [`docs/captures/README.md`](docs/captures/README.
 
 A separate desktop product for Windows: a native **Qt window application**, not
 a browser page and not an embedded web view. It wraps the same engine in one
-desk for web search, username checks, and StyxNet, and it labels every profile
-with the signal that detected it.
+desk for identity verification, web search, live username verification
+across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.0.7** · Current engine: **1.5.4**
-- Installer: [`Ominis-Workstation-1.0.7-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
-- Portable: [`Ominis-Workstation-1.0.7-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.0.7)
+- Latest workstation: **1.1.0** · Current engine: **1.5.5**
+- Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
+- Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
 
 | | |
@@ -460,8 +466,8 @@ the same command on Python 3.10, 3.11, and 3.12. CodeQL runs through the
 repository default setup, with dependency updates from
 `.github/dependabot.yml`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, style, and pull-request
-expectations, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community rules.
+See [CONTRIBUTING.md](docs/project/CONTRIBUTING.md) for setup, style, and pull-request
+expectations, and [CODE_OF_CONDUCT.md](docs/project/CODE_OF_CONDUCT.md) for community rules.
 
 Layout:
 
@@ -487,13 +493,13 @@ tests/                 offline tests
   personal data.
 - Proxy endpoints are untrusted input. The parser rejects malformed entries and
   never logs credentials.
-- Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md) or use
+- Please report vulnerabilities privately: see [SECURITY.md](docs/project/SECURITY.md) or use
   the repository's Security tab. Never open a public issue with a live key.
 - No API key, token or proxy credential is written to disk by the tool.
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE). This release is not code-signed; see
-[CODE_SIGNING.md](CODE_SIGNING.md) for the SHA-256 verification steps and why
+[CODE_SIGNING.md](docs/project/CODE_SIGNING.md) for the SHA-256 verification steps and why
 there is no self-signed certificate. The WinterGate names and logos are covered
-by [TRADEMARKS.md](TRADEMARKS.md), not by the MIT licence.
+by [TRADEMARKS.md](docs/project/TRADEMARKS.md), not by the MIT licence.

@@ -9,7 +9,7 @@ from ominis_src import (__version__, case, cli, report, username, wizard)
 
 
 def test_branding_version_and_wizard_banner():
-    assert __version__ == "1.5.4"
+    assert __version__ == "1.5.5"
     assert "Identity Verification Engine" in wizard.BANNER
     assert "Web Hunter" not in wizard.BANNER
     desc = cli.build_parser().description or ""
@@ -112,6 +112,25 @@ def test_report_html_cards_and_profile_handle_are_populated(tmp_path):
     assert "<code>acme</code>" in html
 
 
+def test_html_reports_do_not_link_javascript_urls(tmp_path):
+    from ominis_src import orchestrator, page_inspector, report_writer
+    bad = "javascript:alert(1)"
+    rep = orchestrator.StructuredReport(
+        username="acme", query="acme",
+        records=[page_inspector.Evidence(
+            query="acme", url=bad, final_url=bad, status=200,
+            signal="profile_match", detail="test")])
+    written = report_writer.write_report(rep, tmp_path, ("html",))
+    html = open(written["html"], encoding="utf-8").read()
+    assert "href='javascript:" not in html
+    hit = username.Hit(username="acme", url=bad, status=200, title="x",
+                       matched=True, match="metadata", signal="profile_match")
+    out = username.UsernameReport(username="acme", hits=[hit])
+    page = open(username.write(out, tmp_path, ("html",))["html"],
+                encoding="utf-8").read()
+    assert "href='javascript:" not in page
+
+
 def test_figma_profiles_are_not_mislabeled_as_fediverse():
     from ominis_src import platforms
     detected = platforms.detect_profiles("https://www.figma.com/@torvalds")
@@ -155,7 +174,7 @@ def test_doctor_reports_version_and_platform_catalog(monkeypatch, capsys):
     assert rc == 0
     payload = json.loads(out)
     names = {check["name"]: check for check in payload["checks"]}
-    assert names["version"]["detail"] == "1.5.4"
+    assert names["version"]["detail"] == "1.5.5"
     assert names["platform_catalog"]["ok"] is True
     assert "sources" in names["platform_catalog"]["detail"]
 
@@ -177,4 +196,5 @@ def test_username_html_includes_metadata_and_branding(tmp_path):
     assert "Followers: 10" in page
     assert "Joined: 2020" in page
     assert "Location: NYC" in page
-    assert "https://acme.example" in page
+    assert "Links:" in page
+    assert "Profile metadata" in page

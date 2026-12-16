@@ -1164,6 +1164,11 @@ def _write_html(outcome: UsernameReport) -> str:
     import html as _html
 
     esc = lambda value: _html.escape(str(value if value is not None else ""))
+
+    def safe_href(value: object) -> str:
+        url = str(value or "").strip()
+        return url if url.lower().startswith(("http://", "https://")) else ""
+
     counts = outcome.signal_counts()
     cards = "".join(
         f"<div class='card'><div class='num'>{esc(value)}</div>"
@@ -1180,9 +1185,12 @@ def _write_html(outcome: UsernameReport) -> str:
                 ("Emails", ", ".join(hit.emails))):
             if value not in (None, "", False, []):
                 details.append(f"{label}: {value}")
+        href = safe_href(hit.url)
+        link_html = (f"<a href='{esc(href)}' rel='noopener noreferrer'>{esc(hit.url)}</a>"
+                     if href else esc(hit.url))
         rows.append(
             "<tr>"
-            f"<td><a href='{esc(hit.url)}' rel='noopener noreferrer'>{esc(hit.url)}</a></td>"
+            f"<td>{link_html}</td>"
             f"<td>{esc(hit.platform)}</td><td>{esc(hit.category)}</td>"
             f"<td>{esc(hit.handle)}</td><td>{esc(hit.display_name)}</td>"
             f"<td>{esc(hit.bio)}</td><td>{esc(hit.title)}</td>"

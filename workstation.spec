@@ -14,6 +14,7 @@ ROOT = Path(SPECPATH)
 datas = [
     (str(ROOT / "ominis_src" / "urls.txt"), "ominis_src"),
     (str(ROOT / "ominis_src" / "social_platforms.json"), "ominis_src"),
+    (str(ROOT / "ominis_src" / "platform_catalog.json"), "ominis_src"),
     (str(ROOT / "ominis_workstation" / "assets"), "ominis_workstation/assets"),
 ]
 
@@ -22,7 +23,15 @@ a = Analysis(
     pathex=[str(ROOT)],
     binaries=[],
     datas=datas,
-    hiddenimports=[],
+    hiddenimports=[
+        "ominis_src.engine_queriers",
+        "ominis_src.url_normalizer",
+        "ominis_src.page_inspector",
+        "ominis_src.proxy_manager",
+        "ominis_src.report_writer",
+        "ominis_src.orchestrator",
+        "ominis_src.validation",
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

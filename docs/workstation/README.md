@@ -5,8 +5,8 @@ window built with PySide6 — **not a browser page, not a local web server, and
 not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
-- Workstation version: **1.0.7**
-- Engine in current source tree: **Ominis 1.2.8**
+- Workstation version: **1.1.0**
+- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.5.5**
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -14,12 +14,12 @@ checks, StyxNet runs, and reports all happen inside one desktop window.
 
 ## Download and install
 
-Download `Ominis-Workstation-1.0.7-win64-setup.exe` and run it. The installer is
+Download `Ominis-Workstation-1.1.0-win64-setup.exe` and run it. The installer is
 per-user by default, so it does not need administrator rights. It adds a
 **Desktop** shortcut, a **Start menu** entry, and an entry under **Settings >
 Apps** so the app can be uninstalled normally.
 
-A portable `Ominis-Workstation-1.0.7-win64.zip` is also published. Unpack it and
+A portable `Ominis-Workstation-1.1.0-win64.zip` is also published. Unpack it and
 run `OminisWorkstation.exe` if you do not want an installed copy.
 
 If you use the portable build, or move the folder after installing, run
@@ -32,7 +32,7 @@ Uninstalling removes the program and its shortcuts; it leaves case reports,
 saved preferences, and the StyxNet key file alone.
 
 The build is **unsigned**. Windows SmartScreen may show a warning for an
-unknown publisher. No code signing is claimed; see `CODE_SIGNING.md` in the
+unknown publisher. No code signing is claimed; see `docs/project/CODE_SIGNING.md` in the
 repository for why.
 
 SHA-256 digests for every release asset are published with the release.
@@ -42,7 +42,7 @@ SHA-256 digests for every release asset are published with the release.
 | Mode | What it does |
 |---|---|
 | **Web search** | Scrapes DuckDuckGo and Bing locally, or calls SerpBase when a key is set. Results are canonicalised, and profiles are detected from URLs plus the page evidence collected by the inspection pass. |
-| **Username** | Checks a handle against the shipped platform templates over HTTPS and confirms a profile from page metadata, canonical links, redirects, structured data, or visible page content. |
+| **Username** | Live identity-verification pipeline: checks 5,110 platform sources over HTTPS (with optional reliable-only/platform/category filters), queries DuckDuckGo+Bing concurrently, deduplicates URLs, inspects the top result pages, extracts full profile metadata (display name, bio, avatar, user ID, followers/following, join date, location, links, emails) and rejects soft-404s, login/search/placeholder/app-shell false positives. |
 | **StyxNet** | Sends one request to WinterGate's engine pool. Organic results and candidate profiles come back together. Candidate confidence is capped until you open the profile. |
 
 StyxNet replaces the local engines for that run and falls back to them if the
@@ -137,6 +137,23 @@ plain-language detail. A profile returned only by a URL shape is kept as a lead
 but its confidence is capped until page evidence confirms it. Pages that block
 the client are reported as errors, not matches.
 
+## Username verification controls
+
+The **Username check** panel exposes the live identity-verification pipeline:
+
+- **Reliable curated sources only** limits the check to the curated reliable
+  platform set for faster runs; leave unchecked to sweep the full 5,110-source
+  catalog.
+- **Platform filter** (comma-separated names or hosts, e.g. `github, x.com`)
+  and **Category filter** (e.g. `dev, social`) narrow the catalog.
+- **Live pages to inspect** caps how many deduplicated search-result pages are
+  fetched and inspected.
+- **Parallel checks** controls concurrency (default 32).
+
+The overview summarizes raw results, deduplicated results, pages fetched and
+signal counts; the Profiles inspector shows the full extracted profile
+metadata alongside the verification evidence.
+
 ## Reports
 
 Every finished run writes the formats selected in the case panel (`txt`,
@@ -216,10 +233,10 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then compile
 ISCC.exe workstation.iss
 ```
 
-The result is `dist\Ominis-Workstation-1.0.7-win64-setup.exe`. The installer is
+The result is `dist\Ominis-Workstation-1.1.0-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
 the same executable as the portable zip plus `README.md`, `LICENSE`,
-`TRADEMARKS.md`, and `CODE_SIGNING.md`.
+`docs/project/TRADEMARKS.md`, and `docs/project/CODE_SIGNING.md`.
 
 ## Tests
 

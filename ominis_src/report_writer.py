@@ -272,6 +272,12 @@ def _markdown(data: Mapping[str, Any], summary: Mapping[str, Any],
     return "\n".join(lines) + "\n"
 
 
+def _safe_href(value: Any) -> str:
+    """Only allow http(s) URLs in generated links (no javascript:/data: XSS)."""
+    url = str(value or "").strip()
+    return url if url.lower().startswith(("http://", "https://")) else ""
+
+
 def _html_document(data: Mapping[str, Any], summary: Mapping[str, Any],
                    rows: list[dict[str, Any]]) -> str:
     esc = lambda value: _html.escape(str(value if value is not None else ""))
@@ -286,12 +292,15 @@ def _html_document(data: Mapping[str, Any], summary: Mapping[str, Any],
         for line in _summary_lines(summary))
     table_rows = []
     for row in rows:
+        link_value = row.get("final_url") or row.get("url")
+        href = _safe_href(link_value)
+        link_html = (f"<a href='{esc(href)}' rel='noopener noreferrer'>{esc(link_value)}</a>"
+                     if href else esc(link_value))
         table_rows.append(
             "<tr>"
             f"<td><span class='sig {esc(row.get('signal'))}'>{esc(row.get('signal'))}</span></td>"
             f"<td>{esc(row.get('status'))}</td>"
-            f"<td><a href='{esc(row.get('final_url') or row.get('url'))}' rel='noopener noreferrer'>"
-            f"{esc(row.get('final_url') or row.get('url'))}</a></td>"
+            f"<td>{link_html}</td>"
             f"<td>{esc(_join(row.get('source_engines') or row.get('engine')))}</td>"
             f"<td>{esc(row.get('detail'))}</td>"
             f"<td>{esc(row.get('handle'))}</td>"

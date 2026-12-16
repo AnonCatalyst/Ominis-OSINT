@@ -1,7 +1,11 @@
 include LICENSE
-include TRADEMARKS.md
-include CODE_SIGNING.md
+include docs/project/TRADEMARKS.md
+include docs/project/CODE_SIGNING.md
 include README.md
-include CHANGELOG.md
+include docs/project/SECURITY.md
+include docs/project/CONTRIBUTING.md
+include docs/project/CODE_OF_CONDUCT.md
+include docs/reports/PYPI-BUG_REPORT.md
+include docs/project/CHANGELOG.md
 include requirements.txt
 recursive-include ominis_src *.json *.txt

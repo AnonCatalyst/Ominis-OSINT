@@ -170,9 +170,35 @@ class CasePanel(QFrame):
         self.include_all = QCheckBox("Include every checked URL in the report")
         self.include_all.setChecked(True)
         username_layout.addWidget(self.include_all)
+        self.username_reliable = QCheckBox(
+            "Reliable curated sources only (faster)")
+        self.username_reliable.setChecked(False)
+        self.username_reliable.setToolTip(
+            "Check only the curated reliable platform set instead of the "
+            "full 5,000+ source catalog.")
+        username_layout.addWidget(self.username_reliable)
+        self.username_platforms = QLineEdit()
+        self.username_platforms.setPlaceholderText("e.g. github, x.com")
+        self.username_platforms.setToolTip(
+            "Optional comma-separated platform names or hosts to check.")
+        username_layout.addWidget(
+            self._field("Platform filter", self.username_platforms))
+        self.username_categories = QLineEdit()
+        self.username_categories.setPlaceholderText("e.g. dev, social")
+        self.username_categories.setToolTip(
+            "Optional comma-separated catalog categories to check.")
+        username_layout.addWidget(
+            self._field("Category filter", self.username_categories))
+        self.username_max_pages = QSpinBox()
+        self.username_max_pages.setRange(1, 50)
+        self.username_max_pages.setValue(10)
+        self.username_max_pages.setToolTip(
+            "How many deduplicated live-search result pages to inspect.")
+        username_layout.addWidget(
+            self._field("Live pages to inspect", self.username_max_pages))
         self.concurrency = QSpinBox()
-        self.concurrency.setRange(1, 32)
-        self.concurrency.setValue(8)
+        self.concurrency.setRange(1, 64)
+        self.concurrency.setValue(32)
         concurrency_row = QHBoxLayout()
         concurrency_row.addWidget(QLabel("Parallel checks"))
         concurrency_row.addWidget(self.concurrency, 1)
@@ -274,7 +300,9 @@ class CasePanel(QFrame):
         for widget in (self.since, self.until):
             widget.setEnabled(not is_username and self.date_toggle.isChecked())
         if is_username:
-            self.engine_note.setText("Each template is checked over HTTPS.")
+            self.engine_note.setText(
+                "Identity verification: 5,110 platform sources plus live "
+                "search and page-evidence inspection.")
         elif is_styxnet:
             self.engine_note.setText("One request to the WinterGate pool.")
         else:
@@ -338,6 +366,14 @@ class CasePanel(QFrame):
             box.setChecked(name in saved)
         self.include_all.setChecked(
             settings.value("run/include_all", True, type=bool))
+        self.username_reliable.setChecked(
+            settings.value("run/username_reliable_only", False, type=bool))
+        self.username_platforms.setText(
+            settings.value("run/username_platforms", "", type=str))
+        self.username_categories.setText(
+            settings.value("run/username_categories", "", type=str))
+        self.username_max_pages.setValue(
+            settings.value("run/username_max_pages", 10, type=int))
         self.scan_pages.setChecked(
             settings.value("run/scan_pages", True, type=bool))
         self.scan_limit.setValue(
@@ -346,7 +382,7 @@ class CasePanel(QFrame):
             settings.value("run/save_report", True, type=bool))
         self._report_toggled(self.save_report.isChecked())
         self.concurrency.setValue(
-            settings.value("run/concurrency", 8, type=int))
+            settings.value("run/concurrency", 32, type=int))
         self.styxnet_engines.setValue(
             settings.value("run/styxnet_engines", 35, type=int))
         scopes = settings.value("run/scopes", "surface,onion,deep",
@@ -362,6 +398,10 @@ class CasePanel(QFrame):
         settings.setValue("run/out_dir", self.out_dir.text().strip())
         settings.setValue("run/engines", ",".join(self.selected_engines()))
         settings.setValue("run/include_all", self.include_all.isChecked())
+        settings.setValue("run/username_reliable_only", self.username_reliable.isChecked())
+        settings.setValue("run/username_platforms", self.username_platforms.text().strip())
+        settings.setValue("run/username_categories", self.username_categories.text().strip())
+        settings.setValue("run/username_max_pages", self.username_max_pages.value())
         settings.setValue("run/scan_pages", self.scan_pages.isChecked())
         settings.setValue("run/scan_limit", self.scan_limit.value())
         settings.setValue("run/save_report", self.save_report.isChecked())
@@ -495,9 +535,14 @@ class OverviewPage(QWidget):
             self.card_a.set_value(summary.get("checked", 0))
             self.card_b.set_value(summary.get("found", 0))
             self.card_c.set_value(summary.get("errors", 0))
+            pages = summary.get("pages_fetched", 0)
+            raw_results = summary.get("raw_results", 0)
+            dedup_results = summary.get("deduplicated_results", 0)
             self.subtitle.setText(
-                f"{summary.get('found', 0)} confirmed profiles across "
-                f"{summary.get('checked', 0)} checked templates.")
+                f"{summary.get('found', 0)} confirmed profile(s) across "
+                f"{summary.get('checked', 0)} checked source(s) · "
+                f"{pages} live page(s) inspected from {raw_results} raw / "
+                f"{dedup_results} deduplicated result(s).")
             self.mentions.setText("")
         else:
             self.card_a.label.setText("Results")
@@ -886,11 +931,12 @@ class AboutDialog(QDialog):
         layout.addWidget(version)
 
         body = QLabel(
-            "A native Windows investigation desk for the Ominis engine. "
-            "This is a real Qt window application, not a browser page. "
-            "Search the public web, check a username across platform "
-            "templates, or query WinterGate's StyxNet pool without leaving "
-            "one window.")
+            "A native Windows investigation desk for the Ominis OSINT "
+            "Identity Verification Engine. This is a real Qt window "
+            "application, not a browser page. Search the public web, verify "
+            "usernames across 5,110 platform sources with live page-evidence "
+            "inspection and profile metadata, or query WinterGate's StyxNet "
+            "pool without leaving one window.")
         body.setWordWrap(True)
         layout.addWidget(body)
 
@@ -1249,6 +1295,10 @@ class MainWindow(QMainWindow):
             scan_limit=panel.scan_limit.value(),
             concurrency=panel.concurrency.value(),
             include_all=panel.include_all.isChecked(),
+            username_categories=panel.username_categories.text().strip(),
+            username_platforms=panel.username_platforms.text().strip(),
+            username_reliable_only=panel.username_reliable.isChecked(),
+            username_max_pages=panel.username_max_pages.value(),
             styxnet_engines=panel.styxnet_engines.value(),
             styxnet_scopes=panel.selected_scopes(),
         )
@@ -1402,8 +1452,15 @@ class MainWindow(QMainWindow):
         # what was rejected as well as what matched.
         records = []
         for index, hit in enumerate(hits, start=1):
-            signal = hit.get("match") or (
-                "error" if hit.get("error") else "checked")
+            if hit.get("error"):
+                signal = "error"
+            elif hit.get("match"):
+                signal = hit.get("match")
+            elif hit.get("signal") in ("blocked", "error"):
+                signal = "error"
+            else:
+                signal = "checked"
+            label = hit.get("display_name") or hit.get("platform") or hit.get("url") or ""
             records.append({
                 "position": index,
                 "engine": signal,
@@ -1416,20 +1473,30 @@ class MainWindow(QMainWindow):
                 "platform": hit.get("platform") or "",
                 "profile_platform": hit.get("platform")
                 if hit.get("matched") else "",
-                "title": hit.get("platform") or hit.get("url") or "",
+                "title": label,
                 "url": hit.get("url") or "",
-                "snippet": hit.get("title") or hit.get("error") or "",
+                "final_url": hit.get("final_url") or "",
+                "detail": hit.get("detail") or "",
+                "snippet": hit.get("detail") or hit.get("title")
+                or hit.get("error") or "",
+                "signal_name": hit.get("signal") or "",
             })
         self.results_table.set_signal_mode(True)
         self.results_table.load(records)
         summary = payload.get("summary") or {}
+        counts = summary.get("signal_counts") or {}
+        signal_text = ", ".join(f"{k}={v}" for k, v in counts.items())
         self.results_caption.setText(
             f"{summary.get('checked', 0)} checked · "
             f"{summary.get('found', 0)} matched · "
             f"{summary.get('errors', 0)} error(s) · "
-            "✓ detected · ✗ error · · checked")
+            f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
+            f"{summary.get('raw_results', 0)} raw / "
+            f"{summary.get('deduplicated_results', 0)} deduplicated"
+            + (f" · {signal_text}" if signal_text else ""))
         self.profiles_caption.setText(
-            f"{len(profiles)} detected profile(s) · "
+            f"{len(profiles)} confirmed profile(s) · "
+            f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
             "signal shows how each one was confirmed")
         self.tabs.setCurrentWidget(self.overview)
 

@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import urllib.parse
 from pathlib import Path
 
 import httpx
@@ -14,8 +15,8 @@ from ominis_src import (__version__, case, cli, engine_queriers, orchestrator,
 
 
 # ── version / catalog ────────────────────────────────────────────────────
-def test_version_is_1_5_4():
-    assert __version__ == "1.5.4"
+def test_version_is_1_5_5():
+    assert __version__ == "1.5.5"
 
 
 def test_platform_catalog_has_5000_plus_sources():
@@ -537,7 +538,7 @@ async def test_orchestrator_dedups_and_inspects_top_n_only():
 
     async def fake_inspect(url, target):
         inspected.append(url)
-        if "example.com" in url:
+        if urllib.parse.urlparse(url).hostname == "example.com":
             return Evidence(query=target, url=url, final_url=url, status=200,
                             signal="profile_match",
                             detail="Handle found in page title.",

@@ -13,7 +13,7 @@ README = (HERE / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="ominis-osint-suite",
-    version="1.5.4",
+    version="1.5.5",
     packages=find_packages(include=["ominis_src", "ominis_src.*"]),
     package_data={"ominis_src": ["*.json", "*.txt"]},
     py_modules=["ominis"],
@@ -57,7 +57,7 @@ setup(
         "Changelog": "https://github.com/AnonCatalyst/Ominis-OSINT/releases",
     },
     license="MIT",
-    license_files=["LICENSE", "TRADEMARKS.md"],
+    license_files=["LICENSE", "docs/project/TRADEMARKS.md"],
     classifiers=[
         "Development Status :: 5 - Production/Stable",
         "Environment :: Console",

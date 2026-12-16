@@ -280,8 +280,9 @@ class DataTable(QTableWidget):
                 url = url_item.data(Qt.UserRole + 1) or ""
         if not url:
             url = item.data(Qt.UserRole + 1) or ""
-        if url:
-            QDesktopServices.openUrl(QUrl(str(url)))
+        url_text = str(url or "").strip()
+        if url_text.lower().startswith(("http://", "https://")):
+            QDesktopServices.openUrl(QUrl(url_text))
 
     def link_cell(self, text: str, url: str) -> QTableWidgetItem:
         item = SortItem(text, text)
@@ -650,8 +651,12 @@ class Inspector(QFrame):
         if title_text.startswith(("✓ ", "✗ ", "◆ ", "· ")):
             title_text = title_text[2:]
         self.layout_body.addWidget(self._title_label(title_text))
-        link = self._label(f"<a href=\"{_esc(url)}\" style='color:#8db8ff'>{_esc(url)}</a>")
-        link.setOpenExternalLinks(True)
+        safe = url.lower().startswith(("http://", "https://"))
+        if safe:
+            link = self._label(f"<a href=\"{_esc(url)}\" style='color:#8db8ff'>{_esc(url)}</a>")
+            link.setOpenExternalLinks(True)
+        else:
+            link = self._label(url or "(no URL)", "Hint")
         self.layout_body.addWidget(link)
 
         pills: list[QLabel] = []
@@ -698,7 +703,8 @@ class Inspector(QFrame):
             self.layout_body.addWidget(self._label(snippet_text, "Hint"))
         self._show_signal_note(signal)
         self.layout_body.addStretch(1)
-        self.open_button.setEnabled(bool(url))
+        self.open_button.setEnabled(
+            bool(url) and url.lower().startswith(("http://", "https://")))
 
     def show_profile(self, profile: dict[str, Any]) -> None:
         self._clear_body()
@@ -716,9 +722,14 @@ class Inspector(QFrame):
             f"color: {theme.EMBER if candidate else theme.GREEN};")
         self.layout_body.addWidget(eyebrow)
         self.layout_body.addWidget(self._title_label(
-            str(profile.get("platform") or "Unknown platform")))
-        link = self._label(f"<a href=\"{_esc(url)}\" style='color:#8db8ff'>{_esc(url)}</a>")
-        link.setOpenExternalLinks(True)
+            str(profile.get("display_name") or profile.get("platform")
+                or "Unknown platform")))
+        safe = url.lower().startswith(("http://", "https://"))
+        if safe:
+            link = self._label(f"<a href=\"{_esc(url)}\" style='color:#8db8ff'>{_esc(url)}</a>")
+            link.setOpenExternalLinks(True)
+        else:
+            link = self._label(url or "(no URL)", "Hint")
         self.layout_body.addWidget(link)
 
         verdict = (Pill("CANDIDATE", "warn") if candidate
@@ -745,13 +756,38 @@ class Inspector(QFrame):
         if description:
             self.layout_body.addWidget(SectionTitle("Description"))
             self.layout_body.addWidget(self._label(description, "Hint"))
+        # Engine 1.5.x profile metadata (live verification / SOCID fields).
+        metadata_rows = [
+            ("Display name", profile.get("display_name")),
+            ("Bio", profile.get("bio")),
+            ("User ID", profile.get("user_id")),
+            ("Followers", profile.get("followers")),
+            ("Following", profile.get("following")),
+            ("Joined", profile.get("join_date")),
+            ("Location", profile.get("location")),
+            ("Account verified", "yes" if profile.get("account_verified") else ""),
+            ("Avatar", profile.get("avatar_url")),
+            ("Links", ", ".join(profile.get("external_links") or [])),
+            ("Emails", ", ".join(profile.get("emails") or [])),
+        ]
+        metadata = [(key, value) for key, value in metadata_rows
+                    if value not in (None, "", False, [])]
+        if profile.get("signal"):
+            metadata.insert(0, ("Verification", profile.get("signal")))
+        if profile.get("detail"):
+            metadata.insert(1, ("Evidence", profile.get("detail")))
+        if metadata:
+            self.layout_body.addWidget(SectionTitle("Profile metadata"))
+            for key, value in metadata:
+                self._meta_row(key, value)
         self._show_signal_note(signal)
         self.layout_body.addStretch(1)
-        self.open_button.setEnabled(bool(url))
+        self.open_button.setEnabled(bool(url) and url.lower().startswith(
+            ("http://", "https://")))
 
 
     def _open(self) -> None:
-        if self._url:
+        if self._url and self._url.lower().startswith(("http://", "https://")):
             QDesktopServices.openUrl(QUrl(self._url))
 
 

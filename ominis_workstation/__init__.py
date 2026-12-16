@@ -4,6 +4,6 @@ A native Qt desk for the Ominis Identity Verification Engine. The command line s
 separate; this package only depends on it.
 """
 
-__version__ = "1.0.7"
+__version__ = "1.1.0"
 
 __all__ = ["__version__"]

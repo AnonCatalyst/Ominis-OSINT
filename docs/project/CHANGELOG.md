@@ -7,6 +7,34 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.5 - 2026-12-16
+
+### Added
+
+- **Ominis Investigation Workstation 1.1.0** fully updated for engine 1.5.5:
+  full live username verification pipeline, reliable-only/platform/category
+  filters, live page inspection cap, concurrency default 32, full profile
+  metadata inspector, pipeline summary metrics, bundled `platform_catalog.json`
+  and lazy pipeline modules in the PyInstaller spec.
+- **Security hardening:** HTML report links restricted to http(s) schemes;
+  workstation table/inspector link opening restricted to http(s).
+- **Verification deepening:** Next.js empty-state/query-handle echo rejection,
+  strong structured identity vs generic `username` echo handling, Figma
+  platform detection and additional false-positive tests.
+- **Docs reorganization:** root markdown files except README moved to
+  `docs/project/`; PyPI notice moved to `docs/reports/PYPI-BUG_REPORT.md`.
+
+### Fixed
+
+- GitHub CodeQL alerts `py/incomplete-url-substring-sanitization` in two tests.
+- Workstation frozen build missing platform catalog and lazy pipeline modules.
+- Workstation username progress/filter/log/payload mismatch with live engine.
+- Cross-platform links and installer metadata updated to the new branding.
+
+### Changed
+
+- Version bump to 1.5.5; Workstation version 1.1.0.
+
 ## 1.5.4 - 2026-12-16
 
 ### Added

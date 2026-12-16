@@ -156,11 +156,51 @@ def test_search_payload_keeps_summary_and_profiles():
 
 def test_username_payload_keeps_signals_and_errors():
     payload = backend.username_payload(_username_report(), {"txt": "u.txt"}, 99)
-    assert payload["summary"] == {"checked": 2, "found": 1, "errors": 1,
-                                  "elapsed_ms": 99}
+    summary = payload["summary"]
+    assert summary["checked"] == 2
+    assert summary["found"] == 1
+    assert summary["errors"] == 1
+    assert summary["elapsed_ms"] == 99
+    assert "signal_counts" in summary
+    assert "pages_fetched" in summary
     assert payload["profiles"][0]["platform"] == "GitHub"
     assert payload["profiles"][0]["source"] == "metadata"
     assert payload["errors"][0]["url"] == "https://gone.example/acme"
+
+
+def test_username_payload_includes_profile_metadata():
+    outcome = username.UsernameReport(username="acme", hits=[
+        username.Hit(
+            username="acme", url="https://github.com/acme", status=200,
+            title="acme · GitHub", matched=True, match="metadata",
+            platform="GitHub", category="dev", confidence=90, handle="acme",
+            signal="profile_match", detail="Handle found in page title.",
+            display_name="Acme Person", bio="Open source builder",
+            avatar_url="https://avatars.example/u/1", user_id="101",
+            verified=True, followers=42, following=7, join_date="2020-01-01",
+            location="NYC", external_links=["https://acme.example"],
+            emails=["acme@example.org"], social_handles={"twitter.com": "acme"},
+        )])
+    payload = backend.username_payload(outcome, {}, 10)
+    profile = payload["profiles"][0]
+    for key in ("display_name", "bio", "avatar_url", "user_id", "verified",
+                "account_verified", "followers", "following", "join_date",
+                "location", "external_links", "emails", "social_handles",
+                "signal", "detail", "final_url"):
+        assert key in profile
+    assert profile["display_name"] == "Acme Person"
+    assert profile["followers"] == 42
+    assert profile["account_verified"] is True
+    assert profile["signal"] == "profile_match"
+
+
+def test_workstation_doctor_reports_engine_and_catalog():
+    checks = backend.doctor_checks()
+    labels = {check["label"]: check for check in checks}
+    assert "Identity Verification Engine 1.5.5" in labels["Ominis engine"]["detail"]
+    assert labels["Workstation"]["ok"] is True
+    assert "Platform catalog" in labels
+    assert labels["Platform catalog"]["ok"] is True
 
 
 def test_friendly_error_explains_rejections():
@@ -233,6 +273,51 @@ def test_sorted_profile_table_keeps_the_right_payload(qapp, monkeypatch):
     chosen = window.profiles_table.selected_payload()
     assert chosen is not None
     assert chosen["platform"] in {"GitHub", "X (Twitter)"}
+    window.close()
+
+
+def test_workstation_username_filters_build_request(qapp, monkeypatch):
+    from ominis_workstation import main_window
+
+    monkeypatch.setattr(main_window, "QSettings", MemorySettings)
+    window = main_window.MainWindow()
+    window.target.setText("acme")
+    window.mode.setCurrentText(backend.MODE_USERNAME)
+    panel = window.case_panel
+    panel.username_reliable.setChecked(True)
+    panel.username_platforms.setText("github, x.com")
+    panel.username_categories.setText("dev, social")
+    panel.username_max_pages.setValue(7)
+    request = window._build_request()
+    assert request.mode == backend.MODE_USERNAME
+    assert request.username_reliable_only is True
+    assert request.username_platforms == "github, x.com"
+    assert request.username_categories == "dev, social"
+    assert request.username_max_pages == 7
+    assert request.proxies == ()
+    window.close()
+
+
+def test_workstation_inspector_shows_profile_metadata(qapp, monkeypatch):
+    from ominis_workstation import main_window
+
+    monkeypatch.setattr(main_window, "QSettings", MemorySettings)
+    window = main_window.MainWindow()
+    window.inspector.show_profile({
+        "platform": "GitHub", "profile_url": "https://github.com/acme",
+        "category": "dev", "confidence": 95, "signal": "metadata",
+        "detail": "Handle found in page title.", "display_name": "Acme Person",
+        "bio": "Open source builder", "followers": 42, "following": 7,
+        "join_date": "2020-01-01", "location": "NYC",
+        "account_verified": True, "external_links": ["https://acme.example"],
+    })
+    from PySide6.QtWidgets import QLabel
+    joined = " ".join(label.text() for label in
+                      window.inspector.body.findChildren(QLabel))
+    assert "Acme Person" in joined
+    assert "Open source builder" in joined
+    assert "Profile metadata" in joined
+    assert "42" in joined and "NYC" in joined
     window.close()
 
 
