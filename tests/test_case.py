@@ -76,6 +76,64 @@ def test_case_init_add_show_report(tmp_path):
     assert len(payload["profiles"]) == 1
 
 
+def test_case_imports_clusters_pivots_and_forensic_fields(tmp_path):
+    case_dir = tmp_path / "identity"
+    case.init_case(case_dir, name="Identity Case")
+    payload = _sample_payload()
+    payload["profiles"][0].update({
+        "join_date": "2020-01-01", "fetched_at": "2026-12-16T00:00:00+00:00",
+        "content_sha256": "a" * 64,
+        "social_handles": {"twitter.com": "acme"},
+        "external_links": ["https://acme.example"],
+    })
+    payload["results"][0].update({
+        "fetched_at": "2026-12-16T00:00:00+00:00", "content_sha256": "b" * 64,
+        "canonical_url": "https://one.example/",
+    })
+    payload["clusters"] = [{
+        "cluster_id": 1, "size": 2, "confidence": 84,
+        "profiles": [
+            {"platform": "GitHub", "profile_url": "https://github.com/acme"},
+            {"platform": "GitLab", "profile_url": "https://gitlab.com/acme"},
+        ],
+        "reasons": [{"kind": "email", "value": "acme@example.org",
+                     "weight": 4, "profiles": ["https://github.com/acme"]}],
+    }]
+    payload["pivots"] = [{
+        "kind": "email", "value": "acme@example.org",
+        "platform": "GitHub", "source_profile": "https://github.com/acme",
+    }]
+    rp = tmp_path / "username-acme.json"
+    rp.write_text(json.dumps(payload), encoding="utf-8")
+    first = case.add_report(case_dir, rp, label="username:acme")
+    assert first["added_clusters"] == 1
+    assert first["added_pivots"] == 1
+    second = case.add_report(case_dir, rp, label="duplicate")
+    assert second["added_clusters"] == 0
+    assert second["added_pivots"] == 0
+
+    loaded = case.load_case(case_dir)
+    summ = case.summary(loaded)
+    assert summ["clusters"] == 1 and summ["pivots"] == 1
+    profile = loaded["observations"]["profiles"][0]
+    assert profile["fetched_at"] == "2026-12-16T00:00:00+00:00"
+    assert profile["content_sha256"] == "a" * 64
+    assert profile["join_date"] == "2020-01-01"
+    assert profile["social_handles"] == {"twitter.com": "acme"}
+    record = loaded["observations"]["records"][0]
+    assert record["content_sha256"] == "b" * 64
+    assert record["canonical_url"] == "https://one.example/"
+
+    exported = case.case_report_payload(loaded)
+    assert exported["clusters"] and exported["clusters"][0]["cluster_id"] == 1
+    assert exported["pivots"] and exported["pivots"][0]["value"] == "acme@example.org"
+    pivots = case.suggest_pivots(loaded)
+    email_pivots = [p for p in pivots if p["kind"] == "email"
+                    and p["value"] == "acme@example.org"]
+    assert email_pivots
+    assert "verified metadata" in email_pivots[0]["reason"]
+
+
 def test_case_dedupes_records_profiles_entities(tmp_path):
     case_dir = tmp_path / "case"
     case.init_case(case_dir, name="Dedup")

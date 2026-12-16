@@ -29,6 +29,10 @@ _PLATFORM_HOST_HINTS: dict[str, tuple[str, ...]] = {
     "youtube.com": ("youtube",),
     "reddit.com": ("reddit",),
     "twitch.tv": ("twitch",),
+    "mastodon.social": ("mastodon",),
+    "mastodon.online": ("mastodon",),
+    "mastodon.world": ("mastodon",),
+    "fosstodon.org": ("mastodon",),
     "t.me": ("telegram",),
     "telegram.me": ("telegram",),
     "bsky.app": ("bluesky",),
@@ -63,8 +67,23 @@ def _norm_text(value: Any) -> str:
     return " ".join(text.split())
 
 
+_PLACEHOLDER_AVATAR_RE = re.compile(
+    r"(?:^|[/_.\-])(?:default|placeholder|blank|anonymous|generic|silhouette|"
+    r"sprite|logo|icon|no[-_ ]?(?:avatar|photo|image|pic)|"
+    r"grey[-_ ]?avatar|gray[-_ ]?avatar)(?=[/_.\-]|$)",
+    re.IGNORECASE)
+
+
 def _norm_handle(value: Any) -> str:
-    return str(value or "").strip().lstrip("@~").strip().casefold()
+    text = str(value or "").strip()
+    if text.startswith(("http://", "https://")):
+        try:
+            parts = urllib.parse.urlsplit(text)
+        except ValueError:
+            return ""
+        segments = [part for part in parts.path.split("/") if part]
+        text = urllib.parse.unquote(segments[-1]) if segments else ""
+    return text.lstrip("@~").strip().casefold()
 
 
 def _avatar_key(value: Any) -> str:
@@ -82,10 +101,7 @@ def _avatar_key(value: Any) -> str:
     key = f"{host}{path}".casefold()
     # Default/placeholder avatars repeat across unrelated accounts and must
     # never be treated as shared identity evidence.
-    if any(marker in key for marker in (
-            "default", "placeholder", "blank", "anonymous", "no-avatar",
-            "no_avatar", "no-photo", "no_photo", "silhouette", "generic",
-            "sprite", "/logo", "user-icon", "avatar-icon")):
+    if _PLACEHOLDER_AVATAR_RE.search(key):
         return ""
     # Prefer the storage path without resize/tracking query parameters; CDNs
     # often append size/signature/expiry query strings to the same image.
@@ -327,7 +343,11 @@ def suggest_pivots(profiles: Iterable[Mapping[str, Any]],
         for social_handle in (profile["social_handles"] or {}).values():
             add("username", _norm_handle(social_handle), platform, source)
         for email in profile["emails"]:
-            add("email", str(email).strip(), platform, source)
+            email = str(email).strip()
+            add("email", email, platform, source)
+            domain = email.rsplit("@", 1)[-1].strip().lower() if "@" in email else ""
+            if domain and "." in domain:
+                add("domain", domain, platform, source)
         for link in profile["external_links"]:
             url = str(link or "").strip()
             if not url.startswith(("http://", "https://")):

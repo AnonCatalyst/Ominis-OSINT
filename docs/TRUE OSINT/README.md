@@ -54,7 +54,7 @@ verify, reproduce and defend. That means:
 
 ## The new standard for username enumeration
 
-Ominis-OSINT 1.5.6 defines the standard that username enumeration should have
+Ominis-OSINT 1.5.7 defines the standard that username enumeration should have
 reached years ago. The standard has ten rules.
 
 ### Rule 1 - HTTP 200 is a claim, not evidence

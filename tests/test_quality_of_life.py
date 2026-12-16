@@ -9,7 +9,7 @@ from ominis_src import (__version__, case, cli, report, username, wizard)
 
 
 def test_branding_version_and_wizard_banner():
-    assert __version__ == "1.5.6"
+    assert __version__ == "1.5.7"
     assert "Identity Verification Engine" in wizard.BANNER
     assert "Web Hunter" not in wizard.BANNER
     desc = cli.build_parser().description or ""
@@ -77,6 +77,16 @@ def test_filter_catalog_templates():
         categories=["dev"], platform_filter=["github"], reliable_only=True)
     assert combined == ["https://github.com/{u}"]
     assert username.filter_catalog_templates(platform_filter=["no-such-host-xyz"]) == []
+    # A short platform token must not act as a substring match over every URL.
+    x_platforms = username.filter_catalog_templates(platform_filter=["x"])
+    assert len(x_platforms) < 100
+    assert any("x.com/{u}" in url or "twitter.com/{u}" in url
+               for url in x_platforms)
+    assert not any("mixcloud.com" in url or "500px.com" in url
+                   for url in x_platforms)
+    by_host = username.filter_catalog_templates(platform_filter=["github.com"])
+    assert "https://github.com/{u}" in by_host
+    assert all("github.com" in url or "github.io" in url for url in by_host)
     counts = username.catalog_categories()
     assert "dev" in counts and counts["dev"] > 0
 
@@ -174,7 +184,7 @@ def test_doctor_reports_version_and_platform_catalog(monkeypatch, capsys):
     assert rc == 0
     payload = json.loads(out)
     names = {check["name"]: check for check in payload["checks"]}
-    assert names["version"]["detail"] == "1.5.6"
+    assert names["version"]["detail"] == "1.5.7"
     assert names["platform_catalog"]["ok"] is True
     assert "sources" in names["platform_catalog"]["detail"]
 

@@ -181,6 +181,7 @@ JS_CHALLENGE_RE = re.compile(
 LOGIN_WALL_RE = re.compile(
     r"(?:sign|log)\s*in\s+to\s+(?:view|see|continue|access|unlock|read|connect)"
     r"|you\s+can['\u2019]?t\s+view\s+this\s+profile\s+until\s+you\s+(?:sign|log)\s*in"
+    r"|you\s+need\s+to\s+(?:be\s+)?(?:logged|signed)\s+in\b"
     r"|(?:sign|log)[\s-]*in\s+required|login\s+required"
     r"|(?:private|protected)\s+(?:profile|account)\b"
     r"|create\s+an\s+account\s+to\s+(?:view|see|continue)",
@@ -241,9 +242,11 @@ _SCRIPT_STYLE_RE = re.compile(
     r"<(script|style|noscript|template|svg)\b[^>]*>.*?</\1\s*>",
     re.IGNORECASE | re.DOTALL)
 _PLACEHOLDER_AVATAR_RE = re.compile(
-    r"default|placeholder|blank|anonymous|no[-_ ]?(?:avatar|photo|image|pic)|"
-    r"generic|silhouette|sprite|logo|icon|grey[-_ ]?avatar|gray[-_ ]?avatar",
+    r"(?:^|[/_.\-])(?:default|placeholder|blank|anonymous|generic|silhouette|"
+    r"sprite|logo|icons?|no[-_ ]?(?:avatar|photo|image|pic)|"
+    r"grey[-_ ]?avatar|gray[-_ ]?avatar)(?=[/_.\-]|$)",
     re.IGNORECASE)
+_IMG_SRC_RE = re.compile(r"""src\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 
 def _clean_html_text(html: str) -> str:
@@ -404,10 +407,18 @@ def profile_structure_score(body_lower: str, visible: str = "") -> int:
     score = 0
     for img in re.finditer(r"<img\b[^>]*>", body):
         tag = img.group(0)
-        if (re.search(r"avatar|profile|user|photo|pic", tag)
-                and not _PLACEHOLDER_AVATAR_RE.search(tag)):
-            score += 1
-            break
+        if not re.search(r"avatar|profile|user|photo|pic", tag):
+            continue
+        src_match = _IMG_SRC_RE.search(tag)
+        src = src_match.group(1) if src_match else ""
+        # Only the source URL is checked for placeholder words; CSS classes or
+        # alt text such as "avatar icon" must not discard a real profile photo.
+        # Vector UI icons are not profile photos.
+        if src_match and (_PLACEHOLDER_AVATAR_RE.search(src)
+                          or src.split("?", 1)[0].lower().endswith(".svg")):
+            continue
+        score += 1
+        break
     if re.search(
             r"(?:\b\d[\d,.]*\s*[kKmMbB]?\s*(?:followers?|following|"
             r"subscribers?|friends|posts|contributions|reputation|karma|"
@@ -527,7 +538,10 @@ def false_positive_reasons(body_lower: str, title_lower: str,
         reasons.append("login form")
     if LOGIN_WALL_RE.search(text[:8000]):
         reasons.append("login wall")
-    title_search = bool(SEARCH_RESULTS_TITLE_RE.search(title)) and not (
+    # Strip the searched handle first so a user literally named "search" does
+    # not make their own profile title look like a site search results page.
+    title_for_search = _without_username(title, username)
+    title_search = bool(SEARCH_RESULTS_TITLE_RE.search(title_for_search)) and not (
         "profile" in title or "channel" in title)
     input_value = False
     if SEARCH_FORM_RE.search(body[:30000]):

@@ -6,7 +6,7 @@ not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
 - Workstation version: **1.1.0**
-- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.5.6** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
+- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.5.7** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 

@@ -73,7 +73,8 @@ def init_case(path: str | Path, name: str = "") -> dict[str, Any]:
         "notes": [],
         "sources": [],
         "timeline": [],
-        "observations": {"records": [], "profiles": [], "entities": []},
+        "observations": {"records": [], "profiles": [], "entities": [],
+                         "clusters": [], "pivots": []},
     }
     save_case(p, data)
     _append_timeline(data, "case.init", f"Case created: {data['name']}")
@@ -243,6 +244,21 @@ def _profile_key(prof: dict[str, Any]) -> str:
     return ""
 
 
+def _cluster_key(cluster: dict[str, Any]) -> str:
+    members = sorted(
+        str(member.get("profile_url") or member.get("url") or "").strip().rstrip("/").lower()
+        for member in (cluster.get("profiles") or [])
+        if isinstance(member, dict)
+        and str(member.get("profile_url") or member.get("url") or "").strip())
+    if members:
+        return "members|" + "|".join(members)
+    reasons = sorted(
+        f"{str(reason.get('kind') or '').lower()}:{str(reason.get('value') or '').lower()}"
+        for reason in (cluster.get("reasons") or [])
+        if isinstance(reason, dict))
+    return "reasons|" + "|".join(reasons)
+
+
 def add_report(path: str | Path, report_path: str | Path, label: str = "") -> dict[str, Any]:
     data = load_case(path)
     rp = Path(report_path)
@@ -289,7 +305,11 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
                 if eng and eng not in ex_eng.split(","):
                     ex_eng = f"{ex_eng},{eng}" if ex_eng else eng
             existing["engine"] = ex_eng
-            for field in ("snippet", "title", "status", "final_url", "signal", "detail", "page_title", "page_description", "platform", "category", "handle"):
+            for field in ("snippet", "title", "status", "final_url", "signal",
+                          "detail", "page_title", "page_description",
+                          "platform", "category", "handle", "fetched_at",
+                          "content_sha256", "canonical_url", "description",
+                          "username", "source", "error"):
                 if not existing.get(field) and rec.get(field):
                     existing[field] = rec.get(field)
             if rec.get("matched"):
@@ -318,10 +338,12 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
                           "source", "page_signal", "title", "description",
                           "status", "url", "final_url", "signal", "detail",
                           "display_name", "bio", "avatar_url", "user_id",
-                          "location", "engine"):
+                          "location", "engine", "join_date", "canonical_url",
+                          "fetched_at", "content_sha256"):
                 if not existing.get(field) and prof.get(field):
                     existing[field] = prof.get(field)
-            for field in ("external_links", "emails", "source_engines"):
+            for field in ("external_links", "emails", "source_engines",
+                          "social_handles", "jsonld"):
                 if not existing.get(field) and prof.get(field):
                     existing[field] = prof.get(field)
             existing["verified"] = bool(existing.get("verified") or prof.get("verified"))
@@ -348,9 +370,56 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
         seen_entities.add(k)
         added_entities += 1
 
-    _append_timeline(data, "report.import", f"{rp.name} (query={source['query']!r}, +{added_records} records, +{added_profiles} profiles, +{added_entities} entities)")
+    # merge verified identity clusters and pivots from username reports
+    clusters = obs.setdefault("clusters", [])
+    seen_clusters = set()
+    for cluster in clusters:
+        if not isinstance(cluster, dict):
+            continue
+        seen_clusters.add(_cluster_key(cluster))
+    added_clusters = 0
+    for cluster in payload.get("clusters", []) or []:
+        if not isinstance(cluster, dict):
+            continue
+        k = _cluster_key(cluster)
+        if not k or k in seen_clusters:
+            continue
+        item = dict(cluster)
+        item["_source_query"] = source["query"]
+        item["_source_report"] = rp.name
+        clusters.append(item)
+        seen_clusters.add(k)
+        added_clusters += 1
+    for index, cluster in enumerate(clusters, start=1):
+        if isinstance(cluster, dict):
+            cluster["cluster_id"] = index
+    pivots = obs.setdefault("pivots", [])
+    seen_pivots = {
+        (str(p.get("kind") or "").casefold(), str(p.get("value") or "").casefold())
+        for p in pivots if isinstance(p, dict)
+    }
+    added_pivots = 0
+    for pivot in payload.get("pivots", []) or []:
+        if not isinstance(pivot, dict):
+            continue
+        k = (str(pivot.get("kind") or "").casefold(),
+             str(pivot.get("value") or "").casefold())
+        if not k[0] or not k[1] or k in seen_pivots:
+            continue
+        item = dict(pivot)
+        item["_source_query"] = source["query"]
+        item["_source_report"] = rp.name
+        pivots.append(item)
+        seen_pivots.add(k)
+        added_pivots += 1
+
+    _append_timeline(data, "report.import", f"{rp.name} (query={source['query']!r}, +{added_records} records, +{added_profiles} profiles, +{added_entities} entities, +{added_clusters} clusters, +{added_pivots} pivots)")
     save_case(path, data)
-    return {"source": source, "added_records": added_records, "added_profiles": added_profiles, "added_entities": added_entities, "case": data}
+    return {"source": source, "added_records": added_records,
+            "added_profiles": added_profiles,
+            "added_entities": added_entities,
+            "added_clusters": added_clusters,
+            "added_pivots": added_pivots, "case": data}
 
 
 def build_report(data: dict[str, Any]) -> report.SearchReport:
@@ -386,6 +455,8 @@ def summary(data: dict[str, Any]) -> dict[str, Any]:
     records = obs.get("records", []) or []
     profiles = obs.get("profiles", []) or []
     entities = obs.get("entities", []) or []
+    clusters = obs.get("clusters", []) or []
+    pivots = obs.get("pivots", []) or []
     return {
         "schema": data.get("schema"),
         "name": data.get("name"),
@@ -398,6 +469,8 @@ def summary(data: dict[str, Any]) -> dict[str, Any]:
         "records": len(records),
         "profiles": len(profiles),
         "entities": len(entities),
+        "clusters": len(clusters),
+        "pivots": len(pivots),
         "entity_types": _count_types(entities),
     }
 
@@ -418,11 +491,22 @@ def suggest_pivots(data: dict[str, Any], limit: int = 25) -> list[dict[str, str]
     out: list[dict[str, str]] = []
 
     def add(kind: str, value: str, reason: str) -> None:
-        k = (kind, value)
+        k = (kind.casefold(), value.casefold())
         if not value or k in seen:
             return
         seen.add(k)
         out.append({"kind": kind, "value": value, "reason": reason})
+
+    # Verified metadata pivots imported from username reports come first: they
+    # are grounded in confirmed profile metadata rather than entity heuristics.
+    for pivot in obs.get("pivots", []) or []:
+        if not isinstance(pivot, dict):
+            continue
+        kind = str(pivot.get("kind") or "search").strip()
+        value = str(pivot.get("value") or "").strip()
+        platform = str(pivot.get("platform") or "profile").strip()
+        if kind and value:
+            add(kind, value, f"verified metadata ({platform})")
 
     for e in entities:
         etype = str(e.get("type") or "").lower()
@@ -451,6 +535,9 @@ def case_report_payload(data: dict[str, Any]) -> dict[str, Any]:
     """Full case export payload (case metadata + merged observations)."""
     merged = build_report(data)
     payload = report.as_payload(merged)
+    obs = data.get("observations") or {}
+    payload["clusters"] = list(obs.get("clusters", []) or [])
+    payload["pivots"] = list(obs.get("pivots", []) or [])
     payload["case"] = {
         "schema": data.get("schema"),
         "name": data.get("name"),

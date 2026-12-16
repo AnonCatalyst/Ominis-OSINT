@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 from ominis_src import (correlate, orchestrator, page_inspector, report_writer,
-                        username)
+                        username, validation)
 
 
 def _profile(platform, url, **extra):
@@ -98,6 +98,30 @@ def test_cross_linked_social_handle_clusters_via_twitter_host_hint():
     assert any(r["kind"] == "social_link" for r in clusters[0]["reasons"])
 
 
+def test_social_link_handles_accept_url_values_and_placeholder_avatars():
+    at_cluster = correlate.build_clusters([
+        _profile("X (Twitter)", "https://x.com/acme", handle="acme"),
+        _profile("GitHub", "https://github.com/acme", handle="acme",
+                 social_handles={"twitter.com": "@acme"}),
+    ])
+    assert len(at_cluster) == 1 and at_cluster[0]["size"] == 2
+
+    url_cluster = correlate.build_clusters([
+        _profile("Mastodon", "https://mastodon.social/@acme", handle="acme"),
+        _profile("GitLab", "https://gitlab.com/acme", handle="acme",
+                 social_handles={"mastodon.social":
+                                 "https://mastodon.social/@acme"}),
+    ])
+    assert len(url_cluster) == 1 and url_cluster[0]["size"] == 2
+    assert any(r["kind"] == "social_link" for r in url_cluster[0]["reasons"])
+
+    # A real avatar whose img class happens to include "icon" is still valid
+    # structural evidence (only placeholder source URLs are excluded).
+    assert validation.profile_structure_score(
+        '<img class="avatar icon" src="/u/123.jpg">'
+        "<p>12 followers</p>", "12 followers") == 2
+
+
 def test_no_false_clustering_for_generic_or_unrelated_profiles():
     assert correlate.build_clusters([
         _profile("One", "https://one.example/acme", display_name="Profile",
@@ -139,6 +163,8 @@ def test_pivots_dedupe_and_exclude_searched_username():
                for kind, value in values)
     assert ("email", "acme@example.org") in values
     assert ("domain", "acme.example") in values
+    # Emails also yield their domain as a pivot.
+    assert ("domain", "example.org") in values
     assert ("url", "https://acme.example/site") in values
     assert ("username", "acme_alt") in values
     # Dedupe is case-insensitive.

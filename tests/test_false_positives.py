@@ -561,6 +561,35 @@ def test_validation_ignores_script_error_text_and_handle_self_markers():
     assert validation.soft_404_reason(200, "Acme", "404") != ""
 
 
+def test_username_named_search_is_not_rejected_as_search_results():
+    reasons = validation.false_positive_reasons(
+        "<title>search | Example</title><body>search profile 12 followers</body>",
+        "search | example", "https://example.com/search", "search",
+        visible="search profile 12 followers")
+    assert "search results page" not in reasons
+    assert "generic title" not in reasons
+    # A real search-results title for another handle is still rejected.
+    reasons2 = validation.false_positive_reasons(
+        "<title>Search results for acme</title><body></body>",
+        "search results for acme", "https://example.com/acme", "acme",
+        visible="")
+    assert "search results page" in reasons2
+
+
+def test_login_wall_patterns_and_real_avatar_with_icon_class():
+    reasons = validation.false_positive_reasons(
+        "<title>Example</title><body></body>", "example",
+        "https://example.com/acme", "acme",
+        visible="You need to be logged in to continue")
+    assert "login wall" in reasons
+    assert validation.profile_structure_score(
+        '<img class="avatar icon" src="/u/123.jpg"><p>12 followers</p>',
+        "12 followers") == 2
+    assert validation.profile_structure_score(
+        '<img class="avatar" src="/static/default-avatar.png">'
+        "<p>12 followers</p>", "12 followers") == 1
+
+
 def test_profile_context_uses_handle_boundaries_not_substrings():
     text = "Announcements announcements announcements. Meet ann in the footer."
     assert validation.mentions(text, "ann")

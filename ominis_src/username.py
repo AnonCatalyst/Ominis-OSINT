@@ -393,6 +393,36 @@ def catalog_categories() -> dict[str, int]:
     return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
 
+def _platform_token_matches(token: str, name: str, host: str,
+                            url: str) -> bool:
+    """Match a --platform token against platform name or host, not any URL byte.
+
+    A plain substring match made ``--platform x`` select 1,100+ unrelated
+    templates because almost every URL contains the letter "x".  Tokens now
+    match platform-name words, exact/subdomain hosts or host labels; tokens
+    containing URL syntax (``/``, ``?``, ``=``, ``#``) still match the template.
+    """
+    token = str(token or "").strip().casefold()
+    if not token:
+        return False
+    if any(ch in token for ch in "/?&=#"):
+        return token in url
+    if re.search(rf"(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])", name):
+        return True
+    if not host:
+        return False
+    if host == token or host.endswith("." + token):
+        return True
+    if "." in token:
+        return False
+    labels = host.split(".")
+    if token in labels:
+        return True
+    # Multi-label host tokens such as "github.io" can appear inside a
+    # subdomain (e.g. "user.github.io") - handled by endswith above.
+    return False
+
+
 def filter_catalog_templates(
     *,
     categories: Iterable[str] | None = None,
@@ -402,8 +432,8 @@ def filter_catalog_templates(
     """Return catalog URL templates matching the quality-of-life filters.
 
     ``categories`` matches category names case-insensitively; ``platform_filter``
-    matches platform name, host or URL template substring; ``reliable_only``
-    keeps the curated reliable sources.
+    matches platform-name words, host/subdomain names or URL fragments;
+    ``reliable_only`` keeps the curated reliable sources.
     """
     wanted_categories = {
         str(part).strip().casefold()
@@ -429,13 +459,17 @@ def filter_catalog_templates(
             continue
         if wanted_platforms:
             try:
+                # Replace placeholders with a neutral token so a one-letter
+                # --platform token (e.g. "x") cannot match every wildcard host.
                 host = (urllib.parse.urlsplit(
-                    url.replace("{u}", "x").replace("{username}", "x")).hostname
+                    url.replace("{u}", "__handle__")
+                    .replace("{username}", "__handle__")).hostname
                     or "").casefold()
             except ValueError:
                 host = ""
-            haystack = f"{name} {host} {url.casefold()}"
-            if not any(token in haystack for token in wanted_platforms):
+            if not any(_platform_token_matches(token, name, host,
+                                               url.casefold())
+                       for token in wanted_platforms):
                 continue
         seen.add(url)
         templates.append(url)

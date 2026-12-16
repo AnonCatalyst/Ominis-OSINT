@@ -53,76 +53,55 @@ hitting.
 Read the full notice, root-cause breakdown, and practical workarounds:
 [**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.6
+## What's new in 1.5.7
 
-- **Cross-profile correlation and pivot extraction.** New `ominis_src/correlate.py`
-  links confirmed profiles that share strong identity evidence (email,
-  non-placeholder avatar, external link, cross-linked social handle, display
-  name, long bio) into identity clusters with explicit reasons and confidence.
-  Verified metadata from those profiles becomes deduplicated next-step pivots
-  (emails, domains, URLs, alternate handles) with the searched handle excluded.
-- **Forensic evidence provenance.** Fetched pages and confirmed hits now carry
-  `fetched_at` (UTC inspection time) and `content_sha256` of the inspected
-  body, including rejected HTTP/soft-404 pages that were actually fetched. The
-  fields flow through JSON, JSONL, CSV, Markdown, text, HTML and the
-  workstation payload.
-- **Reports and CLI surface correlation.** Username reports (and the structured
-  pipeline report writer) now include identity clusters and suggested pivots
-  in every format, plus cluster/pivot counts in summaries and CLI output.
-- **Full-catalog stress sweep and validation hardening.** All 5,087 unique URL
-  templates loaded from the 5,110-source catalog and legacy platform list were
-  stress-swept live with synthetic handles. The baseline sweep exposed six confirmed
-  false-positive classes and several validation gaps; each was fixed in the
-  shared validation brain and covered by regression tests:
-  - title-based search-results rejection now works without a search `<form>`
-    (BuiltWith-style "Search results for <handle>" pages);
-  - soft-404 wording now covers "No player ... found", "not a registered
-    member", MediaWiki "not registered ... no text in this page" and related
-    wording;
-  - raw JSON/API responses (Wayback availability and similar echo endpoints)
-    are rejected unless they carry explicit profile identity fields;
-  - metadata-only echo pages are rejected even without catalog metadata, and
-    redirects confirm only when the destination carries content evidence;
-  - generic `"username"` JSON route/query echoes require rendered profile
-    content; explicit identity keys remain strong;
-  - embedded missing-state detection (`notFound`, `errorPage`, error objects)
-    is consistent between the template checker and page inspector;
-  - placeholder/default avatars and navigation-only "Followers Following"
-    labels no longer count as profile structure; handle context matching is
-    boundary-aware (no substring false context);
-  - script/style/error strings no longer reject real profiles in soft-404 or
-    error-page checks, and a handle like `404` cannot soft-404 itself.
-  - Final full-catalog sweeps after the fixes: **0 confirmed false positives**
-    across all 5,087 unique templates.
-- **New editorial and practice documents.**
-  - [`The New Standard/`](docs/The%20New%20Standard/README.md) explains why
-    brute-force enumerators such as Maigret and Sherlock are obsolete for
-    verification, and why Ominis-OSINT replaces status-code sweeps with
-    evidence-first identity verification.
-  - [`TRUE OSINT/`](docs/TRUE%20OSINT/README.md) defines TRUE OSINT and the new
-    standard for username enumeration, including
-    [`SIGNAL-IDENTIFICATION.md`](docs/TRUE%20OSINT/SIGNAL-IDENTIFICATION.md) on how
-    evidence becomes classified, explained signals.
-- **Repository security setup.** Added GitHub-recognized `.github/SECURITY.md`
-  (canonical policy remains `docs/legal/SECURITY.md`), enabled secret scanning,
-  push protection and private vulnerability reporting, and verified zero open
-  code-scanning and Dependabot alerts. Dependency and malware alerts remain
-  managed through GitHub's repository security settings.
-- **Compatibility.** Engine 1.5.6 remains compatible with the released Ominis
-  Investigation Workstation 1.1.0 (which bundles engine 1.5.5); the workstation
-  spec now also bundles `ominis_src.correlate` for the next desktop build.
+- **Case workspace correlation and provenance.** Investigation cases now import
+  and persist verified identity clusters and pivots from username reports,
+  deduplicate and renumber them across imports, and carry them into
+  `case export` payloads (`clusters`, `pivots`). Case summaries, `case show`,
+  `case open`, `case add` and `case list` report cluster/pivot counts.
+  `case pivots` now prioritizes verified metadata pivots (emails, domains,
+  URLs, alternate handles) ahead of entity heuristics.
+- **Forensic fields preserved in cases.** Importing a report into a case now
+  keeps `fetched_at`, `content_sha256`, `join_date`, `social_handles`,
+  `jsonld`, `canonical_url` and related profile/record metadata during merge
+  and deduplication.
+- **Platform filter bug fixed.** `--platform x` previously selected 1,100+
+  unrelated templates because every URL contains the letter "x" (a substring
+  search over the whole URL string, compounded by wildcard hosts). Platform
+  filters now match platform-name words, exact/subdomain hosts or host labels;
+  `--platform x` now selects only actual X/Twitter-related sources.
+- **Correlation refinements.** Social-handle links accept `@handle` and full
+  profile URL values, Mastodon hosts are recognized, email addresses also
+  produce their domain as a pivot, and placeholder-avatar detection uses
+  token boundaries instead of broad substring matches.
+- **Validation refinements.**
+  - Placeholder-avatar detection now inspects the image source URL only, so a
+    real profile photo with a CSS class like `avatar icon` is not discarded;
+    vector UI icons (`.svg`) and `icon`/`icons`/`logo` path tokens are excluded
+    from structural scoring.
+  - A user literally named `search` no longer gets rejected by their own
+    profile title as a search-results page.
+  - Additional login-wall wording ("you need to be logged in", etc.) is
+    rejected as a soft non-profile signal.
+- **Stress sweep.** All 5,087 unique URL templates from the 5,110-source
+  catalog and legacy list were stress-swept live again with a fresh synthetic
+  handle after the changes: **0 confirmed false positives**.
+- **Docs and branding.** Evergreen docs remain version-free where appropriate;
+  The New Standard / TRUE OSINT references updated to the current release
+  while `docs/about/README.md` stays general for future reuse.
 
-### Fixed in 1.5.6
+### Fixed in 1.5.7
 
-- Live sweep false positives on RuneScape Hiscores, BuiltWith, Coders Rank,
-  Archive.org Wayback availability endpoints and MediaWiki-style missing user
-  pages.
-- Validation inconsistencies between the template lane and live-search page
-  inspector (generic structured echo, metadata-only echo, embedded missing
-  state, handle self-markers, script error text).
-- Username report `include_all`/JSON/JSONL/Markdown/text/HTML outputs now
-  preserve every confirmation's evidence signal and provenance.
-- Workstation username payload includes clusters, pivots and forensic fields.
+- `--platform` / `--platform-filter` short tokens matching unrelated catalog
+  entries through URL substrings or wildcard placeholder hosts.
+- Case imports dropping forensic provenance and newer profile metadata fields,
+  and case exports omitting clusters/pivots.
+- Validation false-negative on real avatars whose markup contains `icon`/`logo`
+  class or alt words, and false-positive search-results rejection for a handle
+  named `search`.
+- Correlation gaps for URL-shaped social handles, Mastodon hosts and email
+  domain pivots.
 
 Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
@@ -191,7 +170,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.6**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.7**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)

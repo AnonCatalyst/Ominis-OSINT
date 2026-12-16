@@ -8,5 +8,5 @@ inspection, profile metadata, StyxNet integration and case workspaces.
 See https://wintergate.org.
 """
 
-__version__ = "1.5.6"
+__version__ = "1.5.7"
 __all__ = ["__version__"]

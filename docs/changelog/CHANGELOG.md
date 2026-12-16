@@ -7,6 +7,40 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.7 - 2026-12-16
+
+### Added
+
+- **Case correlation and provenance:** reports imported into cases merge
+  verified `clusters` and `pivots` (deduped, renumbered) and preserve
+  forensic/metadata fields (`fetched_at`, `content_sha256`, `join_date`,
+  `social_handles`, `jsonld`, `canonical_url`). Case summaries/open/show/list/
+  add report cluster and pivot counts; `case export` includes `clusters` and
+  `pivots`; `case pivots` prioritizes verified metadata pivots.
+- **Correlation refinements:** URL-shaped and `@`-prefixed social handles
+  normalize; Mastodon host hints added; email addresses yield domain pivots;
+  placeholder-avatar detection uses boundary tokens.
+- **Validation refinements:** image placeholder checks inspect source URLs only
+  (real photos with `avatar icon` classes are kept; SVG icons and icon/logo
+  path tokens are excluded); login-wall wording expanded; a username named
+  `search` is not rejected as a search-results page by its own title.
+
+### Fixed
+
+- Platform filter short tokens (e.g. `--platform x`) matched unrelated catalog
+  entries via substring/wildcard host collisions; filters now match platform
+  name words, host/subdomain or host labels.
+- Case imports dropped forensic provenance and newer profile fields; case
+  exports omitted clusters/pivots.
+- Correlation gaps for Mastodon hosts, URL social handles and email domains.
+- Real avatars with `icon`/`logo` class or alt words were not counted as
+  structural profile evidence.
+
+### Changed
+
+- Version bump to 1.5.7; workstation source remains 1.1.0-compatible (released
+  Workstation 1.1.0 bundles engine 1.5.5).
+
 ## 1.5.6 - 2026-12-16
 
 ### Added

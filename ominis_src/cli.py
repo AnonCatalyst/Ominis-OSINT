@@ -838,7 +838,10 @@ def cmd_case(args: argparse.Namespace) -> int:
         result = case_mod.add_report(args.case, args.report, label=args.label)
         print(f"case: {case_mod.case_path(args.case)}")
         print(f"imported: {result['source']['path']}")
-        print(f"+{result['added_records']} records, +{result['added_profiles']} profiles, +{result['added_entities']} entities")
+        print(f"+{result['added_records']} records, +{result['added_profiles']} profiles, "
+              f"+{result['added_entities']} entities, "
+              f"+{result.get('added_clusters', 0)} clusters, "
+              f"+{result.get('added_pivots', 0)} pivots")
         return EXIT_OK
     if action == "note":
         case_mod.add_note(args.case, args.text)
@@ -855,6 +858,7 @@ def cmd_case(args: argparse.Namespace) -> int:
             print(f"Path: {case_mod.case_path(args.case)}")
             print(f"Sources: {summ['sources']}  Notes: {summ['notes']}  Timeline: {summ['timeline']}")
             print(f"Records: {summ['records']}  Profiles: {summ['profiles']}  Entities: {summ['entities']}")
+            print(f"Clusters: {summ.get('clusters', 0)}  Pivots: {summ.get('pivots', 0)}")
             if summ['entity_types']:
                 print("Entity types: " + ", ".join(f"{k}={v}" for k,v in summ['entity_types'].items()))
         return EXIT_OK
@@ -905,6 +909,7 @@ def cmd_case(args: argparse.Namespace) -> int:
             print(f"Path: {case_mod.case_path(args.case)}")
             print(f"Sources: {summ['sources']}  Notes: {summ['notes']}  Timeline: {summ['timeline']}")
             print(f"Records: {summ['records']}  Profiles: {summ['profiles']}  Entities: {summ['entities']}")
+            print(f"Clusters: {summ.get('clusters', 0)}  Pivots: {summ.get('pivots', 0)}")
             if summ['entity_types']:
                 print("Entity types: " + ", ".join(f"{k}={v}" for k,v in summ['entity_types'].items()))
             print("Next: case add/report/pivots/note")
@@ -918,7 +923,7 @@ def cmd_case(args: argparse.Namespace) -> int:
             if not items:
                 print(f"No cases found under {args.root}")
             for item in items:
-                print(f"- {item.get('name')}  records={item.get('records',0)} profiles={item.get('profiles',0)} entities={item.get('entities',0)}  {item.get('path')}")
+                print(f"- {item.get('name')}  records={item.get('records',0)} profiles={item.get('profiles',0)} entities={item.get('entities',0)} clusters={item.get('clusters',0)} pivots={item.get('pivots',0)}  {item.get('path')}")
         return EXIT_OK
     print(f"error: unknown case action: {action}", file=sys.stderr)
     return EXIT_USAGE
