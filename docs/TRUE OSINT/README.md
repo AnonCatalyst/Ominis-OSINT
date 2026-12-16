@@ -164,4 +164,4 @@ Ominis-OSINT is that refusal turned into working software.
   becomes a signal, and how Ominis-OSINT identifies and explains signals.
 - [The New Standard](../The%20New%20Standard/README.md)
 - [Why Ominis-OSINT Is the New Standard](../The%20New%20Standard/WHY-OMINIS-IS-THE-NEW-STANDARD.md)
-- [Project README](../README.md)
+- [Project README](../../README.md)
