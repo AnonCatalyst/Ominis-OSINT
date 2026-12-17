@@ -41,7 +41,7 @@ PFP_STATUSES = ("present", "placeholder", "missing", "unknown")
 
 _PLACEHOLDER_TOKEN_RE = re.compile(
     r"(?:^|[/_.\-])(?:default|defaults|placeholder|blank|anonymous|generic|"
-    r"silhouette|sprite|logo|icons?|no[-_ ]?(?:avatar|photo|image|pic)|"
+    r"silhouette|sprite|logo|icons?|identicon|no[-_ ]?(?:avatar|photo|image|pic)|"
     r"grey[-_ ]?avatar|gray[-_ ]?avatar|mystery|unknown|guest|spacer|pixel|"
     r"transparent|empty|1x1)(?=[/_.\-]|$)",
     re.IGNORECASE)
@@ -55,9 +55,8 @@ _PLACEHOLDER_PHRASES = (
     "default-user", "default_user",
 )
 _PLACEHOLDER_HOSTS = (
-    "ui-avatars.com", "dicebear.com", "api.dicebear.com", "robohash.org",
-    "identicon", "placeholder.com", "placehold.co", "placehold.it",
-    "fakeimg.pl", "lorempixel.com",
+    "ui-avatars.com", "dicebear.com", "robohash.org", "placeholder.com",
+    "placehold.co", "placehold.it", "fakeimg.pl", "lorempixel.com",
 )
 _GENERATED_GRAVATAR_D = frozenset({
     "identicon", "mp", "mm", "mystery", "retro", "robohash", "blank",
@@ -73,13 +72,14 @@ def _is_placeholder_url(url: str) -> tuple[bool, str]:
         parts = urllib.parse.urlsplit(text)
     except ValueError:
         return False, ""
-    host = (parts.hostname or "").lower().lstrip("www.")
+    host = (parts.hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
     path_query = urllib.parse.unquote(f"{parts.path}?{parts.query}").casefold()
     if host and any(host == bad or host.endswith("." + bad)
-                    or bad in host and bad == "identicon"
                     for bad in _PLACEHOLDER_HOSTS):
         return True, f"Generated/placeholder avatar service ({host})."
-    if "gravatar" in host or host.endswith("gravatar.com"):
+    if host == "gravatar.com" or host.endswith(".gravatar.com"):
         try:
             q = urllib.parse.parse_qs(parts.query)
         except ValueError:
