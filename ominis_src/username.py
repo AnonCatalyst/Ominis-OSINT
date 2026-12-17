@@ -910,6 +910,7 @@ async def _sweep_templates(
     use_env_proxy: bool = False,
     progress: Callable[[Hit], None] | None = None,
     meta_map: dict[str, dict] | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> list[Hit]:
     proxy = None
     if proxies:
@@ -940,7 +941,7 @@ async def _sweep_templates(
 
     loop.set_exception_handler(_ignore_reset)
     try:
-        async with httpx.AsyncClient(proxy=proxy,
+        async with httpx.AsyncClient(transport=transport, proxy=proxy,
                                      verify=utils.ssl_verify(verify_tls),
                                      trust_env=use_env_proxy and proxy is None,
                                      headers=headers, limits=limits,
@@ -1038,7 +1039,9 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
               auto_proxies: bool = False,
               categories: Iterable[str] | None = None,
               platform_filter: Iterable[str] | None = None,
-              reliable_only: bool = False) -> UsernameReport:
+              reliable_only: bool = False,
+              platform_meta: dict[str, dict] | None = None,
+              transport: httpx.AsyncBaseTransport | None = None) -> UsernameReport:
     username = _valid_username(username)
     outcome = UsernameReport(username=username,
                              started=datetime.now(timezone.utc)
@@ -1077,13 +1080,15 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
         deduped.append(base)
     templates = deduped
     meta_map = catalog_metadata() if templates else {}
+    if platform_meta:
+        meta_map = {**meta_map, **platform_meta}
     hits: list[Hit] = []
     if templates:
         hits = await _sweep_templates(
             username, templates, concurrency=concurrency, timeout=timeout,
             proxies=proxies, verify_tls=verify_tls,
             use_env_proxy=use_env_proxy,
-            progress=progress, meta_map=meta_map)
+            progress=progress, meta_map=meta_map, transport=transport)
 
     structured = None
     run_web = (not custom_list) if web_search is None else bool(web_search)

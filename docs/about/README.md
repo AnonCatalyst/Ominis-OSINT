@@ -125,6 +125,9 @@ See [TRUE OSINT](../TRUE%20OSINT/README.md) and
 
 - **Command line suite** (`ominis`): scriptable search, identity verification,
   case workspace, reports and diagnostics.
+- **Embeddable Verification Engine SDK** (`ominis_engine`): modular Python
+  API for integrating username verification, local page-evidence inspection,
+  correlation, events, plugins and result reports into any tool.
 - **Ominis Investigation Workstation**: a native Windows desktop application
   wrapping the engine for interactive investigations.
 - **StyxNet (optional)**: WinterGate Intelligence Collective's OSINT platform

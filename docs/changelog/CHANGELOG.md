@@ -7,6 +7,26 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.8 - 2026-12-16
+
+### Added
+
+- **Modular Embeddable Verification Engine SDK (`ominis_engine`)**: separate
+  integration-first package with `VerificationEngine`, sync/async one-call
+  helpers, custom `Source` metadata, batch verification, events, progress
+  callbacks, plugins, local `inspect_html`/`validate_html`, standalone
+  `build_clusters`/`suggest_pivots`/`available_platforms`, stable
+  `ominis.verification/1` result schema and report writing.
+- **Integration docs and examples**: `docs/integration/README.md`,
+  `examples/engine_quickstart.py`, `examples/engine_custom_sources.py`.
+- **Engine core hooks**: `username.run` accepts `platform_meta` and optional
+  httpx transport for custom sources and embedded integration.
+
+### Changed
+
+- `setup.py` packages include `ominis_engine`; MANIFEST includes integration
+  docs and examples; version bump to 1.5.8.
+
 ## 1.5.7 - 2026-12-16
 
 ### Added

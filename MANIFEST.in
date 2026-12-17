@@ -7,5 +7,7 @@ include docs/legal/CONTRIBUTING.md
 include docs/legal/CODE_OF_CONDUCT.md
 include docs/reports/PYPI-BUG_REPORT.md
 include docs/changelog/CHANGELOG.md
+include docs/integration/README.md
+recursive-include examples *.py
 include requirements.txt
 recursive-include ominis_src *.json *.txt

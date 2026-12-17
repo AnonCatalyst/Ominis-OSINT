@@ -53,55 +53,42 @@ hitting.
 Read the full notice, root-cause breakdown, and practical workarounds:
 [**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.7
+## What's new in 1.5.8
 
-- **Case workspace correlation and provenance.** Investigation cases now import
-  and persist verified identity clusters and pivots from username reports,
-  deduplicate and renumber them across imports, and carry them into
-  `case export` payloads (`clusters`, `pivots`). Case summaries, `case show`,
-  `case open`, `case add` and `case list` report cluster/pivot counts.
-  `case pivots` now prioritizes verified metadata pivots (emails, domains,
-  URLs, alternate handles) ahead of entity heuristics.
-- **Forensic fields preserved in cases.** Importing a report into a case now
-  keeps `fetched_at`, `content_sha256`, `join_date`, `social_handles`,
-  `jsonld`, `canonical_url` and related profile/record metadata during merge
-  and deduplication.
-- **Platform filter bug fixed.** `--platform x` previously selected 1,100+
-  unrelated templates because every URL contains the letter "x" (a substring
-  search over the whole URL string, compounded by wildcard hosts). Platform
-  filters now match platform-name words, exact/subdomain hosts or host labels;
-  `--platform x` now selects only actual X/Twitter-related sources.
-- **Correlation refinements.** Social-handle links accept `@handle` and full
-  profile URL values, Mastodon hosts are recognized, email addresses also
-  produce their domain as a pivot, and placeholder-avatar detection uses
-  token boundaries instead of broad substring matches.
-- **Validation refinements.**
-  - Placeholder-avatar detection now inspects the image source URL only, so a
-    real profile photo with a CSS class like `avatar icon` is not discarded;
-    vector UI icons (`.svg`) and `icon`/`icons`/`logo` path tokens are excluded
-    from structural scoring.
-  - A user literally named `search` no longer gets rejected by their own
-    profile title as a search-results page.
-  - Additional login-wall wording ("you need to be logged in", etc.) is
-    rejected as a soft non-profile signal.
-- **Stress sweep.** All 5,087 unique URL templates from the 5,110-source
-  catalog and legacy list were stress-swept live again with a fresh synthetic
-  handle after the changes: **0 confirmed false positives**.
-- **Docs and branding.** Evergreen docs remain version-free where appropriate;
-  The New Standard / TRUE OSINT references updated to the current release
-  while `docs/about/README.md` stays general for future reuse.
+- **Modular embeddable Verification Engine SDK (`ominis_engine`).** The
+  verification engine is now available as a standalone, integration-first
+  Python package that can be embedded in any tool, service, worker or agent
+  without invoking the Ominis-OSINT CLI:
+  - `VerificationEngine` with configurable concurrency, timeouts, optional
+    proxies (off by default), custom HTTP transport, lifecycle events and
+    post-processing plugins.
+  - One-call sync/async helpers: `verify_username`, `verify_username_async`,
+    `verify_usernames` with bounded batch concurrency.
+  - Custom sources via `Source(name, url_template, category)` with metadata
+    supplied to the shared validation brain.
+  - Pure local page-evidence API: `inspect_html` / `validate_html` with no
+    network I/O.
+  - Standalone correlation helpers: `build_clusters`, `suggest_pivots` and
+    `available_platforms` catalog discovery.
+  - Stable `ominis.verification/1` result schema with normalized
+    `ProfileFinding` rows, signals, details, metadata, clusters, pivots,
+    provenance, errors and plugin findings, plus JSON/report writers.
+  - Framework-ready integration guide and examples in
+    [`docs/integration/README.md`](docs/integration/README.md) and `examples/`.
+- **Engine core extensions for embedding.** `username.run` now accepts
+  `platform_meta` (custom source metadata) and an optional httpx transport;
+  custom sources flow through the exact same verification and rejection rules
+  as the 5,110-source catalog.
+- **Repository packaging.** `setup.py` now includes both `ominis_src` and the
+  modular `ominis_engine` package; MANIFEST includes the integration guide and
+  examples.
 
-### Fixed in 1.5.7
+### Fixed in 1.5.8
 
-- `--platform` / `--platform-filter` short tokens matching unrelated catalog
-  entries through URL substrings or wildcard placeholder hosts.
-- Case imports dropping forensic provenance and newer profile metadata fields,
-  and case exports omitting clusters/pivots.
-- Validation false-negative on real avatars whose markup contains `icon`/`logo`
-  class or alt words, and false-positive search-results rejection for a handle
-  named `search`.
-- Correlation gaps for URL-shaped social handles, Mastodon hosts and email
-  domain pivots.
+- Custom platform metadata is no longer limited to the shipped catalog when
+  embedded through the new SDK.
+- Integration-facing results expose a stable schema instead of requiring
+  consumers to parse internal CLI report structures.
 
 Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
@@ -170,7 +157,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.7**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.8**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -463,6 +450,8 @@ directory a report is written to.
   standard for username enumeration.
 - [Signal Identification in OSINT](docs/TRUE%20OSINT/SIGNAL-IDENTIFICATION.md) -
   how Ominis turns raw page observations into classified, explained signals.
+- [Verification Engine Integration Guide](docs/integration/README.md) -
+  embedding the modular `ominis_engine` SDK in your own tools and services.
 
 ## Development
 
@@ -484,6 +473,7 @@ Layout:
 
 ```
 ominis.py              entry point (delegates to ominis_src.cli)
+ominis_engine/         embeddable Verification Engine SDK (modular integration)
 ominis_src/
   cli.py               subcommands and arguments
   config.py            settings, environment, proxy files
