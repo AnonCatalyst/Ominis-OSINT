@@ -90,6 +90,16 @@ def test_static_custom_url_is_unknown_until_verified_and_defaultuser_is_real_pat
         "https://cdn.example/default/avatar.jpg")["pfp_status"] == "placeholder"
 
 
+def test_og_image_placeholder_flag_prevents_remote_upgrade():
+    # Even a custom-looking URL marked by the page parser as a default OG
+    # placeholder must stay placeholder and never be counted as a real PFP.
+    result = pfp.classify_avatar_static(
+        "https://cdn.example/social-card.png", og_image_placeholder=True)
+    assert result["pfp_status"] == "placeholder"
+    assert result["has_pfp"] is False
+    assert "Open Graph" in result["pfp_reason"]
+
+
 def test_static_data_uri_classification():
     present = pfp.classify_avatar_static(data_uri(png(64, 64)))
     assert present["pfp_status"] == "present"

@@ -382,6 +382,16 @@ def verify_emails(addresses: Iterable[str], *,
         addresses, batch_concurrency=batch_concurrency, **options)
 
 
+async def verify_emails_async(addresses: Iterable[str], *,
+                              batch_concurrency: int = 4,
+                              **options: Any) -> list[Any]:
+    """Async multi-email validation/resolution helper."""
+    config = _engine_options(options)
+    engine = VerificationEngine(**config)
+    return await engine.verify_emails_async(
+        addresses, batch_concurrency=batch_concurrency, **options)
+
+
 def inspect_html(html: str, username: str, *, url: str = "",
                  status: int = 200, final_url: str | None = None,
                  content_type: str = "") -> dict[str, Any]:

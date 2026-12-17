@@ -581,12 +581,13 @@ def _email_lane(args: argparse.Namespace, addresses: list[str], *,
     if formats:
         out_dir = getattr(args, "out", "") or "Results"
         try:
-            paths = email_mod.write_reports(reports, out_dir, formats)
+            for report in reports:
+                paths = email_mod.write_reports([report], out_dir, formats)
+                for name, path in paths.items():
+                    print(f"{name}: {path}")
         except Exception as exc:
             print(f"error: could not write email reports: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        for name, path in paths.items():
-            print(f"{name}: {path}")
     return EXIT_OK
 
 

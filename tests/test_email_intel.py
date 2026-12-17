@@ -436,6 +436,11 @@ def test_sdk_email_helpers_use_injected_transport():
                             check_dns=False, check_gravatar=False,
                             check_probes=False, transport=transport)
     assert [r.address for r in reports] == ["alice@example.com", "bob@example.com"]
+    from ominis_engine import verify_emails_async
+    reports2 = asyncio.run(verify_emails_async(
+        ["alice@example.com", "bob@example.com"], check_dns=False,
+        check_gravatar=False, check_probes=False, transport=transport))
+    assert [r.address for r in reports2] == ["alice@example.com", "bob@example.com"]
 
 
 def test_cli_email_and_search_email_flag_multi_no_network(tmp_path, monkeypatch, capsys):

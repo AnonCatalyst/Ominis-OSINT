@@ -247,6 +247,12 @@ def classify_avatar_static(avatar_url: str,
             return _result("placeholder",
                            "Default Open Graph image is a placeholder avatar.")
         return _result("missing", "No profile image found on the page.")
+    if og_image_placeholder and url.lower().startswith(("http://", "https://", "//")):
+        # The page parser already identified this exact image as a default
+        # Open Graph placeholder; never upgrade it via remote verification even
+        # if the URL does not match a generic filename token.
+        return _result("placeholder",
+                       "Default Open Graph image is a placeholder avatar.")
     if url.lower().startswith("data:"):
         data = _decode_data_uri(url)
         if data is None:

@@ -43,7 +43,11 @@ The full list of older releases and their assets is on the
   URL substring assertions; new test URL routing also uses hostname/path checks.
 - `search --email` email-only runs no longer fail with "a search needs a query".
 - PFP false-positive risks: placeholder URLs never become present, tiny images
-  are placeholders, unknown/unreachable images remain unknown.
+  are placeholders, unknown/unreachable images remain unknown. Default Open
+  Graph placeholder images flagged by the page parser now stay `placeholder`
+  even if their URL has a custom-looking filename.
+- Email CLI now prints every written report path for multi-address runs;
+  embeddable SDK exports `verify_emails_async` alongside `verify_emails`.
 
 ### Changed
 
