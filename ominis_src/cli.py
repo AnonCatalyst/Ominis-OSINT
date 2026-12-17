@@ -20,8 +20,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import (__version__, config, engines, report, search, styxnet,
-               username as username_mod)
+from . import (__version__, config, email_intel as email_mod, engines, report,
+               search, styxnet, username as username_mod)
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -147,6 +147,19 @@ def _styxnet_scopes(value: str) -> tuple[str, ...]:
     return chosen or styxnet.DEFAULT_SCOPES
 
 
+def _email_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--no-dns", action="store_true",
+                   help="skip MX/DNS mail-provider lookup for email checks")
+    p.add_argument("--no-gravatar", action="store_true",
+                   help="skip public Gravatar profile lookup for email checks")
+    p.add_argument("--no-probes", action="store_true",
+                   help="skip registration/account-link probes (GitHub commit "
+                        "search, Proton keyserver)")
+    p.add_argument("--hibp-key", default=_env("HIBP_API_KEY"), metavar="KEY",
+                   help="optional Have I Been Pwned API key for breach lookup "
+                        "(or HIBP_API_KEY)")
+
+
 def _source_filters(p: argparse.ArgumentParser) -> None:
     p.add_argument("--platform", action="append", default=None,
                    metavar="NAME_OR_HOST",
@@ -195,17 +208,25 @@ def build_parser() -> argparse.ArgumentParser:
                        help="import JSON report into a local investigation case")
 
     search_cmd = sub.add_parser("search", help="search the web for a query")
-    search_cmd.add_argument("query", nargs="+", help="query text")
+    search_cmd.add_argument("query", nargs="*",
+                            help="query text (optional when --email or "
+                                 "--username is used alone)")
     search_cmd.add_argument(
         "--web", action=argparse.BooleanOptionalAction, default=None,
-        help="run the web search lane (default when no username flag is "
-             "given; combine with --username to run both lanes)")
+        help="run the web search lane (default when no username/email flag is "
+             "given; combine with --username/--email to run both lanes)")
     search_cmd.add_argument(
         "--username", "--usr", "--verify", dest="username", nargs="?",
         const="", default=None, metavar="USERNAME",
         help="check a username across platforms; if no value is given the "
              "input query is used. Runs username-only unless --web is also "
              "given")
+    search_cmd.add_argument(
+        "--email", action="append", nargs="+", default=None, metavar="ADDRESS",
+        help="validate/resolve one or more email addresses (repeatable, "
+             "comma-separated or space-separated). Can be used by itself "
+             "without a query or web search")
+    _email_options(search_cmd)
     search_cmd.add_argument("--engine", type=_engine_list,
                             default=_env_engines(),
                             help="comma-separated engines: duckduckgo,bing,serpbase")
@@ -266,6 +287,21 @@ def build_parser() -> argparse.ArgumentParser:
     user_cmd.add_argument("--quiet", action="store_true")
     _source_filters(user_cmd)
     common(user_cmd)
+
+    email_cmd = sub.add_parser("email", aliases=["eml"],
+                               help="validate and resolve email addresses")
+    email_cmd.add_argument("addresses", nargs="*",
+                           help="email address(es); space, comma or newline separated")
+    email_cmd.add_argument("--json", action="store_true", dest="as_json",
+                           help="print machine-readable JSON")
+    email_cmd.add_argument("--out", default=_env("OMINIS_OUTPUT_DIR") or "Results",
+                           metavar="DIR", help="results directory (default: Results)")
+    email_cmd.add_argument("--format", type=_formats, default=_env_formats(),
+                           help="comma-separated report formats, or none")
+    email_cmd.add_argument("--timeout", type=float,
+                           default=_env_float("OMINIS_TIMEOUT", 15.0),
+                           help="seconds per request (default: 15)")
+    _email_options(email_cmd)
 
     proxy_cmd = sub.add_parser("proxy", help="proxy pool tools (opt-in)")
     proxy_sub = proxy_cmd.add_subparsers(dest="proxy_action", required=True)
@@ -486,21 +522,108 @@ def _username_lane(args: argparse.Namespace, username: str,
     return EXIT_OK
 
 
+def _email_lane(args: argparse.Namespace, addresses: list[str], *,
+                header: bool = False) -> int:
+    """Validate and resolve one or more email addresses."""
+    values = email_mod.split_email_inputs(addresses)
+    if not values:
+        print("error: no email address supplied", file=sys.stderr)
+        return EXIT_USAGE
+    if header:
+        print(f"Email verification: {', '.join(values)}")
+    try:
+        reports = email_mod.verify_emails(
+            values,
+            check_dns=not bool(getattr(args, "no_dns", False)),
+            check_gravatar=not bool(getattr(args, "no_gravatar", False)),
+            check_probes=not bool(getattr(args, "no_probes", False)),
+            check_hibp=bool(getattr(args, "hibp_key", "")),
+            hibp_api_key=str(getattr(args, "hibp_key", "") or ""),
+            timeout=float(getattr(args, "timeout", 15.0) or 15.0),
+            batch_concurrency=min(4, max(1, len(values))),
+        )
+    except Exception as exc:
+        print(f"error: email verification failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if getattr(args, "as_json", False):
+        import json as _json
+        print(_json.dumps({"emails": [report.to_dict() for report in reports]},
+                          indent=2, ensure_ascii=False))
+        return EXIT_OK
+    for report in reports:
+        state = "valid" if report.valid else "invalid"
+        print(f"{report.address or report.input}: {state} ({report.kind})")
+        if report.flags:
+            print("  flags: " + ", ".join(report.flags))
+        if report.typo_suggestion:
+            print("  typo suggestion: " + report.typo_suggestion)
+        if report.reasons:
+            print("  reasons: " + " | ".join(report.reasons))
+        if report.mail_provider:
+            print("  mail provider: " + report.mail_provider
+                  + (f" ({report.mail_provider_url})" if report.mail_provider_url else ""))
+        if report.mx_records:
+            print("  mx: " + ", ".join(report.mx_records[:5]))
+        if report.gravatar_checked:
+            print("  gravatar: " + ("found" if report.gravatar_found else "not found"))
+        checks = report.registration_checks or []
+        if checks:
+            print(f"  registration probes: {len(checks)}")
+            for check in checks:
+                print(f"    {check.get('platform') or check.get('name')}: "
+                      f"{check.get('status')} (exists={check.get('exists')})"
+                      + (f" - {check.get('details')}" if check.get("details") else ""))
+        if report.platform_links:
+            print("  platform links: " + ", ".join(
+                f"{link.get('platform')} ({link.get('url')})"
+                for link in report.platform_links))
+    formats = tuple(getattr(args, "format", ()) or ())
+    if formats:
+        out_dir = getattr(args, "out", "") or "Results"
+        try:
+            paths = email_mod.write_reports(reports, out_dir, formats)
+        except Exception as exc:
+            print(f"error: could not write email reports: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        for name, path in paths.items():
+            print(f"{name}: {path}")
+    return EXIT_OK
+
+
+def cmd_email(args: argparse.Namespace) -> int:
+    return _email_lane(args, list(getattr(args, "addresses", None) or []))
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query).strip()
     usr_flag = getattr(args, "username", None)
     want_username = usr_flag is not None
+    raw_email_groups = getattr(args, "email", None) or []
+    email_values = email_mod.split_email_inputs(
+        [value for group in raw_email_groups
+         for value in (group if isinstance(group, list) else [group])])
+    want_email = bool(email_values)
     web_choice = getattr(args, "web", None)
-    want_web = bool((not want_username) if web_choice is None else web_choice)
-    if not want_web and not want_username:
+    if web_choice is None:
+        want_web = not (want_username or want_email)
+    else:
+        want_web = bool(web_choice)
+    if not want_web and not want_username and not want_email:
         raise ValueError(
-            "nothing to search: enable --web and/or --username/--usr")
+            "nothing to search: enable --web, --username/--usr or --email")
+    if want_web and not query:
+        raise ValueError("web search needs a query")
+    if want_username and not usr_flag and not query:
+        raise ValueError("--username needs a username or a query")
     usr_name = ""
     if want_username:
         usr_name = username_mod._valid_username(
             (str(usr_flag).strip() if usr_flag else query))
+    if want_email and not want_web and not want_username:
+        # Email-only lane: no query or Ominis web-search settings are needed.
+        return _email_lane(args, email_values)
     settings = config.Settings(
-        query=query,
+        query=query or usr_name or (email_values[0] if email_values else ""),
         engines=args.engine,
         language=args.lang,
         country=args.country,
@@ -602,6 +725,9 @@ def cmd_search(args: argparse.Namespace) -> int:
                             if getattr(args, "styxnet", False) else "")
         codes.append(_username_lane(
             lane, usr_name, settings.proxies, header=want_web))
+    if want_email:
+        codes.append(_email_lane(args, email_values,
+                                 header=want_web or want_username))
     return EXIT_OK if all(code == EXIT_OK for code in codes) else EXIT_ERROR
 
 
@@ -948,6 +1074,8 @@ def main(argv: list[str] | None = None) -> int:
         "username": cmd_username,
         "usr": cmd_username,
         "verify": cmd_username,
+        "email": cmd_email,
+        "eml": cmd_email,
         "proxy": cmd_proxy,
         "doctor": cmd_doctor,
         "case": cmd_case,

@@ -96,6 +96,11 @@ class Hit:
     display_name: str = ""
     bio: str = ""
     avatar_url: str = ""
+    has_pfp: bool | None = None
+    pfp_status: str = ""
+    pfp_reason: str = ""
+    pfp_width: int | None = None
+    pfp_height: int | None = None
     user_id: str = ""
     verified: bool = False
     followers: int | None = None
@@ -595,6 +600,12 @@ def _enrich_hit(hit: Hit, body: str, username: str) -> None:
     hit.display_name = evidence.display_name or hit.display_name
     hit.bio = evidence.bio or hit.bio
     hit.avatar_url = evidence.avatar_url or hit.avatar_url
+    if getattr(evidence, "pfp_status", ""):
+        hit.has_pfp = getattr(evidence, "has_pfp", None)
+        hit.pfp_status = evidence.pfp_status
+        hit.pfp_reason = getattr(evidence, "pfp_reason", "")
+        hit.pfp_width = getattr(evidence, "pfp_width", None)
+        hit.pfp_height = getattr(evidence, "pfp_height", None)
     hit.user_id = evidence.user_id or hit.user_id
     hit.verified = bool(evidence.verified or hit.verified)
     hit.followers = evidence.followers if evidence.followers is not None else hit.followers
@@ -1007,6 +1018,11 @@ def _hit_from_evidence(evidence) -> Hit:
         display_name=str(evidence.display_name or ""),
         bio=str(evidence.bio or ""),
         avatar_url=str(evidence.avatar_url or ""),
+        has_pfp=getattr(evidence, "has_pfp", None),
+        pfp_status=str(getattr(evidence, "pfp_status", "") or ""),
+        pfp_reason=str(getattr(evidence, "pfp_reason", "") or ""),
+        pfp_width=getattr(evidence, "pfp_width", None),
+        pfp_height=getattr(evidence, "pfp_height", None),
         user_id=str(evidence.user_id or ""),
         verified=bool(evidence.verified),
         followers=evidence.followers,
@@ -1151,6 +1167,16 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
             continue
         seen.add(key)
         outcome.hits.append(hit)
+    # Verify pending PFP image URLs for confirmed profiles (placeholders and
+    # missing images are never upgraded; duplicates are fetched once).
+    try:
+        from . import pfp
+        await pfp.verify_hits_pfp(
+            outcome.found, timeout=min(float(timeout), 10.0),
+            proxies=tuple(proxies or ()), verify_tls=verify_tls,
+            use_env_proxy=use_env_proxy, transport=transport)
+    except Exception:
+        pass
     # Cross-profile correlation and next-step pivots are derived only from
     # confirmed profiles; no additional network requests are made.
     try:
@@ -1214,7 +1240,8 @@ def _hit_columns() -> list[str]:
             "display_name", "bio", "avatar_url", "user_id", "verified",
             "followers", "following", "join_date", "location",
             "external_links", "emails", "social_handles", "engine",
-            "source_engines", "fetched_at", "content_sha256"]
+            "source_engines", "fetched_at", "content_sha256",
+            "has_pfp", "pfp_status", "pfp_reason", "pfp_width", "pfp_height"]
 
 
 def _hit_payload(hit: Hit) -> dict[str, object]:
@@ -1264,6 +1291,7 @@ def _write_html(outcome: UsernameReport) -> str:
                 ("User ID", hit.user_id), ("Verified", "yes" if hit.verified else ""),
                 ("Links", ", ".join(hit.external_links)),
                 ("Emails", ", ".join(hit.emails)),
+                ("PFP", f"{hit.pfp_status} - {hit.pfp_reason}" if hit.pfp_status else ""),
                 ("Fetched at", hit.fetched_at),
                 ("Content SHA-256", hit.content_sha256)):
             if value not in (None, "", False, []):
@@ -1488,6 +1516,9 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                         ("Location", hit.location),
                         ("External links", ", ".join(hit.external_links) if hit.external_links else ""),
                         ("Emails", ", ".join(hit.emails) if hit.emails else ""),
+                        ("PFP status", hit.pfp_status),
+                        ("PFP reason", hit.pfp_reason),
+                        ("PFP dimensions", f"{hit.pfp_width}x{hit.pfp_height}" if hit.pfp_width and hit.pfp_height else ""),
                         ("Fetched at", hit.fetched_at),
                         ("Content SHA-256", hit.content_sha256)):
                     if value not in (None, "", False, []):
@@ -1576,6 +1607,12 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                     lines.append(f"Signal: {hit.signal}")
                 if hit.detail:
                     lines.append(f"Detail: {hit.detail}")
+                if hit.pfp_status:
+                    lines.append(f"PFP status: {hit.pfp_status}")
+                if hit.pfp_reason:
+                    lines.append(f"PFP reason: {hit.pfp_reason}")
+                if hit.pfp_width and hit.pfp_height:
+                    lines.append(f"PFP dimensions: {hit.pfp_width}x{hit.pfp_height}")
                 if hit.fetched_at:
                     lines.append(f"Fetched at: {hit.fetched_at}")
                 if hit.content_sha256:

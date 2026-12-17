@@ -25,7 +25,8 @@ ROW_COLUMNS = [
     "canonical", "display_name", "bio", "avatar_url", "user_id", "verified",
     "followers", "following", "join_date", "location", "external_links",
     "emails", "social_handles", "jsonld", "error", "fetched_at",
-    "content_sha256",
+    "content_sha256", "has_pfp", "pfp_status", "pfp_reason", "pfp_width",
+    "pfp_height",
 ]
 
 
@@ -227,7 +228,11 @@ def _text(data: Mapping[str, Any], summary: Mapping[str, Any],
                            ("OG image", "og_image"),
                            ("Canonical", "canonical"),
                            ("Fetched at", "fetched_at"),
-                           ("Content SHA-256", "content_sha256")):
+                           ("Content SHA-256", "content_sha256"),
+                           ("PFP status", "pfp_status"),
+                           ("PFP reason", "pfp_reason"),
+                           ("PFP width", "pfp_width"),
+                           ("PFP height", "pfp_height")):
             value = row.get(key)
             if value not in (None, "", False, []):
                 lines.append(f"  {label}: {_join(value)}")
@@ -325,7 +330,9 @@ def _markdown(data: Mapping[str, Any], summary: Mapping[str, Any],
                            ("Location", "location"), ("External links", "external_links"),
                            ("Emails", "emails"), ("Title", "title"),
                            ("Fetched at", "fetched_at"),
-                           ("Content SHA-256", "content_sha256")):
+                           ("Content SHA-256", "content_sha256"),
+                           ("PFP status", "pfp_status"),
+                           ("PFP reason", "pfp_reason")):
             value = row.get(key)
             if value not in (None, "", False, []):
                 lines.append(f"- {label}: {_join(value)}")

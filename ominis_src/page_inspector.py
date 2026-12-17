@@ -145,6 +145,11 @@ class Evidence:
     display_name: str = ""
     bio: str = ""
     avatar_url: str = ""
+    has_pfp: bool | None = None
+    pfp_status: str = ""
+    pfp_reason: str = ""
+    pfp_width: int | None = None
+    pfp_height: int | None = None
     user_id: str = ""
     verified: bool = False
     followers: int | None = None
@@ -996,6 +1001,22 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     evidence.following = current.get("following")
     evidence.join_date = str(current.get("join_date") or "")
     evidence.location = str(current.get("location") or "")
+
+    # Static PFP classification (no network): placeholder/missing are final;
+    # non-placeholder remote URLs stay "unknown" until verified by username.run.
+    try:
+        from . import pfp
+        info = pfp.classify_avatar_static(
+            evidence.avatar_url,
+            og_image_placeholder=bool(
+                og_image_is_placeholder and evidence.avatar_url == og_image))
+        evidence.has_pfp = info["has_pfp"]
+        evidence.pfp_status = info["pfp_status"]
+        evidence.pfp_reason = info["pfp_reason"]
+        evidence.pfp_width = info["pfp_width"]
+        evidence.pfp_height = info["pfp_height"]
+    except Exception:
+        pass
 
     # Prefer the structured handle that matches the queried username.
     for handle in handles_json:

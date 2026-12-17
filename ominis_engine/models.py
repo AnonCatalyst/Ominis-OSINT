@@ -54,6 +54,11 @@ class ProfileFinding:
     display_name: str = ""
     bio: str = ""
     avatar_url: str = ""
+    has_pfp: bool | None = None
+    pfp_status: str = ""
+    pfp_reason: str = ""
+    pfp_width: int | None = None
+    pfp_height: int | None = None
     user_id: str = ""
     followers: int | None = None
     following: int | None = None
@@ -88,6 +93,11 @@ class ProfileFinding:
             display_name=str(getattr(hit, "display_name", "") or ""),
             bio=str(getattr(hit, "bio", "") or ""),
             avatar_url=str(getattr(hit, "avatar_url", "") or ""),
+            has_pfp=getattr(hit, "has_pfp", None),
+            pfp_status=str(getattr(hit, "pfp_status", "") or ""),
+            pfp_reason=str(getattr(hit, "pfp_reason", "") or ""),
+            pfp_width=getattr(hit, "pfp_width", None),
+            pfp_height=getattr(hit, "pfp_height", None),
             user_id=str(getattr(hit, "user_id", "") or ""),
             followers=getattr(hit, "followers", None),
             following=getattr(hit, "following", None),

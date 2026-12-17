@@ -7,6 +7,48 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.5.9 - 2026-12-16
+
+### Added
+
+- **Email validation and registration intelligence** (`email_intel.py`,
+  `email_probes.py`): practical syntax validation, IDN/display-name parsing,
+  type classification (`invalid`/`disposable`/`role`/`free`/`corporate`),
+  flags, canonicalisation, typo suggestions, DoH MX/provider lookup, Gravatar
+  SHA-256 public profile/account links, optional HIBP breach lookup, and
+  Holehe-inspired read-only public registration probes (GitHub commit-email
+  search, Proton keyserver) with strict `registered`/`not_registered`/
+  `rate_limited`/`unknown` states and custom `EmailProbe` support.
+- **CLI email support**: `ominis email`/`eml` subcommand for multiple
+  addresses, `--json`, report formats, `--no-dns`, `--no-gravatar`,
+  `--no-probes`, `--hibp-key`; standalone `ominis search --email` flag
+  (multiple/repeated/comma-separated) usable without a query or web search and
+  combinable with `--web`/`--usr`; `--email` ignored web lane by default.
+- **SDK email helpers**: `verify_email`, `verify_email_async`, `verify_emails`
+  and `VerificationEngine.verify_email*` methods with transport/config
+  propagation.
+- **PFP validation** (`pfp.py`): static placeholder/missing/unknown
+  classification, pure-Python PNG/GIF/JPEG/WebP/BMP dimension parsing, remote
+  image verification with caching, duplicate URL dedup, SVG/icon/small-pixel
+  rejection, 404-missing vs 403/unknown handling, and no placeholder upgrades.
+  New `has_pfp`, `pfp_status`, `pfp_reason`, `pfp_width`, `pfp_height` fields
+  across Evidence/Hit/ProfileFinding, reports, SDK and workstation payload/UI.
+- Integration guide updated with email APIs/CLI and PFP schema fields; About
+  document updated with email/PFP capabilities.
+
+### Fixed
+
+- GitHub CodeQL high alerts #10-#13 (`py/incomplete-url-substring-sanitization`)
+  in `tests/test_quality_of_life.py` by using hostname/path parsing instead of
+  URL substring assertions; new test URL routing also uses hostname/path checks.
+- `search --email` email-only runs no longer fail with "a search needs a query".
+- PFP false-positive risks: placeholder URLs never become present, tiny images
+  are placeholders, unknown/unreachable images remain unknown.
+
+### Changed
+
+- Version bump to 1.5.9; workstation source remains 1.1.0-compatible.
+
 ## 1.5.8 - 2026-12-16
 
 ### Added

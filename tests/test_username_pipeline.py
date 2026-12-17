@@ -15,8 +15,8 @@ from ominis_src import (__version__, case, cli, engine_queriers, orchestrator,
 
 
 # ── version / catalog ────────────────────────────────────────────────────
-def test_version_is_1_5_8():
-    assert __version__ == "1.5.8"
+def test_version_is_1_5_9():
+    assert __version__ == "1.5.9"
 
 
 def test_platform_catalog_has_5000_plus_sources():

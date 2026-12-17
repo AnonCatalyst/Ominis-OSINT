@@ -74,6 +74,14 @@ verification.
   wanted.
 - **Supports investigation cases**, so findings, profiles, entities and pivots
   can be organised across a case.
+- **Validates profile pictures (PFPs)** for confirmed profiles: detects
+  placeholder/default/generated avatars, distinguishes missing images and
+  verifies real image content/dimensions without treating placeholders as
+  real photos.
+- **Validates and resolves email addresses**: syntax and type
+  classification (disposable, role, free, corporate), typo suggestions,
+  MX/mail-provider lookup, public Gravatar profile links, optional HIBP
+  breach checks and read-only public registration probes.
 - **Keeps proxies off by default** and treats public-source collection as a
   responsibility, not a free-for-all.
 

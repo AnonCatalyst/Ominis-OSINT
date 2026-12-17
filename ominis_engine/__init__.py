@@ -24,7 +24,8 @@ from ominis_src import __version__
 from .engine import (ConfigError, EngineError, InvalidUsernameError,
                      VerificationEngine, available_platforms, build_clusters,
                      inspect_html, parse_json_report, suggest_pivots,
-                     validate_html, verify_username, verify_username_async,
+                     validate_html, verify_email, verify_email_async,
+                     verify_emails, verify_username, verify_username_async,
                      verify_usernames)
 from .models import ProfileFinding, SCHEMA, Source, VerificationResult
 
@@ -44,6 +45,9 @@ __all__ = [
     "parse_json_report",
     "suggest_pivots",
     "validate_html",
+    "verify_email",
+    "verify_email_async",
+    "verify_emails",
     "verify_username",
     "verify_username_async",
     "verify_usernames",

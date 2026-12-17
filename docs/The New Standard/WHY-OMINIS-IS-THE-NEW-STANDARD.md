@@ -95,7 +95,7 @@ That metadata is what turns a username hit into an actual lead.
 
 ### 2.5 They cannot correlate or pivot
 
-Brute-force results are isolated rows. Ominis-OSINT 1.5.8 adds:
+Brute-force results are isolated rows. Ominis-OSINT 1.5.9 adds:
 
 - **Cross-profile correlation**: confirmed profiles are clustered when they
   share strong identity evidence - matching email, matching non-placeholder
@@ -145,7 +145,7 @@ happens after the HTTP request returns.
 
 ## 4. Head-to-head summary
 
-| Capability | Brute-force enumerators (Maigret / Sherlock-style) | Ominis-OSINT 1.5.8 |
+| Capability | Brute-force enumerators (Maigret / Sherlock-style) | Ominis-OSINT 1.5.9 |
 | --- | --- | --- |
 | Primary method | URL template sweep | Dual-engine live search + 5,110-source catalog + page evidence |
 | HTTP 200 handling | Treated as a hit | Must pass multi-layer validation first |

@@ -53,42 +53,63 @@ hitting.
 Read the full notice, root-cause breakdown, and practical workarounds:
 [**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.8
+## What's new in 1.5.9
 
-- **Modular embeddable Verification Engine SDK (`ominis_engine`).** The
-  verification engine is now available as a standalone, integration-first
-  Python package that can be embedded in any tool, service, worker or agent
-  without invoking the Ominis-OSINT CLI:
-  - `VerificationEngine` with configurable concurrency, timeouts, optional
-    proxies (off by default), custom HTTP transport, lifecycle events and
-    post-processing plugins.
-  - One-call sync/async helpers: `verify_username`, `verify_username_async`,
-    `verify_usernames` with bounded batch concurrency.
-  - Custom sources via `Source(name, url_template, category)` with metadata
-    supplied to the shared validation brain.
-  - Pure local page-evidence API: `inspect_html` / `validate_html` with no
-    network I/O.
-  - Standalone correlation helpers: `build_clusters`, `suggest_pivots` and
-    `available_platforms` catalog discovery.
-  - Stable `ominis.verification/1` result schema with normalized
-    `ProfileFinding` rows, signals, details, metadata, clusters, pivots,
-    provenance, errors and plugin findings, plus JSON/report writers.
-  - Framework-ready integration guide and examples in
-    [`docs/integration/README.md`](docs/integration/README.md) and `examples/`.
-- **Engine core extensions for embedding.** `username.run` now accepts
-  `platform_meta` (custom source metadata) and an optional httpx transport;
-  custom sources flow through the exact same verification and rejection rules
-  as the 5,110-source catalog.
-- **Repository packaging.** `setup.py` now includes both `ominis_src` and the
-  modular `ominis_engine` package; MANIFEST includes the integration guide and
-  examples.
+- **Email validation and registration intelligence.** New
+  `ominis_src/email_intel.py` + `ominis_src/email_probes.py`:
+  - Practical email syntax validation (display names, IDN domains, local/domain
+    limits, dot rules, TLD checks) and classification into `invalid`,
+    `disposable`, `role`, `free` and `corporate`, with flags for educational /
+    government domains, plus-addressing, canonicalisation (case, `+tag`,
+    Gmail dot folding) and common typo suggestions.
+  - MX resolution over DNS-over-HTTPS (Google with Cloudflare fallback),
+    deliverability state, mail-provider detection and webmail links.
+  - Public Gravatar profile lookup by SHA-256 hash with linked account
+    discovery (GitHub, Twitter/X, etc.).
+  - **Holehe-inspired read-only registration probes** implemented
+    independently with strict evidence rules: GitHub commit-email attribution
+    through the public GitHub API and Proton Mail public keyserver for Proton
+    domains.  Results distinguish `registered`, `not_registered`,
+    `rate_limited` and `unknown` instead of forcing binary answers; no
+    password-reset emails are triggered and no credentials are submitted.
+  - Optional Have I Been Pwned breach lookup with a user-supplied API key and
+    pluggable custom `EmailProbe` / link probes for deep integration.
+  - CLI: `ominis email <addresses...>` / `ominis eml` supports multiple
+    addresses (space, comma or newline separated), `--json`, report formats,
+    `--no-dns`, `--no-gravatar`, `--no-probes` and `--hibp-key`.
+  - **`--email` works by itself on `search`**: `ominis search --email
+    a@example.com` runs email validation/registration checks only (no query or
+    web search required); multiple/repeated/comma-separated addresses work and
+    the flag can be combined with `--web` or `--username/--usr`.
+  - SDK: `verify_email`, `verify_email_async`, `verify_emails` and matching
+    `VerificationEngine` methods, with transport/config propagation.
+- **Profile-picture (PFP) validation in username verification.** New
+  `ominis_src/pfp.py`:
+  - Static classification rejects missing images, placeholder/default/generated
+    avatars (default-avatar, identicon, ui-avatars, dicebear, `no-photo`,
+    `unknown`, spacer/1x1, SVG icons, Gravatar default variants) and reports
+    `missing` vs `placeholder` vs `unknown` honestly.
+  - Remote verification streams the image URL once per unique URL, validates
+    status/content type, and parses PNG/GIF/JPEG/WebP/BMP headers in pure
+    Python to confirm dimensions and reject tiny placeholder/tracking pixels.
+  - Placeholder URLs are **never upgraded** by remote bytes, duplicate avatar
+    URLs are fetched once, 404 becomes missing, 403/network/non-image stays
+    unknown - no false-positive PFP claims.
+  - New fields `has_pfp`, `pfp_status`, `pfp_reason`, `pfp_width`, `pfp_height`
+    flow through Evidence/Hit/ProfileFinding, JSON/CSV/Markdown/text/HTML
+    reports, the SDK schema and the workstation payload/inspector.
+- **CodeQL alert fixes.** Replaced URL-substring assertions in
+  `tests/test_quality_of_life.py` (alerts #10-#13) with hostname/path parsing
+  so incomplete-URL-substring alerts are eliminated for 1.5.9.
 
-### Fixed in 1.5.8
+### Fixed in 1.5.9
 
-- Custom platform metadata is no longer limited to the shipped catalog when
-  embedded through the new SDK.
-- Integration-facing results expose a stable schema instead of requiring
-  consumers to parse internal CLI report structures.
+- GitHub CodeQL high alerts #10, #11, #12, #13 in
+  `tests/test_quality_of_life.py` (`py/incomplete-url-substring-sanitization`).
+- Email-only `search --email` no longer requires a query or builds web-search
+  settings; multi-address input is split outside angle-bracketed display names.
+- PFP false positives: placeholder/generated images cannot become `present`,
+  and an unknown/unreachable image is never mislabelled as missing or real.
 
 Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
@@ -157,7 +178,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.8**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.9**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -481,6 +502,9 @@ ominis_src/
   search.py            orchestration, de-duplication, reports
   username.py          identity verification lane + 5,110-source catalog
   validation.py        shared false-positive validation brain
+  pfp.py               profile-picture classification/verification
+  email_intel.py       email validation/classification/metadata
+  email_probes.py      read-only email registration probes
   page_inspector.py    live page-evidence inspection + metadata
   orchestrator.py      live search pipeline (dual-engine + inspection)
   correlate.py         identity clusters and pivot extraction

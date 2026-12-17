@@ -275,14 +275,40 @@ class VerificationEngine:
             usernames, batch_concurrency=batch_concurrency, **kwargs))
 
     # ------------------------------------------------------------------ email
+    def _email_options(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        options = dict(kwargs)
+        options.setdefault("timeout", self.timeout)
+        options.setdefault("transport", self.transport)
+        options.setdefault("use_env_proxy", self.use_env_proxy)
+        if self.proxies:
+            options.setdefault("proxies", self.proxies)
+        return options
+
     def verify_email(self, address: str, **kwargs: Any) -> Any:
-        """Validate and resolve one email address (requires engine 1.5.9+)."""
+        """Validate and resolve one email address."""
         from ominis_src import email_intel
-        return email_intel.verify_email(address, **kwargs)
+        return email_intel.verify_email(address, **self._email_options(kwargs))
 
     async def verify_email_async(self, address: str, **kwargs: Any) -> Any:
         from ominis_src import email_intel
-        return await email_intel.verify_email_async(address, **kwargs)
+        return await email_intel.verify_email_async(
+            address, **self._email_options(kwargs))
+
+    def verify_emails(self, addresses: Iterable[str], *,
+                      batch_concurrency: int = 4, **kwargs: Any) -> list[Any]:
+        """Validate/resolve several email addresses with bounded concurrency."""
+        from ominis_src import email_intel
+        return email_intel.verify_emails(
+            addresses, batch_concurrency=batch_concurrency,
+            **self._email_options(kwargs))
+
+    async def verify_emails_async(self, addresses: Iterable[str], *,
+                                  batch_concurrency: int = 4,
+                                  **kwargs: Any) -> list[Any]:
+        from ominis_src import email_intel
+        return await email_intel.verify_emails_async(
+            addresses, batch_concurrency=batch_concurrency,
+            **self._email_options(kwargs))
 
 
 # ---------------------------------------------------------------- module API
@@ -331,6 +357,29 @@ def verify_usernames(usernames: Iterable[str], *,
     return engine.verify_usernames(
         usernames, batch_concurrency=batch_concurrency, sources=sources,
         **options)
+
+
+async def verify_email_async(address: str, **options: Any) -> Any:
+    """One-call async email validation/metadata lookup."""
+    from ominis_src import email_intel
+    config = _engine_options(options)
+    engine = VerificationEngine(**config)
+    return await engine.verify_email_async(address, **options)
+
+
+def verify_email(address: str, **options: Any) -> Any:
+    """One-call synchronous email validation/metadata lookup."""
+    return asyncio.run(verify_email_async(address, **options))
+
+
+def verify_emails(addresses: Iterable[str], *,
+                  batch_concurrency: int = 4,
+                  **options: Any) -> list[Any]:
+    """Validate/resolve multiple email addresses (input order preserved)."""
+    config = _engine_options(options)
+    engine = VerificationEngine(**config)
+    return engine.verify_emails(
+        addresses, batch_concurrency=batch_concurrency, **options)
 
 
 def inspect_html(html: str, username: str, *, url: str = "",

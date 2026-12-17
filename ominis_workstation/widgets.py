@@ -767,6 +767,8 @@ class Inspector(QFrame):
             ("Location", profile.get("location")),
             ("Account verified", "yes" if profile.get("account_verified") else ""),
             ("Avatar", profile.get("avatar_url")),
+            ("PFP status", profile.get("pfp_status")),
+            ("PFP evidence", profile.get("pfp_reason")),
             ("Links", ", ".join(profile.get("external_links") or [])),
             ("Emails", ", ".join(profile.get("emails") or [])),
         ]

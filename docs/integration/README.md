@@ -8,7 +8,8 @@ Ominis-OSINT CLI or the desktop workstation.
 It provides:
 
 - evidence-first username/profile verification against the shipped 5,110-source
-  catalog or your own custom source templates;
+  catalog or your own custom source templates, including PFP validation;
+- email validation/classification and public metadata/registration resolution;
 - local HTML page-evidence validation with no network I/O;
 - stable `ominis.verification/1` result data with confirmed profiles,
   clusters, pivots, signals, reasons and forensic provenance;
@@ -150,6 +151,32 @@ print(evidence["signal"], evidence["detail"])
   `external_links`, `emails`, `social_handles`, `jsonld`);
 - forensic provenance (`fetched_at`, `content_sha256`).
 
+## Email validation and registration discovery
+
+```python
+from ominis_engine import verify_email, verify_emails
+
+report = verify_email("alice@example.com", timeout=10)
+print(report.to_dict())       # valid, kind, flags, MX/provider, platform links
+
+reports = verify_emails(
+    ["alice@example.com", "admin@gmail.com"],
+    check_probes=True,        # GitHub commit attribution + Proton keyserver
+    check_gravatar=True,      # public Gravatar profile/links
+    check_hibp=False,         # optional, needs hibp_api_key
+)
+```
+
+Options include `check_dns`, `check_gravatar`, `check_probes`, `check_hibp`,
+`hibp_api_key`, `registration_probes` (custom `EmailProbe` objects), `probes`
+(custom link callbacks), `timeout` and `transport`.  Custom email probes can
+be built with `ominis_src.email_probes.EmailProbe` and return a dict with
+`exists`, `status`, `rate_limit`, `details`, `others` and `links`.
+
+The CLI supports `ominis email a@example.com b@example.com` and the
+standalone `ominis search --email a@example.com` form (no query or web search
+required); both support multiple addresses and report writing.
+
 ## Correlation and pivots standalone
 
 ```python
@@ -190,6 +217,11 @@ Both functions are deterministic and make no network requests.
       "display_name": "Acme Person",
       "bio": "Open source builder",
       "avatar_url": "https://cdn.example/acme.png",
+      "has_pfp": true,
+      "pfp_status": "present",
+      "pfp_reason": "Verified PNG profile image (128x128).",
+      "pfp_width": 128,
+      "pfp_height": 128,
       "external_links": [],
       "emails": [],
       "social_handles": {},
