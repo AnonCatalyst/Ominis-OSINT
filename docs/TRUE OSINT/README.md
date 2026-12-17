@@ -144,6 +144,25 @@ handles. Every false-positive class found in the wild becomes a shared
 validation rule and a regression test, and the raw sweep is repeated until the
 catalog yields zero confirmed false positives.
 
+## The standard in practice
+
+TRUE OSINT is testable. Ominis-OSINT ships that proof in every release:
+
+- **5,087 unique templates** from the 5,110-source catalog swept live with
+  synthetic handles; final sweeps after validation hardening produced **0
+  confirmed false positives**.
+- **581 regression tests** covering shared validation, live search, PFP
+  verification, email intelligence, the modular SDK, reports, cases and CLI.
+- **Explicit uncertainty everywhere:** `profile_match`, `weak_mention`,
+  `not_found`, `blocked`, `error` for profiles; `registered`,
+  `not_registered`, `rate_limited`, `unknown` for email probes; `present`,
+  `placeholder`, `missing`, `unknown` for profile pictures.
+- **Provenance on findings:** `fetched_at` and `content_sha256` on inspected
+  evidence, plus evidence-based identity clusters and verified pivots.
+- **No manufactured certainty:** placeholder PFPs are never upgraded, blocked
+  pages are never called missing, and rate-limited email probes are never
+  called "not registered".
+
 ## Why this matters
 
 Investigators do not need another list of maybes. They need to know:

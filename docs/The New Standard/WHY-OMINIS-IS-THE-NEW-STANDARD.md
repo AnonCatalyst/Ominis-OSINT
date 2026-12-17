@@ -198,3 +198,30 @@ and toward "what does the page prove?".
    clusters, pivots and provenance in every format.
 
 That is the new standard. Not more noise. Verified leads.
+
+## 7. Proof, not promises
+
+The standard is not a slogan. The current engine backs it with live and
+reproducible checks:
+
+- **5,110 sources merged into 5,087 unique URL templates** were stress-swept
+  live with synthetic handles. The baseline sweep exposed six confirmed
+  false-positive classes and several validation gaps; every one was fixed in
+  the shared validation layer with regression tests. The final post-fix
+  full-catalog sweeps produced **0 confirmed false positives**.
+- **581 offline regression tests pass** across validation, live pipeline, PFP,
+  email intelligence, SDK integration, reporting, cases and CLI.
+- **0 open GitHub code-scanning alerts**, CodeQL tests passing, and repository
+  security hardening enabled (secret scanning, push protection, private
+  vulnerability reporting, security policy active).
+- **PFP validation** classifies missing, placeholder/default/generated, unknown
+  and verified present images with image-dimension checks; placeholder URLs can
+  never be upgraded by remote bytes.
+- **Email intelligence** reports explicit `registered`, `not_registered`,
+  `rate_limited` and `unknown` states for read-only public probes instead of
+  forcing a false binary.
+- **Embeddable SDK** (`ominis_engine`) with stable `ominis.verification/1`
+  payloads, custom sources, events, plugins, local HTML inspection and email
+  APIs.
+
+Breadth is a feature. **Verification is the standard.**

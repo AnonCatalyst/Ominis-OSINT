@@ -20,6 +20,48 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 > pages, but a search can still be intrusive. You are responsible for the law,
 > the site's terms, and the people whose data you touch.
 
+## The bar just moved
+
+**Ominis-OSINT is not a template sweeper with a nicer UI. It is an Identity
+Verification Engine built on one rule: HTTP 200 is a claim, not evidence.**
+
+Brute-force username sweepers call any non-404 response a hit and leave you to
+clean up the false positives. Holehe-era email checks force binary
+"exists / not exists" answers even when a site rate-limits you or changes its
+flow. Ominis rejects that model completely:
+
+- **5,110 sources · 5,087 unique templates stress-swept live with synthetic
+  handles -> 0 confirmed false positives after validation hardening.**
+- **Five honest signals** on every checked row: `profile_match`, `weak_mention`,
+  `not_found`, `blocked`, `error` - each with the evidence detail explaining
+  why.
+- **Every 200 must survive validation:** soft-404s, embedded missing state, SSR
+  login walls (Xbox Cloud Gaming), search-results pages (BuiltWith), "No player
+  found" hiscores (RuneScape), unregistered-member/MediaWiki shells, raw
+  JSON/API echoes, metadata-only echoes, generic JSON route echoes, parked
+  domains, app shells and placeholder avatars are rejected or downgraded.
+- **PFP verification that cannot be fooled by placeholders:** default/generated/
+  SVG detection plus pure-Python PNG/GIF/JPEG/WebP/BMP dimensions and remote
+  verification once per URL; placeholders are never upgraded; 404, 403 and
+  unknown are handled honestly.
+- **Email verification without the guesswork:** syntax/IDN/type classification,
+  typo suggestions, MX/mail-provider resolution, Gravatar linked accounts,
+  read-only GitHub commit and Proton keyserver probes with `registered` /
+  `not_registered` / `rate_limited` / `unknown`, optional HIBP and custom
+  probes.
+- **Evidence with provenance:** `fetched_at` + `content_sha256`, verified
+  identity clusters and pivots, and reports in JSON/JSONL/CSV/Markdown/text/HTML.
+- **Built to embed:** `ominis_engine` SDK - custom sources, sync/async, batch
+  verification, events, plugins, local HTML inspection, email APIs and a stable
+  `ominis.verification/1` schema.
+- **Verified in public:** **581 tests passing**, **0 open CodeQL alerts**,
+  security policy active, and the full methodology in The New Standard and
+  TRUE OSINT.
+
+> If your tool prints "found" because a server returned 200 - or "not found"
+> because it hit a rate limit - you are not verifying anything. Ominis-OSINT is
+> what replaces that model.
+
 # 🔗 **Official WIC Support Server**
 
 • **Need Help?** Get assistance with our tools and services.
