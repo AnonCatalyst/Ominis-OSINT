@@ -1,46 +1,119 @@
+import hashlib
 import json
 import zipfile
+from pathlib import Path
 
-from ominis_src import case, cli
+import pytest
+
+from ominis_src import case, case_bundle, cli
 from ominis_src.case_bundle import create_bundle, verify_bundle
 
 
-def test_bundle_is_portable_and_detects_changes(tmp_path):
-    case_dir = tmp_path / "investigation"
-    case.init_case(case_dir, name="Example")
+@pytest.fixture
+def workspace(tmp_path):
+    folder = tmp_path / "case"
+    case.init_case(folder)
     source = tmp_path / "original.json"
-    source.write_text(json.dumps({"summary": {"query": "example"}, "results": []}), encoding="utf-8")
-    case.add_report(case_dir, source)
-    bundle = create_bundle(case_dir, tmp_path / "case.zip")
-    assert verify_bundle(bundle) == {"ok": True, "problems": []}
-    with zipfile.ZipFile(bundle) as archive:
-        packaged_case = json.loads(archive.read("case.json"))
-        assert packaged_case["sources"][0]["path"] == "sources/0001.json"
-        assert archive.read("sources/0001.json") == source.read_bytes()
+    source.write_bytes(b'{"results":[]}')
+    case.add_report(folder, source)
+    return folder, source, tmp_path / "case.zip"
 
+
+def test_portability_and_same_size_change(workspace, capsys):
+    folder, source, bundle = workspace
+    assert cli.main(["case", "bundle", str(folder), "--out", str(bundle)]) == 0
+    with zipfile.ZipFile(bundle) as archive:
+        data = json.loads(archive.read("case.json"))
+        assert data["sources"][0]["path"] == "sources/0001.json"
+        assert archive.read("sources/0001.json") == source.read_bytes()
     source.unlink()
-    assert verify_bundle(bundle)["ok"]
-    tampered = tmp_path / "tampered.zip"
-    with zipfile.ZipFile(bundle) as original, zipfile.ZipFile(tampered, "w") as changed:
+    assert cli.main(["case", "verify", str(bundle)]) == 0
+    changed = bundle.with_name("changed.zip")
+    with zipfile.ZipFile(bundle) as original, zipfile.ZipFile(changed, "w") as output:
         for name in original.namelist():
             content = original.read(name)
-            changed.writestr(name, b"changed" if name == "sources/0001.json" else content)
-    result = verify_bundle(tampered)
-    assert not result["ok"]
-    assert "changed: sources/0001.json" in result["problems"]
-    assert cli.main(["case", "verify", str(tampered)]) == 1
+            if name == "sources/0001.json":
+                content = content.replace(b"results", b"records")
+            output.writestr(name, content)
+    assert cli.main(["case", "verify", str(changed)]) == 1
+    assert "changed: sources/0001.json" in capsys.readouterr().out
 
 
-def test_bundle_rejects_changed_source(tmp_path):
-    case_dir = tmp_path / "investigation"
-    case.init_case(case_dir)
-    source = tmp_path / "report.json"
-    source.write_text('{"results": []}', encoding="utf-8")
-    case.add_report(case_dir, source)
-    source.write_text('{"results": [1]}', encoding="utf-8")
-    try:
-        create_bundle(case_dir, tmp_path / "case.zip")
-    except ValueError as exc:
-        assert "changed since import" in str(exc)
-    else:
-        raise AssertionError("changed report was bundled")
+def test_protect_inputs_and_aliases(workspace):
+    folder, source, bundle = workspace
+    bundle.hardlink_to(source)
+    for path in (folder / "case.json", source, bundle):
+        before = path.read_bytes()
+        with pytest.raises(ValueError, match="overwrite"):
+            create_bundle(folder, path)
+        assert path.read_bytes() == before
+
+
+def test_failed_export_preserves_previous_bundle(workspace, capsys):
+    folder, source, bundle = workspace
+    create_bundle(folder, bundle)
+    before = bundle.read_bytes()
+    source.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="changed since import"):
+        create_bundle(folder, bundle)
+    source.unlink()
+    assert cli.main(["case", "bundle", str(folder), "--out", str(bundle)]) == 1
+    assert source.name in capsys.readouterr().err
+    assert bundle.read_bytes() == before
+
+
+def test_changed_working_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "case"
+    case.init_case(folder)
+    Path("input.json").write_bytes(b"{}")
+    case.add_report(folder, "input.json")
+    monkeypatch.chdir(folder)
+    Path("input.json").write_bytes(b'{"other":true}')
+    assert verify_bundle(create_bundle(folder, "test.zip"))["ok"]
+
+
+def test_reader_sees_previous_case_until_publish(workspace, monkeypatch):
+    folder, _, bundle = workspace
+    replace = Path.replace
+
+    def before_publish(staged, target):
+        if target == (folder / "case.json").resolve():
+            assert not case.load_case(folder)["notes"]
+            create_bundle(folder, bundle)
+        return replace(staged, target)
+
+    monkeypatch.setattr(Path, "replace", before_publish)
+    case.add_note(folder, "updated")
+    assert case.load_case(folder)["notes"]
+    assert verify_bundle(bundle)["ok"]
+
+
+@pytest.mark.parametrize("content", [None, b"[]", b"null", b"{}"])
+def test_missing_or_invalid_case(tmp_path, content):
+    path = tmp_path / "bad.zip"
+    files = []
+    with zipfile.ZipFile(path, "w") as archive:
+        if content is not None:
+            archive.writestr("case.json", content)
+            files.append({"path": "case.json", "size": len(content),
+                          "sha256": hashlib.sha256(content).hexdigest()})
+        archive.writestr("manifest.json", json.dumps({"schema": case_bundle.SCHEMA, "files": files}))
+    assert not verify_bundle(path)["ok"]
+
+
+def test_invalid_manifest(tmp_path):
+    path = tmp_path / "bad.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("manifest.json", "[]")
+    assert not verify_bundle(path)["ok"]
+
+
+@pytest.mark.parametrize("limit", ["MAX_REPORT", "MAX_CASE", "MAX_MANIFEST"])
+def test_uncompressed_limits(workspace, monkeypatch, limit):
+    folder, _, bundle = workspace
+    create_bundle(folder, bundle)
+    monkeypatch.setattr(case_bundle, limit, 1)
+    assert not verify_bundle(bundle)["ok"]
+    with pytest.raises(ValueError, match="size limit"):
+        create_bundle(folder, bundle)

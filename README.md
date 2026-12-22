@@ -295,7 +295,7 @@ other engines keep their native date parameters.
 
 Create a local case, import reports, add notes, and export a merged investigation report:
 
-`sh
+```sh
 python ominis.py case init cases/acme --name "Acme Investigation"
 python ominis.py search "acme corp" --format json,html --case cases/acme
 python ominis.py case add cases/acme Results/Acme-Corp.json
@@ -308,7 +308,7 @@ python ominis.py case bundle cases/acme --out cases/acme.zip
 python ominis.py case verify cases/acme.zip
 python ominis.py case list cases
 python ominis.py case open cases/acme
-`
+```
 
 Cases are stored locally (case.json) with source hashes, timeline events, and
 merged records/profiles/entities for cross-run correlation.
@@ -317,6 +317,11 @@ The bundle is a portable ZIP containing `case.json`, the original imported
 JSON reports and a SHA-256 manifest. Bundle creation fails if a source report
 is missing or has changed since import. `case verify` checks the bundle offline
 and returns a nonzero exit code if a file is missing, changed or unexpected.
+For older cases with relative report paths, run the export from the original
+import directory. New imports record absolute paths locally. The ZIP uses
+relative paths and includes the full reports and notes. Its unsigned manifest
+checks consistency and cannot authenticate the sender. Uncompressed limits
+are 8 MiB for the manifest, 64 MiB for the case and 512 MiB per report.
 
 ### StyxNet search (optional)
 

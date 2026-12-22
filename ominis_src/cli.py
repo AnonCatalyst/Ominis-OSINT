@@ -963,7 +963,12 @@ def cmd_case(args: argparse.Namespace) -> int:
     action = args.case_action
     if action == "bundle":
         from .case_bundle import create_bundle
-        print(f"bundle: {create_bundle(args.case, args.out)}")
+        try:
+            output = create_bundle(args.case, args.out)
+        except (OSError, ValueError) as exc:
+            print(f"error: could not create bundle: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        print(f"bundle: {output}")
         return EXIT_OK
     if action == "verify":
         from .case_bundle import verify_bundle
