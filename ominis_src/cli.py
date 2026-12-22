@@ -342,6 +342,11 @@ def build_parser() -> argparse.ArgumentParser:
     case_export = case_sub.add_parser("export", help="export full case JSON (metadata + merged observations)")
     case_export.add_argument("case", help="case directory or case.json path")
     case_export.add_argument("--out", default="", help="output file path (default: <case>/exports/<name>.case.json)")
+    case_bundle = case_sub.add_parser("bundle", help="package a case and its original reports")
+    case_bundle.add_argument("case", help="case directory or case.json path")
+    case_bundle.add_argument("--out", required=True, help="output ZIP path")
+    case_verify = case_sub.add_parser("verify", help="check an exported case bundle")
+    case_verify.add_argument("bundle", help="bundle ZIP path")
     case_open = case_sub.add_parser("open", help="re-open a case and show its summary")
     case_open.add_argument("case", help="case directory or case.json path")
     case_open.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable summary")
@@ -956,6 +961,18 @@ def cmd_case(args: argparse.Namespace) -> int:
     from . import case as case_mod
 
     action = args.case_action
+    if action == "bundle":
+        from .case_bundle import create_bundle
+        print(f"bundle: {create_bundle(args.case, args.out)}")
+        return EXIT_OK
+    if action == "verify":
+        from .case_bundle import verify_bundle
+        result = verify_bundle(args.bundle)
+        for problem in result["problems"]:
+            print(problem)
+        if result["ok"]:
+            print("bundle verified")
+        return EXIT_OK if result["ok"] else EXIT_ERROR
     if action == "init":
         data = case_mod.init_case(args.path, name=args.name)
         print(f"case: {case_mod.case_path(args.path)}")

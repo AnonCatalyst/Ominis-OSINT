@@ -304,12 +304,19 @@ python ominis.py case show cases/acme
 python ominis.py case pivots cases/acme
 python ominis.py case report cases/acme --format json,md,html --out cases/acme/exports
 python ominis.py case export cases/acme
+python ominis.py case bundle cases/acme --out cases/acme.zip
+python ominis.py case verify cases/acme.zip
 python ominis.py case list cases
 python ominis.py case open cases/acme
 `
 
 Cases are stored locally (case.json) with source hashes, timeline events, and
 merged records/profiles/entities for cross-run correlation.
+
+The bundle is a portable ZIP containing `case.json`, the original imported
+JSON reports and a SHA-256 manifest. Bundle creation fails if a source report
+is missing or has changed since import. `case verify` checks the bundle offline
+and returns a nonzero exit code if a file is missing, changed or unexpected.
 
 ### StyxNet search (optional)
 
