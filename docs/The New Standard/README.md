@@ -36,4 +36,4 @@ reproducible and honest about uncertainty.
   the reference explanation of how Ominis turns evidence into classified,
   explained signals.
 
-Ominis-OSINT 1.5.9 is the reference implementation of that standard.
+Ominis-OSINT 1.6.0 is the reference implementation of that standard.

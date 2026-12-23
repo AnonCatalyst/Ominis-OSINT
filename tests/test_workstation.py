@@ -197,7 +197,7 @@ def test_username_payload_includes_profile_metadata():
 def test_workstation_doctor_reports_engine_and_catalog():
     checks = backend.doctor_checks()
     labels = {check["label"]: check for check in checks}
-    assert "Identity Verification Engine 1.5.9" in labels["Ominis engine"]["detail"]
+    assert "Identity Verification Engine 1.6.0" in labels["Ominis engine"]["detail"]
     assert labels["Workstation"]["ok"] is True
     assert "Platform catalog" in labels
     assert labels["Platform catalog"]["ok"] is True

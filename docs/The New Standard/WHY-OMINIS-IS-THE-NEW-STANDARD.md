@@ -95,7 +95,7 @@ That metadata is what turns a username hit into an actual lead.
 
 ### 2.5 They cannot correlate or pivot
 
-Brute-force results are isolated rows. Ominis-OSINT 1.5.9 adds:
+Brute-force results are isolated rows. Ominis-OSINT 1.6.0 adds:
 
 - **Cross-profile correlation**: confirmed profiles are clustered when they
   share strong identity evidence - matching email, matching non-placeholder
@@ -145,7 +145,7 @@ happens after the HTTP request returns.
 
 ## 4. Head-to-head summary
 
-| Capability | Brute-force enumerators (Maigret / Sherlock-style) | Ominis-OSINT 1.5.9 |
+| Capability | Brute-force enumerators (Maigret / Sherlock-style) | Ominis-OSINT 1.6.0 |
 | --- | --- | --- |
 | Primary method | URL template sweep | Dual-engine live search + 5,110-source catalog + page evidence |
 | HTTP 200 handling | Treated as a hit | Must pass multi-layer validation first |
@@ -209,14 +209,17 @@ reproducible checks:
   false-positive classes and several validation gaps; every one was fixed in
   the shared validation layer with regression tests. The final post-fix
   full-catalog sweeps produced **0 confirmed false positives**.
-- **581 offline regression tests pass** across validation, live pipeline, PFP,
-  email intelligence, SDK integration, reporting, cases and CLI.
+- **605 offline regression tests pass** across validation, live pipeline, PFP,
+  email intelligence, SDK integration, reporting, cases, bundles and CLI.
 - **0 open GitHub code-scanning alerts**, CodeQL tests passing, and repository
   security hardening enabled (secret scanning, push protection, private
   vulnerability reporting, security policy active).
 - **PFP validation** classifies missing, placeholder/default/generated, unknown
   and verified present images with image-dimension checks; placeholder URLs can
   never be upgraded by remote bytes.
+- **Portable case evidence bundles** package the original imported reports and
+  case metadata with SHA-256/size manifests, atomic publication and offline
+  verification of missing, changed and unexpected files.
 - **Email intelligence** reports explicit `registered`, `not_registered`,
   `rate_limited` and `unknown` states for read-only public probes instead of
   forcing a false binary.

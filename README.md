@@ -54,7 +54,7 @@ flow. Ominis rejects that model completely:
 - **Built to embed:** `ominis_engine` SDK - custom sources, sync/async, batch
   verification, events, plugins, local HTML inspection, email APIs and a stable
   `ominis.verification/1` schema.
-- **Verified in public:** **581 tests passing**, **0 open CodeQL alerts**,
+- **Verified in public:** **605 tests passing**, **0 open CodeQL alerts**,
   security policy active, and the full methodology in The New Standard and
   TRUE OSINT.
 
@@ -95,63 +95,40 @@ hitting.
 Read the full notice, root-cause breakdown, and practical workarounds:
 [**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
 
-## What's new in 1.5.9
+## What's new in 1.6.0
 
-- **Email validation and registration intelligence.** New
-  `ominis_src/email_intel.py` + `ominis_src/email_probes.py`:
-  - Practical email syntax validation (display names, IDN domains, local/domain
-    limits, dot rules, TLD checks) and classification into `invalid`,
-    `disposable`, `role`, `free` and `corporate`, with flags for educational /
-    government domains, plus-addressing, canonicalisation (case, `+tag`,
-    Gmail dot folding) and common typo suggestions.
-  - MX resolution over DNS-over-HTTPS (Google with Cloudflare fallback),
-    deliverability state, mail-provider detection and webmail links.
-  - Public Gravatar profile lookup by SHA-256 hash with linked account
-    discovery (GitHub, Twitter/X, etc.).
-  - **Holehe-inspired read-only registration probes** implemented
-    independently with strict evidence rules: GitHub commit-email attribution
-    through the public GitHub API and Proton Mail public keyserver for Proton
-    domains.  Results distinguish `registered`, `not_registered`,
-    `rate_limited` and `unknown` instead of forcing binary answers; no
-    password-reset emails are triggered and no credentials are submitted.
-  - Optional Have I Been Pwned breach lookup with a user-supplied API key and
-    pluggable custom `EmailProbe` / link probes for deep integration.
-  - CLI: `ominis email <addresses...>` / `ominis eml` supports multiple
-    addresses (space, comma or newline separated), `--json`, report formats,
-    `--no-dns`, `--no-gravatar`, `--no-probes` and `--hibp-key`.
-  - **`--email` works by itself on `search`**: `ominis search --email
-    a@example.com` runs email validation/registration checks only (no query or
-    web search required); multiple/repeated/comma-separated addresses work and
-    the flag can be combined with `--web` or `--username/--usr`.
-  - SDK: `verify_email`, `verify_email_async`, `verify_emails` and matching
-    `VerificationEngine` methods, with transport/config propagation.
-- **Profile-picture (PFP) validation in username verification.** New
-  `ominis_src/pfp.py`:
-  - Static classification rejects missing images, placeholder/default/generated
-    avatars (default-avatar, identicon, ui-avatars, dicebear, `no-photo`,
-    `unknown`, spacer/1x1, SVG icons, Gravatar default variants) and reports
-    `missing` vs `placeholder` vs `unknown` honestly.
-  - Remote verification streams the image URL once per unique URL, validates
-    status/content type, and parses PNG/GIF/JPEG/WebP/BMP headers in pure
-    Python to confirm dimensions and reject tiny placeholder/tracking pixels.
-  - Placeholder URLs are **never upgraded** by remote bytes, duplicate avatar
-    URLs are fetched once, 404 becomes missing, 403/network/non-image stays
-    unknown - no false-positive PFP claims.
-  - New fields `has_pfp`, `pfp_status`, `pfp_reason`, `pfp_width`, `pfp_height`
-    flow through Evidence/Hit/ProfileFinding, JSON/CSV/Markdown/text/HTML
-    reports, the SDK schema and the workstation payload/inspector.
-- **CodeQL alert fixes.** Replaced URL-substring assertions in
-  `tests/test_quality_of_life.py` (alerts #10-#13) with hostname/path parsing
-  so incomplete-URL-substring alerts are eliminated for 1.5.9.
+- **Portable case evidence bundles.** `ominis case bundle <case> --out
+  <case>.zip` packages `case.json`, the original imported JSON reports under
+  `sources/NNNN.json` and a SHA-256/size manifest (`ominis.case-bundle/1`)
+  without modifying the source files. Bundling refuses to overwrite the case
+  or an imported report and fails if a report is missing or no longer matches
+  the SHA-256 recorded at import.
+- **Offline verification.** `ominis case verify <bundle>.zip` validates the
+  manifest and schema, entry names and sizes, SHA-256 digests, the `case.json`
+  source list, missing files and unexpected entries without extracting the
+  archive, returning a nonzero exit code on failure.
+- **Integrity hardening.** Bundle writes and case updates publish atomically,
+  imported report paths are stored as absolute local paths for later
+  portability, legacy relative paths still fall back to the case directory,
+  reports stream in bounded chunks, and ZIP metadata is capped at 8 MiB
+  (manifest), 64 MiB (`case.json`) and 512 MiB (per report). The unsigned
+  manifest proves consistency, not who created the bundle.
+- **Case workspace docs and tests.** README documents commands, legacy
+  relative-path behaviour, limits and the unsigned-manifest caveat; offline
+  tests cover portability, tampering, missing/unexpected entries, source
+  cross-checks, limit enforcement, atomic publication, protected inputs,
+  legacy paths and malformed archives.
 
-### Fixed in 1.5.9
+### Fixed in 1.6.0
 
-- GitHub CodeQL high alerts #10, #11, #12, #13 in
-  `tests/test_quality_of_life.py` (`py/incomplete-url-substring-sanitization`).
-- Email-only `search --email` no longer requires a query or builds web-search
-  settings; multi-address input is split outside angle-bracketed display names.
-- PFP false positives: placeholder/generated images cannot become `present`,
-  and an unknown/unreachable image is never mislabelled as missing or real.
+- Case-file writes and bundle exports now replace the target atomically, so
+  concurrent readers see the previous complete file until publication and a
+  failed export leaves an existing bundle intact.
+- `case add` now records absolute report paths, and `case bundle` refuses
+  destinations that would overwrite the case file or an imported report
+  (including hardlinks).
+- `case verify` returns concise failures instead of tracebacks for corrupt,
+  missing, truncated or invalid bundles.
 
 Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
@@ -220,7 +197,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.5.9**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.0**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -314,14 +291,18 @@ Cases are stored locally (case.json) with source hashes, timeline events, and
 merged records/profiles/entities for cross-run correlation.
 
 The bundle is a portable ZIP containing `case.json`, the original imported
-JSON reports and a SHA-256 manifest. Bundle creation fails if a source report
-is missing or has changed since import. `case verify` checks the bundle offline
-and returns a nonzero exit code if a file is missing, changed or unexpected.
-For older cases with relative report paths, run the export from the original
-import directory. New imports record absolute paths locally. The ZIP uses
-relative paths and includes the full reports and notes. Its unsigned manifest
-checks consistency and cannot authenticate the sender. Uncompressed limits
-are 8 MiB for the manifest, 64 MiB for the case and 512 MiB per report.
+JSON reports under `sources/NNNN.json` and a manifest (`ominis.case-bundle/1`)
+with SHA-256 and size for every file. Bundle creation fails if a source report
+is missing or has changed since import, and refuses a destination that would
+overwrite the case or a source report. `case verify` does not extract files; it
+checks the bundle offline and returns a nonzero exit code if metadata is
+invalid, a file is missing, changed or unexpected, or `case.json` does not
+match the manifest source list. For older cases with relative report paths,
+run the export from the original import directory. New imports record absolute
+paths locally. The ZIP uses relative paths and includes the full reports and
+notes. Its unsigned manifest checks consistency and cannot authenticate the
+sender. Uncompressed limits are 8 MiB for the manifest, 64 MiB for the case
+and 512 MiB per report.
 
 ### StyxNet search (optional)
 

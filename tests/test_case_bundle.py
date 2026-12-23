@@ -9,6 +9,18 @@ from ominis_src import case, case_bundle, cli
 from ominis_src.case_bundle import create_bundle, verify_bundle
 
 
+def _rewrite_zip(source, target, *, skip=(), replace=None, extra=None):
+    replace = replace or {}
+    extra = extra or {}
+    with zipfile.ZipFile(source) as original, zipfile.ZipFile(target, "w") as output:
+        for name in original.namelist():
+            if name in skip:
+                continue
+            output.writestr(name, replace[name] if name in replace else original.read(name))
+        for name, content in extra.items():
+            output.writestr(name, content)
+
+
 @pytest.fixture
 def workspace(tmp_path):
     folder = tmp_path / "case"
@@ -117,3 +129,124 @@ def test_uncompressed_limits(workspace, monkeypatch, limit):
     assert not verify_bundle(bundle)["ok"]
     with pytest.raises(ValueError, match="size limit"):
         create_bundle(folder, bundle)
+
+
+def test_verify_reports_missing_and_unexpected_entries(workspace):
+    folder, _, bundle = workspace
+    create_bundle(folder, bundle)
+
+    missing = bundle.with_name("missing-entry.zip")
+    _rewrite_zip(bundle, missing, skip=("sources/0001.json",))
+    result = verify_bundle(missing)
+    assert not result["ok"]
+    assert "missing: sources/0001.json" in result["problems"]
+
+    extra = bundle.with_name("unexpected-entry.zip")
+    _rewrite_zip(bundle, extra, extra={"notes.txt": b"unlisted"})
+    result = verify_bundle(extra)
+    assert not result["ok"]
+    assert any(problem.startswith("unexpected:") and "notes.txt" in problem
+               for problem in result["problems"])
+
+
+def test_verify_cross_checks_case_sources_against_manifest(workspace):
+    folder, _, bundle = workspace
+    create_bundle(folder, bundle)
+    with zipfile.ZipFile(bundle) as original:
+        data = json.loads(original.read("case.json"))
+        manifest = json.loads(original.read("manifest.json"))
+    data["sources"][0]["sha256"] = "0" * 64
+    case_content = (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode()
+    for entry in manifest["files"]:
+        if entry["path"] == "case.json":
+            entry["sha256"] = hashlib.sha256(case_content).hexdigest()
+            entry["size"] = len(case_content)
+    manifest_content = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+    mismatched = bundle.with_name("mismatched-sources.zip")
+    _rewrite_zip(bundle, mismatched, replace={
+        "case.json": case_content,
+        "manifest.json": manifest_content,
+    })
+    result = verify_bundle(mismatched)
+    assert not result["ok"]
+    assert any("invalid case source" in problem for problem in result["problems"])
+
+
+@pytest.mark.parametrize("files", [
+    [{"path": "../case.json", "sha256": "0" * 64, "size": 0}],
+    [{"path": "sources/1.json", "sha256": "0" * 64, "size": 0}],
+    [{"path": "case.json", "sha256": "0" * 64, "size": 0},
+     {"path": "case.json", "sha256": "0" * 64, "size": 0}],
+])
+def test_manifest_rejects_unsafe_or_duplicate_paths(tmp_path, files):
+    path = tmp_path / "bad.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("manifest.json", json.dumps({
+            "schema": case_bundle.SCHEMA, "files": files}))
+    result = verify_bundle(path)
+    assert not result["ok"]
+    assert result["problems"]
+
+
+def test_empty_case_bundle_creates_parent_and_verifies(tmp_path):
+    folder = tmp_path / "empty"
+    case.init_case(folder)
+    bundle = tmp_path / "nested" / "out" / "empty.zip"
+    assert create_bundle(folder, bundle) == bundle
+    assert verify_bundle(bundle) == {"ok": True, "problems": []}
+    with zipfile.ZipFile(bundle) as archive:
+        assert sorted(archive.namelist()) == ["case.json", "manifest.json"]
+        assert json.loads(archive.read("case.json"))["sources"] == []
+
+
+def test_legacy_relative_report_resolves_against_case_directory(tmp_path, monkeypatch):
+    folder = tmp_path / "case"
+    case.init_case(folder)
+    legacy = folder / "legacy.json"
+    legacy.write_bytes(b'{"results": []}')
+    data = case.load_case(folder)
+    data["sources"] = [{
+        "path": "legacy.json",
+        "sha256": hashlib.sha256(legacy.read_bytes()).hexdigest(),
+        "imported_at": "2026-01-01T00:00:00Z",
+        "query": "",
+        "label": "legacy",
+    }]
+    case.save_case(folder, data)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    bundle = elsewhere / "legacy.zip"
+    assert create_bundle(folder, bundle) == bundle
+    assert verify_bundle(bundle) == {"ok": True, "problems": []}
+    with zipfile.ZipFile(bundle) as archive:
+        imported = json.loads(archive.read("case.json"))
+        assert imported["sources"][0]["path"] == "sources/0001.json"
+
+
+@pytest.mark.parametrize("kind", ["missing", "not-zip", "empty-zip"])
+def test_verify_handles_unreadable_bundles(tmp_path, kind):
+    path = tmp_path / "bundle.zip"
+    if kind == "not-zip":
+        path.write_bytes(b"not a zip archive")
+    elif kind == "empty-zip":
+        with zipfile.ZipFile(path, "w"):
+            pass
+    result = verify_bundle(path)
+    assert result["ok"] is False
+    assert result["problems"]
+
+
+def test_cli_verify_success_and_failure_output(workspace, tmp_path, capsys):
+    folder, _, bundle = workspace
+    create_bundle(folder, bundle)
+    assert cli.main(["case", "verify", str(bundle)]) == 0
+    assert capsys.readouterr().out.strip() == "bundle verified"
+
+    bad = tmp_path / "bad.zip"
+    bad.write_bytes(b"not a zip archive")
+    assert cli.main(["case", "verify", str(bad)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.strip()
+    assert "bundle verified" not in captured.out
+    assert "Traceback" not in captured.err

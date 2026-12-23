@@ -54,7 +54,7 @@ verify, reproduce and defend. That means:
 
 ## The new standard for username enumeration
 
-Ominis-OSINT 1.5.9 defines the standard that username enumeration should have
+Ominis-OSINT 1.6.0 defines the standard that username enumeration should have
 reached years ago. The standard has ten rules.
 
 ### Rule 1 - HTTP 200 is a claim, not evidence
@@ -151,14 +151,18 @@ TRUE OSINT is testable. Ominis-OSINT ships that proof in every release:
 - **5,087 unique templates** from the 5,110-source catalog swept live with
   synthetic handles; final sweeps after validation hardening produced **0
   confirmed false positives**.
-- **581 regression tests** covering shared validation, live search, PFP
-  verification, email intelligence, the modular SDK, reports, cases and CLI.
+- **605 regression tests** covering shared validation, live search, PFP
+  verification, email intelligence, the modular SDK, reports, cases, evidence
+  bundles and CLI.
 - **Explicit uncertainty everywhere:** `profile_match`, `weak_mention`,
   `not_found`, `blocked`, `error` for profiles; `registered`,
   `not_registered`, `rate_limited`, `unknown` for email probes; `present`,
   `placeholder`, `missing`, `unknown` for profile pictures.
 - **Provenance on findings:** `fetched_at` and `content_sha256` on inspected
   evidence, plus evidence-based identity clusters and verified pivots.
+- **Portable case bundles:** original imported reports are packaged with
+  relative paths and SHA-256/size manifests, then verified offline without
+  extraction for missing, changed or unexpected files.
 - **No manufactured certainty:** placeholder PFPs are never upgraded, blocked
   pages are never called missing, and rate-limited email probes are never
   called "not registered".

@@ -39,6 +39,7 @@ def test_wheel_excludes_stale_modules_and_imports_outside_checkout(tmp_path):
         names = archive.namelist()
         assert not any(name.startswith("src/") for name in names), names
         for name in ["ominis.py", "ominis_src/tools_handler.py", "ominis_src/proxy_handler.py",
+                     "ominis_src/case_bundle.py",
                      "ominis_src/social_platforms.json", "ominis_src/urls.txt"]:
             assert archive.read(name) == (ROOT / name).read_bytes()
 

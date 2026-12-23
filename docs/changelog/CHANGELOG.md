@@ -7,6 +7,51 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.0 - 2026-12-22
+
+### Added
+
+- **Portable case evidence bundles (PR #139 by @Sanket-builds):** new
+  `ominis_src/case_bundle.py` and CLI commands `ominis case bundle <case>
+  --out <zip>` / `ominis case verify <zip>`. Bundles package `case.json`, the
+  original imported JSON reports under `sources/NNNN.json`, and a manifest
+  (`ominis.case-bundle/1`) recording SHA-256 and byte size for every file.
+  Export refuses when a source report is missing or changed since import, or
+  when the destination would overwrite the case file or a source report
+  (including hardlinks and resolved paths).
+- **Offline bundle verification:** `ominis case verify` does not extract
+  files. It validates manifest schema, entry paths, sizes and hashes, checks
+  `case.json` against the manifest source list, and reports missing, changed
+  or unexpected entries with a nonzero exit code.
+- **Atomic case publication and portable imports:** `case.atomic_output`
+  stages `case.json` writes and bundle exports on the destination filesystem
+  before replacing the target, so concurrent readers see the previous complete
+  file and a failed export preserves an existing bundle. `case.add_report`
+  stores absolute report paths locally, while exports rewrite them to relative
+  archive paths; legacy relative paths still fall back to the case directory.
+- **Documentation and tests:** README documents the commands, portability and
+  legacy relative-path behavior, full-report/notes inclusion, offline checks,
+  size limits (8 MiB manifest, 64 MiB case, 512 MiB per report) and the
+  unsigned-manifest limitation. Tests cover portability, same-size tampering,
+  input/hardlink protection, failed-export preservation, atomic publication,
+  missing/unexpected entries, source cross-checks, unsafe/duplicate manifest
+  paths, legacy paths, empty cases, corrupt archives and size limits.
+
+### Changed
+
+- Version bump to 1.6.0 in `ominis_src`, `setup.py`, console/doctor version
+  checks, workstation metadata and release/standards documentation;
+  workstation source remains 1.1.0-compatible.
+- Reference docs now cite 1.6.0 and the updated regression test count.
+
+### Fixed
+
+- `case verify` returns concise failed results instead of tracebacks for
+  missing, corrupt, non-ZIP, truncated or malformed bundles.
+- Case updates no longer expose partial `case.json` writes to readers, and a
+  failed bundle export cannot corrupt an existing bundle or replace evidence
+  inputs.
+
 ## 1.5.9 - 2026-12-16
 
 ### Added
