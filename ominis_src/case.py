@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,11 +53,21 @@ def load_case(path: str | Path) -> dict[str, Any]:
     return data
 
 
+@contextmanager
+def atomic_output(target: Path):
+    """Publish a complete file on the same filesystem, even with concurrent readers."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        staged = Path(folder) / "staged"
+        yield staged
+        staged.replace(target)
+
+
 def save_case(path: str | Path, data: dict[str, Any]) -> Path:
     p = case_path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
     data["updated_at"] = _now()
-    p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with atomic_output(p.resolve()) as staged:
+        staged.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return p
 
 
@@ -76,7 +88,6 @@ def init_case(path: str | Path, name: str = "") -> dict[str, Any]:
         "observations": {"records": [], "profiles": [], "entities": [],
                          "clusters": [], "pivots": []},
     }
-    save_case(p, data)
     _append_timeline(data, "case.init", f"Case created: {data['name']}")
     save_case(p, data)
     return data
@@ -268,7 +279,7 @@ def add_report(path: str | Path, report_path: str | Path, label: str = "") -> di
 
     summary_payload = payload.get("summary") if isinstance(payload.get("summary"), dict) else {}
     source = {
-        "path": str(rp),
+        "path": str(rp.absolute()),
         "sha256": _sha256(rp),
         "imported_at": _now(),
         "query": str(summary_payload.get("query") or payload.get("query")
