@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.0)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.1)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -69,6 +69,12 @@ flow. Ominis rejects that model completely:
 • **Stay Updated:** Track our latest releases and operations.
 
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
+
+## What's new in 1.6.1
+
+- **Documentation and release metadata refresh.** README cleanup, PyPI badge
+  cache-busting and updated package metadata. No engine behaviour changed from
+  1.6.0.
 
 ## What's new in 1.6.0
 
@@ -172,7 +178,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.0**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.1**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)

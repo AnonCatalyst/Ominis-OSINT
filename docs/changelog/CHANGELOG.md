@@ -7,6 +7,14 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.1 - 2026-12-24
+
+### Changed
+
+- Refreshed README and package metadata for the PyPI project page; updated the
+  PyPI badge cache-buster and release metadata.
+- No engine behaviour changed from 1.6.0.
+
 ## 1.6.0 - 2026-12-22
 
 ### Added
