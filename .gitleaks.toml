@@ -4,9 +4,13 @@ title = "Ominis-OSINT gitleaks configuration"
 useDefault = true
 
 [[allowlists]]
-description = "Synthetic 64-hex WIC test fixture used under tests/"
+description = "Synthetic WIC test key fixture under tests/ (repeated 0123456789abcdef pattern)"
+condition = "AND"
+paths = [
+  '''^tests/.*\.py$''',
+]
 regexes = [
-  '''0123456789abcdef(?:0123456789abcdef){3}''',
+  '''0123456789abcdef''',
 ]
 
 [[allowlists]]
