@@ -2,14 +2,15 @@ name: OSINT upstream inventory
 
 # Refreshes docs/osint/UPSTREAM_INVENTORY.* from public GitHub metadata/README
 # counts and opens a PR when upstream data changes. Never executes upstream code.
+# PR branches use a short-lived Ominis Renovate GitHub App token so the PR can
+# trigger normal pull_request checks without top-level write permissions.
 on:
   schedule:
     - cron: "53 4 * * 1"
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   inventory:
@@ -17,9 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
+      - name: Mint app token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Ominis-OSINT
+
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,7 +47,7 @@ jobs:
       - name: Open or update inventory pull request
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           branch: automation/osint-inventory
           base: main
           delete-branch: true
