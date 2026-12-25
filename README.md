@@ -554,6 +554,8 @@ safe, trusted or compliant.
   how Ominis turns raw page observations into classified, explained signals.
 - [Verification Engine Integration Guide](docs/integration/README.md) -
   embedding the modular `ominis_engine` SDK in your own tools and services.
+- [OSINT upstream sources](docs/OSINT_SOURCES.md) - OpenOSINT, OSINT
+  Framework and awesome-osint references with the automated inventory refresh.
 
 ## Development
 

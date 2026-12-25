@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "enabledManagers": ["pip_requirements"],
+  "labels": ["dependencies"],
+  "schedule": ["before 5am on monday"],
+  "prConcurrentLimit": 2,
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "matchManagers": ["pip_requirements"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "python requirements (non-major)",
+      "groupSlug": "python-requirements"
+    }
+  ]
+}

@@ -1,19 +1,8 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    labels: ["dependencies"]
-    commit-message:
-      prefix: "deps"
-    groups:
-      python-runtime:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-
+  # Python requirements are handled by Renovate (see renovate.json) so the two
+  # bots do not open duplicate dependency PRs. Dependabot security updates stay
+  # enabled repository-wide, and Dependabot keeps Actions and Docker current.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

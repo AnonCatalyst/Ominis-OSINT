@@ -1,0 +1,14 @@
+no_progress = true
+max_retries = 2
+timeout = 20
+accept = [200, 206, 429]
+exclude_mail = true
+exclude_path = [
+  "docs/captures/.*",
+  "docs/workstation/captures/.*",
+  "docs/screenshots/index.html",
+]
+exclude = [
+  "^https?://(localhost|127\\.0\\.0\\.1|example\\.com|acme\\.example)(/|$)",
+  "^https?://[^/]*\\.onion(/|$)",
+]

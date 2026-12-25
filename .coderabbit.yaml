@@ -1,0 +1,21 @@
+language: en-US
+early_access: false
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "tests/**"
+      instructions: "Keep tests offline and deterministic; assert behavior and failure paths, never weaken security/validation assertions."
+    - path: "ominis_src/**"
+      instructions: "Preserve evidence-first validation: HTTP 200 alone is never a positive profile match; keep soft-404/login-wall/PFP checks strict. API keys must be read at runtime only; never commit secrets."
+    - path: "docs/**"
+      instructions: "Keep SPR/Software Passport claims honest: registry state is observed, not verified; never claim unverified evidence is safe or verified."
+chat:
+  auto_reply: true

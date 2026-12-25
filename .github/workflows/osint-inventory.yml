@@ -1,0 +1,51 @@
+name: OSINT upstream inventory
+
+# Refreshes docs/osint/UPSTREAM_INVENTORY.* from public GitHub metadata/README
+# counts and opens a PR when upstream data changes. Never executes upstream code.
+on:
+  schedule:
+    - cron: "53 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  inventory:
+    name: Refresh OSINT upstream inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Refresh inventory files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/sync_osint_inventory.py
+
+      - name: Open or update inventory pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/osint-inventory
+          base: main
+          delete-branch: true
+          labels: docs
+          add-paths: |
+            docs/osint/UPSTREAM_INVENTORY.json
+            docs/osint/UPSTREAM_INVENTORY.md
+          commit-message: "docs: refresh OSINT upstream inventory"
+          title: "docs: refresh OSINT upstream inventory"
+          body: |
+            Automated weekly refresh of `docs/osint/UPSTREAM_INVENTORY.*` from public
+            GitHub metadata and README counts for OpenOSINT, OSINT Framework and
+            awesome-osint. No upstream code is executed. Review before merging.

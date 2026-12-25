@@ -11,11 +11,19 @@ maintenance does not depend on someone remembering every recurring chore.
 | `weekly-health.yml` | Weekly schedule, manual | Re-runs the offline suite on Python 3.10/3.12, builds sdist+wheel and runs `twine check` |
 | `publish.yml` | Version tag `v*`, manual | Builds and attests Python distributions (GitHub artifact provenance), publishes GHCR image; manual PyPI job reuses the attested files |
 | `labeler.yml` + `labeler.yml` config | Pull request | Labels PRs by area (`docs`, `tests`, `ci`, `dependencies`, `security`) |
-| `issue-triage.yml` | New/edited issue or PR | Labels issues by area/keywords and `needs-triage` when no type label, labels PR size (`size/XS`..`size/XL`), welcomes first-time reporters/contributors with the offline test command |
+| GitHub App **Ominis OSINT Maintainer** (`/opt/ominis-app/webhook.py`) | Issues, PRs, issue comments via hosted webhook | Applies issue area labels + `needs-triage`, first-time reporter welcome, PR size labels, first-time PR welcome and maintainer `/triage` command; logs minimal delivery metadata + health |
 | `stale.yml` | Weekly schedule, manual | Marks issues/PRs stale after 90 days and closes after 30 more unless pinned/security/keep |
 | `dependency-review.yml` | Pull request | Fails PRs introducing high-severity dependency advisories and comments summary |
 | `scorecard.yml` | Weekly schedule, push to main, branch protection, manual | Runs OpenSSF Scorecard, publishes the score, uploads SARIF and sends it to code scanning |
-| Dependabot (`dependabot.yml`) | Weekly Monday | Groups pip runtime, GitHub Actions and Docker updates into PRs |
+| `gitleaks.yml` | Push, PR, weekly schedule, manual | Full-history Gitleaks v8.30.1 secret scan (official CLI, redacted output) |
+| `pip-audit.yml` | PR on dependency files, weekly schedule, manual | pip-audit 2.10.1 over runtime and test requirements |
+| `links.yml` + `.lychee.toml` | Doc changes, weekly schedule, manual | Lychee link checker for Markdown docs/README |
+| `renovate.yml` + `renovate.json` | Weekly schedule, manual | Self-hosted Renovate runs with the dedicated **Ominis Renovate** GitHub App token; manages `requirements*.txt` updates with low PR concurrency |
+| `osint-inventory.yml` + `tools/sync_osint_inventory.py` | Weekly schedule, manual | Refreshes `docs/osint/UPSTREAM_INVENTORY.*` from public GitHub metadata/README counts for OpenOSINT, OSINT Framework and awesome-osint; opens a PR when changed |
+| Dependabot (`dependabot.yml`) | Weekly Monday | Updates GitHub Actions and Docker dependencies; Python requirements are split to Renovate to avoid duplicate PRs; Dependabot security updates remain enabled |
+| GitHub secret scanning + push protection | Built-in | Enabled at repository level; non-provider/validity checks are requested where plan support allows |
+| CodeRabbit | Pull requests | AI code review configured by `.coderabbit.yaml` (evidence-first validation, offline tests, SPR caveats guardrails) |
+| Dosu (`@dosubot`) | Issues, PRs, discussions | Optional AI maintainer/Q&A; install and configure an Agent in the Dosu dashboard (no repo code is granted write access beyond issues/PRs/discussions) |
 | CodeQL | Push to main, PRs (GitHub default setup) | Static analysis for Python and GitHub Actions |
 | `copilot-setup-steps.yml` | Manual, edits to itself/instructions/requirements | Installs test dependencies, byte-compiles the package and runs fast offline smoke tests so GitHub Copilot coding agent starts ready |
 | `.github/copilot-instructions.md`, `AGENTS.md`, `.github/instructions/`, `.github/prompts/` | Read by Copilot/agents | Project rules, test commands, release checklist, review checklist and reusable prompts for bugfix/release/review |

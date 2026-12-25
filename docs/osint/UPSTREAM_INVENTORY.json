@@ -1,0 +1,48 @@
+{
+  "note": "Observations from public GitHub metadata/README text; no upstream code executed.",
+  "schema": "ominis.osint-upstreams/1",
+  "sources": [
+    {
+      "default_branch": "main",
+      "description": "Open-source OSINT agent: 21 public-source tools behind natural-language chat, an MCP server and a Claude Code plugin. Passive by default, no keys to start.",
+      "license": "MIT",
+      "name": "OpenOSINT",
+      "note": "Open-source OSINT agent: 21 public-source tools behind a natural-language chat and MCP server.",
+      "pushed_at": "2026-12-24T05:40:42Z",
+      "readme_bullet_items": 6,
+      "readme_sha256": "d29b935877525f3c899883b10783a4d60f733b0d96108f85760da4ff90868e24",
+      "readme_unique_links": 77,
+      "repo": "OpenOSINT/OpenOSINT",
+      "stars": 2135,
+      "url": "https://github.com/OpenOSINT/OpenOSINT"
+    },
+    {
+      "default_branch": "master",
+      "description": "OSINT Framework",
+      "license": "MIT",
+      "name": "OSINT Framework",
+      "note": "OSINT Framework taxonomy and tool data.",
+      "pushed_at": "2026-10-31T06:32:06Z",
+      "readme_bullet_items": 2,
+      "readme_sha256": "ac66b9ec57334f5d5eec692e358602815d76b6693e0f8d0bdb3ac6215c0cb166",
+      "readme_unique_links": 6,
+      "repo": "lockfale/OSINT-Framework",
+      "stars": 12679,
+      "url": "https://github.com/lockfale/OSINT-Framework"
+    },
+    {
+      "default_branch": "master",
+      "description": ":scream: A curated list of amazingly awesome OSINT",
+      "license": "NOASSERTION",
+      "name": "awesome-osint",
+      "note": "Curated list of OSINT tools and resources (upstream CC BY-SA 4.0).",
+      "pushed_at": "2026-12-20T06:38:30Z",
+      "readme_bullet_items": 1480,
+      "readme_sha256": "94b56a5f2d72d944c640353e7c005eb6061579f5d0c690a675dbdd0d697a4d4b",
+      "readme_unique_links": 1389,
+      "repo": "jivoi/awesome-osint",
+      "stars": 32118,
+      "url": "https://github.com/jivoi/awesome-osint"
+    }
+  ]
+}

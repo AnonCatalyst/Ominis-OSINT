@@ -1,0 +1,32 @@
+name: Lychee link checker
+
+# Checks Markdown links in docs and README on a weekly schedule and doc changes.
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "**/*.md"
+      - ".lychee.toml"
+      - ".github/workflows/links.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lychee:
+    name: Check documentation links
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --config .lychee.toml --no-progress './**/*.md'
+          fail: true

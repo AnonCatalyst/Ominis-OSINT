@@ -1,0 +1,40 @@
+name: Python dependency audit
+
+# Scheduled pip-audit over the pinned runtime and test dependency sets.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "requirements*.txt"
+      - "setup.py"
+      - ".github/workflows/pip-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    name: pip-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: python -m pip install "pip-audit==2.10.1"
+
+      - name: Audit runtime requirements
+        run: python -m pip_audit -r requirements.txt --strict
+
+      - name: Audit test requirements
+        run: python -m pip_audit -r requirements-test.txt --strict
