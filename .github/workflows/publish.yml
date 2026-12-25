@@ -1,9 +1,10 @@
 name: Release
 
 # Runs only for version tags, so a broken publish job cannot fail every push.
-# The Docker image goes to GitHub Container Registry on every tag. PyPI is
-# manual-only: run this workflow with "publish" enabled once a valid
-# PYPI_API_TOKEN is configured, so a missing or expired token cannot fail a tag.
+# The Docker image goes to GitHub Container Registry on every tag. Python
+# distributions are built in the dist job and get a GitHub artifact provenance
+# attestation; PyPI upload is manual-only (workflow_dispatch with publish) and
+# reuses the exact attested files from that job.
 
 on:
   push:
@@ -50,13 +51,15 @@ jobs:
           docker push "$image:$tag"
           docker push "$image:latest"
 
-  pypi:
-    name: Publish the Python package
-    if: inputs.publish
+  dist:
+    name: Build and attest Python distributions
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,11 +71,54 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build the distribution
-        run: |
-          python -m pip install --upgrade build twine
-          python -m build
-          python -m twine check dist/*
+      - name: Install build tooling
+        run: python -m pip install --upgrade "build==1.6.1" "twine==7.0.0"
+
+      - name: Build the distributions
+        run: python -m build
+
+      - name: Check the distribution metadata
+        run: python -m twine check dist/*
+
+      - name: Attest distribution provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+
+      - name: Upload the distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dist
+          path: dist/*
+          if-no-files-found: error
+
+  pypi:
+    name: Publish the Python package
+    needs: dist
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Download the attested distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist
+
+      - name: Install upload tooling
+        run: python -m pip install --upgrade "twine==7.0.0"
+
+      - name: Check the downloaded distributions
+        run: python -m twine check dist/*
 
       - name: Upload to PyPI
         if: env.PYPI_API_TOKEN != ''
