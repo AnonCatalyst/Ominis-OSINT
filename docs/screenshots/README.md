@@ -12,7 +12,8 @@ can be rebuilt at any time.
 | `02-local-search.png` | Merged DuckDuckGo + Bing results and detected profiles |
 | `03-username-search.png` | 154 platform templates, confirmed profiles, signals |
 | `04-styxnet.png` | StyxNet engine pool, organic results, ranked candidates |
-| `help-menu-umbraforge-1.6.5.png` | UmbraForge-styled overview of the 1.6.5 `ominis --help` menu |
+| `help-menu-styled-1.6.5.png` | Styled overview of the 1.6.5 `ominis --help` menu |
+| `ominis-osint-icon.png` | Ominis-OSINT emblem icon |
 
 Help-menu captures and the plain-text transcript for 1.6.5 are documented in
 [`../HELP_MENU.md`](../HELP_MENU.md).

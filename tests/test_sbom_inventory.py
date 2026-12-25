@@ -56,7 +56,8 @@ def test_help_menu_document_has_real_screenshots():
     assert __version__ == "1.6.5"
     doc = (ROOT / "docs" / "HELP_MENU.md").read_text(encoding="utf-8")
     for name in ("help-menu-1.6.5.png", "help-menu-search-1.6.5.png",
-                 "help-menu-plain-1.6.5.png", "help-menu-umbraforge-1.6.5.png"):
+                 "help-menu-plain-1.6.5.png", "help-menu-styled-1.6.5.png",
+                 "ominis-osint-icon.png"):
         image = ROOT / "docs" / "screenshots" / name
         assert image.exists() and image.stat().st_size > 10_000
         assert name in doc

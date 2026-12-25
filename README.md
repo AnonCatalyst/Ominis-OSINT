@@ -221,6 +221,18 @@ Ominis is free, MIT-licensed, and usable without StyxNet.
 - **A real CLI and a real desktop app.** Scriptable subcommands, exit codes,
   and a `doctor` check, plus a native Qt workstation on Windows.
 
+### Help menu at a glance
+
+<p align="center">
+  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/help-menu-styled-1.6.5.png">
+    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/help-menu-styled-1.6.5.png" alt="Ominis-OSINT 1.6.5 help menu overview" width="800">
+  </a>
+</p>
+
+A styled overview of the real `ominis --help` output from 1.6.5. Raw terminal
+captures and the plain-text transcript are in
+[`docs/HELP_MENU.md`](docs/HELP_MENU.md).
+
 ## WIC integration — StyxNet
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
@@ -242,18 +254,6 @@ The images below are generated from the documented capture runs in
 
 Full gallery: [`docs/screenshots/index.html`](docs/screenshots/index.html).
 How each capture was produced: [`docs/captures/README.md`](docs/captures/README.md).
-
-### Help menu, in the UmbraForge dark
-
-<p align="center">
-  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/help-menu-umbraforge-1.6.5.png">
-    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/help-menu-umbraforge-1.6.5.png" alt="Ominis-OSINT 1.6.5 help menu styled in UmbraForge" width="800">
-  </a>
-</p>
-
-The real `ominis --help` output from 1.6.5, recast with UmbraForge's Nocturne
-palette and forge mark. Raw terminal captures and the plain-text transcript
-are in [`docs/HELP_MENU.md`](docs/HELP_MENU.md).
 
 ## Ominis Investigation Workstation (Windows)
 

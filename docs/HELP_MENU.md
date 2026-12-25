@@ -7,14 +7,14 @@ and support links, followed by normal argparse usage and options and an
 onboarding footer. Usage and options follow the header; the artwork is
 decorative only.
 
-## UmbraForge-styled overview
+## Styled overview
 
-![Ominis 1.6.5 help menu styled in UmbraForge](screenshots/help-menu-umbraforge-1.6.5.png)
+![Ominis 1.6.5 help menu overview](screenshots/help-menu-styled-1.6.5.png)
 
-A branded composition of the same real `ominis --help` output, rendered with
-UmbraForge 0.1.7 on its Nocturne background with the forge mark, ember/violet
-accents and Bahnschrift/Consolas type. It is a styled overview; the raw
-terminal captures follow below.
+A styled composition of the same real `ominis --help` output with the
+[Ominis-OSINT emblem](screenshots/ominis-osint-icon.png) and a dark
+violet/ember palette. It is a styled overview; the raw terminal captures
+follow below.
 
 ## Top-level help (`ominis --help`)
 
