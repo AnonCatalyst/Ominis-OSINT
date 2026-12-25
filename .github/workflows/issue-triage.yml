@@ -1,0 +1,115 @@
+name: Issue triage and PR sizing
+
+# Lightweight maintenance bot: labels issues by area/keywords, labels pull
+# requests by size, and welcomes first-time reporters/contributors.
+on:
+  issues:
+    types: [opened, edited, reopened]
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  issue-triage:
+    name: Triage issues
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Label issues and welcome first-time reporters
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue) return;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const text = `${issue.title || ""}\n${issue.body || ""}`;
+            const rules = [
+              ["docs", /\b(docs?|readme|documentation|changelog|typo|guide)\b/i, "c5def5"],
+              ["tests", /\b(tests?|pytest|fixture|coverage|regression)\b/i, "1d76db"],
+              ["ci", /\b(workflow|github actions|actions|ci|pipeline|release workflow)\b/i, "0e8a16"],
+              ["dependencies", /\b(dependabot|dependenc(y|ies)|requirements|setup\.py|pip|pinned)\b/i, "0366d6"],
+              ["security", /\b(security|secret|token|vulnerab\w*|cve|xss|csrf|auth(?:entication)?)\b/i, "b60205"],
+            ];
+            async function ensureLabel(name, color, description) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                await github.rest.issues.createLabel({ owner, repo, name, color, description });
+              }
+            }
+            const existing = new Set((issue.labels || []).map((l) => typeof l === "string" ? l : l.name));
+            const add = new Set();
+            for (const [label, re] of rules) {
+              if (re.test(text)) add.add(label);
+            }
+            const typeLabels = ["bug", "enhancement", "question"];
+            if (!typeLabels.some((l) => existing.has(l))) add.add("needs-triage");
+            for (const label of add) {
+              if (existing.has(label)) continue;
+              if (label === "needs-triage") await ensureLabel(label, "fbca04", "Awaiting maintainer triage");
+              else await ensureLabel(label, "ededed", "Automated area label");
+              await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: [label] });
+            }
+            const firstTime = ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(issue.author_association);
+            if (context.payload.action === "opened" && firstTime) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: "Thanks for the report. Please do not paste API keys, tokens, proxy credentials or personal data. The offline test command is `python -m pytest -q`; `AGENTS.md` and `.github/copilot-instructions.md` explain the layout and review checklist. A maintainer will triage this soon."
+              });
+            }
+
+  pr-size:
+    name: Size pull request
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Label PR size and welcome first-time contributors
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            let additions = pr.additions;
+            let deletions = pr.deletions;
+            if (additions == null || deletions == null) {
+              const full = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+              additions = full.data.additions;
+              deletions = full.data.deletions;
+            }
+            const total = (additions || 0) + (deletions || 0);
+            const size = total <= 10 ? "size/XS" : total <= 50 ? "size/S" : total <= 250 ? "size/M" : total <= 1000 ? "size/L" : "size/XL";
+            const colors = { "size/XS": "3cbf00", "size/S": "5d9801", "size/M": "b0a000", "size/L": "d97706", "size/XL": "b60205" };
+            async function ensureLabel(name, color) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                await github.rest.issues.createLabel({ owner, repo, name, color, description: "Automated PR size label" });
+              }
+            }
+            const existing = (pr.labels || []).map((l) => typeof l === "string" ? l : l.name);
+            for (const old of existing.filter((l) => l.startsWith("size/") && l !== size)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: old }).catch(() => {});
+            }
+            if (!existing.includes(size)) {
+              await ensureLabel(size, colors[size] || "ededed");
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [size] });
+            }
+            const firstTime = ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association);
+            if (context.payload.action === "opened" && firstTime) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: pr.number,
+                body: "Thanks for the first pull request. Please run `python -m pytest -q` (and `python -m build --wheel` if packaging changed), keep tests offline, and never include secrets or personal data. See `AGENTS.md` and `.github/copilot-instructions.md`."
+              });
+            }

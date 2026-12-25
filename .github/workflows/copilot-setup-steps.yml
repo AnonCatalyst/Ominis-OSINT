@@ -7,6 +7,11 @@ on:
   push:
     paths:
       - ".github/workflows/copilot-setup-steps.yml"
+      - ".github/copilot-instructions.md"
+      - "AGENTS.md"
+      - ".github/instructions/**"
+      - "requirements*.txt"
+      - "setup.py"
 
 permissions:
   contents: read
@@ -15,6 +20,9 @@ jobs:
   copilot-setup-steps:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      QT_QPA_PLATFORM: offscreen
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,3 +44,6 @@ jobs:
 
       - name: Byte-compile the package
         run: python -m compileall -q ominis_src ominis_engine ominis_workstation
+
+      - name: Fast offline smoke tests
+        run: python -m pytest -q tests/test_config.py tests/test_security_config.py tests/test_packaging.py
