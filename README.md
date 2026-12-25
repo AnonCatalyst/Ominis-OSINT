@@ -70,31 +70,6 @@ flow. Ominis rejects that model completely:
 
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
 
-## ⚠️ Notice: PyPI Authentication System Issues & Support Backlog
-
-PyPI's login errors and massive support backlog are directly connected to a
-sustained surge in malicious activity targeting PyPI. The platform is caught in
-a cycle where an explosion of bad actors is overwhelming a critically
-underfunded security and support team, and the security measures put in place
-to stop those bad actors are, in turn, creating the exact errors users are
-hitting.
-
-- PyPI is responding to an organized supply-chain attack: **1,148 flagged
-  typosquat packages on PyPI between January and June 2026** (~190 malicious
-  uploads/month), with info-stealer malware targeting cloud credentials,
-  tokens, browser passwords, SSH keys and environment variables.
-- In **November 2025**, PyPI added email verification for **TOTP logins from
-  new/unrecognized devices**. If that verification email doesn't arrive or the
-  device isn't recognized, users can be stuck in a login loop.
-- PyPI's security and support are critically underfunded (about **1.5 FTE for
-  maintenance/security and 1 FTE for support**), and account-recovery queues
-  have commonly been in the hundreds.
-- **Recommended fix:** move to **passkeys or a WebAuthn security key**, which
-  avoid the TOTP new-device email prompt.
-
-Read the full notice, root-cause breakdown, and practical workarounds:
-[**PYPI-BUG_REPORT.md**](docs/reports/PYPI-BUG_REPORT.md).
-
 ## What's new in 1.6.0
 
 - **Portable case evidence bundles.** `ominis case bundle <case> --out
