@@ -1172,7 +1172,7 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
             continue
         seen.add(key)
         outcome.hits.append(hit)
-    # Verify pending PFP image URLs for confirmed profiles (placeholders and
+    # Verify pending PFP image URLs for matched profiles (placeholders and
     # missing images are never upgraded; duplicates are fetched once).
     try:
         from . import pfp
@@ -1183,7 +1183,7 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
     except Exception:
         pass
     # Cross-profile correlation and next-step pivots are derived only from
-    # confirmed profiles; no additional network requests are made.
+    # matched profiles; no additional network requests are made.
     try:
         from . import correlate
         profile_rows = [{
@@ -1468,7 +1468,7 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 if detections["handles"]:
                     lines.append("- Handles: " + ", ".join(
                         f"`{handle}`" for handle in detections["handles"]))
-                lines.append(f"- Verified leads: **{detections['verified']}** "
+                lines.append(f"- Matched leads: **{detections['verified']}** "
                              f"of {detections['leads']}")
                 lines.append("")
             if outcome.clusters:
@@ -1636,7 +1636,7 @@ def write(outcome: UsernameReport, out_dir: str | Path = "Results",
                 if detections["handles"]:
                     lines.append("Handles: "
                                  + ", ".join(detections["handles"]))
-                lines.append(f"Verified leads: {detections['verified']} of "
+                lines.append(f"Matched leads: {detections['verified']} of "
                              f"{detections['leads']}")
             lines += ["", f"Found {len(outcome.found)} of {len(outcome.hits)} platforms."]
             if include_all:

@@ -539,7 +539,7 @@ class OverviewPage(QWidget):
             raw_results = summary.get("raw_results", 0)
             dedup_results = summary.get("deduplicated_results", 0)
             self.subtitle.setText(
-                f"{summary.get('found', 0)} confirmed profile(s) across "
+                f"{summary.get('found', 0)} matched profile(s) across "
                 f"{summary.get('checked', 0)} checked source(s) · "
                 f"{pages} live page(s) inspected from {raw_results} raw / "
                 f"{dedup_results} deduplicated result(s).")
@@ -1497,7 +1497,7 @@ class MainWindow(QMainWindow):
         clusters = int(summary.get("clusters") or 0)
         pivots = int(summary.get("pivots") or 0)
         self.profiles_caption.setText(
-            f"{len(profiles)} confirmed profile(s) · "
+            f"{len(profiles)} matched profile(s) · "
             f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
             f"{clusters} identity cluster(s) · {pivots} pivot(s) · "
             "signal shows how each one was confirmed")

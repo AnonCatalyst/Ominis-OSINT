@@ -509,7 +509,7 @@ def suggest_pivots(data: dict[str, Any], limit: int = 25) -> list[dict[str, str]
         out.append({"kind": kind, "value": value, "reason": reason})
 
     # Verified metadata pivots imported from username reports come first: they
-    # are grounded in confirmed profile metadata rather than entity heuristics.
+    # are grounded in matched profile metadata rather than entity heuristics.
     for pivot in obs.get("pivots", []) or []:
         if not isinstance(pivot, dict):
             continue

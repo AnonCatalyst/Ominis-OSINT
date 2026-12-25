@@ -361,7 +361,7 @@ def test_search_command_prints_detection_depth(monkeypatch, tmp_path, capsys):
     assert code == cli.EXIT_OK
     assert "Detection signals: Page metadata x1" in out
     assert "Identifiers: acme" in out
-    assert "Verified leads: 1 of 1 profile(s)." in out
+    assert "Matched leads: 1 of 1 profile(s)." in out
 
 
 def test_username_command_prints_detection_depth(monkeypatch, tmp_path, capsys):
@@ -386,7 +386,7 @@ def test_username_command_prints_detection_depth(monkeypatch, tmp_path, capsys):
     assert "[found] https://github.com/acme (GitHub) - acme, confidence 90, Page metadata" in out
     assert "Detection signals: Page metadata x1" in out
     assert "Identifiers: acme" in out
-    assert "Verified leads: 1 of 1 profile(s)." in out
+    assert "Matched leads: 1 of 1 profile(s)." in out
 
 
 def test_search_fails_before_network_when_out_is_a_file(monkeypatch, tmp_path, capsys):

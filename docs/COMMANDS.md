@@ -201,7 +201,7 @@ ominis proxy harvest --limit 50 --out config/valid_proxies.txt
 
 Checks engine version, Python, platform catalog, required imports, TLS CA,
 direct HTTPS connectivity, StyxNet key source/kind, StyxNet endpoint and the
-local StyxNet courtesy quota. The key itself is never printed.
+local StyxNet courtesy quota. The key itself is not printed.
 
 ```sh
 ominis doctor
@@ -308,8 +308,8 @@ the output directory.
 | `OMINIS_PLAIN_HELP` | Set truthy to skip ASCII art in help | off |
 | `OMINIS_ASCII_ART` | Set truthy to force ASCII art (overrides Arch fallback) | off |
 
-Arguments always win over environment variables. Secrets are resolved at
-runtime only and are never written to reports or printed.
+Arguments take precedence over environment variables. Secrets are resolved at
+runtime only and are not written to reports or printed.
 
 ## StyxNet guide and troubleshooting
 
@@ -330,12 +330,14 @@ runtime only and are never written to reports or printed.
   (it shows the key source and kind without revealing the key) and request a
   key at <https://discord.gg/Rh2mzmMjMp>.
 - **Proxy and TLS:** environment proxies are ignored unless `--use-env-proxy`
-  is passed; explicit `--proxy`/`--proxy-file` pools are never silently
+  is passed; explicit `--proxy`/`--proxy-file` pools are not silently
   bypassed. Set `SSL_CERT_FILE` for a private CA.
 
 ## Related documentation
 
 - [`README.md`](../README.md) - quick start and project overview
+- [`docs/HELP_MENU.md`](HELP_MENU.md) - screenshots of the branded help menu
+- [`docs/SBOM.md`](SBOM.md) - SBOM component counts and licence inventory
 - [`docs/STYXNET_INTEGRATION.md`](STYXNET_INTEGRATION.md) - upstream StyxNet notes
 - [`docs/MAINTENANCE.md`](MAINTENANCE.md) - automation, security scans and release flow
 - [`docs/legal/CONTRIBUTING.md`](legal/CONTRIBUTING.md) - development setup and PR rules

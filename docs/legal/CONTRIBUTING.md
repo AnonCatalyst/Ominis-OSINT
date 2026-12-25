@@ -1,6 +1,6 @@
 # Contributing to Ominis-OSINT
 
-Thanks for helping. Ominis is a privacy-first, fully open-source OSINT helper.
+Thanks for helping. Ominis is a privacy-first, open-source OSINT helper.
 The project has no paid tier, no account and no licence check; contributions are
 held to the same standard as the maintainers' own changes.
 

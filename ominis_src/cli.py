@@ -553,7 +553,7 @@ def _username_lane(args: argparse.Namespace, username: str,
             f"{name} {count}"
             for name, count in detections["strengths"].items()))
     if detections["leads"]:
-        print(f"Verified leads: {detections['verified']} of "
+        print(f"Matched leads: {detections['verified']} of "
               f"{detections['leads']} profile(s).")
     counts = outcome.signal_counts()
     if any(counts.values()):
@@ -789,7 +789,7 @@ def cmd_search(args: argparse.Namespace) -> int:
                 f"{name} {count}"
                 for name, count in detections["strengths"].items()))
         if detections["leads"]:
-            print(f"Verified leads: {detections['verified']} of "
+            print(f"Matched leads: {detections['verified']} of "
                   f"{detections['leads']} profile(s).")
         if outcome.records:
             print(f"Results resolving to a profile: {detections['resolved']} of "
@@ -893,7 +893,7 @@ def cmd_username(args: argparse.Namespace) -> int:
             f"{name} {count}"
             for name, count in detections["strengths"].items()))
     if detections["leads"]:
-        print(f"Verified leads: {detections['verified']} of "
+        print(f"Matched leads: {detections['verified']} of "
               f"{detections['leads']} profile(s).")
     counts = outcome.signal_counts()
     if any(counts.values()):

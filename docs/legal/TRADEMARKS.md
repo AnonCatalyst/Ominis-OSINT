@@ -45,7 +45,7 @@ is a fork. "Based on Ominis-OSINT (MIT)" is fine; "Ominis-OSINT Pro" is not.
 
 Paid add-ons, licence keys and any "Pro" branding are proprietary and are not
 covered by the MIT licence of this repository. Every public build in this
-repository remains complete and fully open source.
+repository remains complete and open source.
 
 ## Reporting impersonation
 

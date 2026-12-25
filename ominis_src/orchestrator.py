@@ -105,7 +105,7 @@ class StructuredReport:
         return rows
 
     def ensure_correlation(self) -> None:
-        """Populate clusters/pivots from confirmed profiles (no network)."""
+        """Populate clusters/pivots from matched profiles (no network)."""
         if self.clusters or self.pivots:
             return
         rows = self._correlation_rows()

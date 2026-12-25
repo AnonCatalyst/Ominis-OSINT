@@ -20,7 +20,7 @@ an observation that has been:
 5. **scored** for strength and confidence.
 
 Signal identification is the discipline of doing that consistently. It is where
-most username tools fail: they stop at capture and pretend the raw observation
+simple checkers can stop at capture and mistake a raw observation
 is already a conclusion.
 
 Ominis-OSINT makes signal identification a first-class layer shared by both
@@ -37,24 +37,24 @@ Ominis separates two questions that are often blurred together:
   (`metadata`, `structured`, `redirect`, `body`, `canonical`, `url`,
   `registry`, `styxnet`, ...).
 
-A result row can therefore say both **"this is a confirmed profile"** and
+A result row can therefore say both **"this looks like a profile match"** and
 **"it was confirmed by handle-bound metadata plus rendered profile content"**.
 That is a signal chain, not a boolean.
 
 ### 2.1 Verification signals
 
-Every checked row receives exactly one of five labels:
+Each checked row receives one of five labels:
 
 | Signal | Meaning | What an analyst should do |
 | --- | --- | --- |
-| `profile_match` | The page passed all false-positive gates and carries handle-bound profile evidence. | Treat as a verified lead; inspect extracted identity fields and evidence detail. |
+| `profile_match` | The page passed the configured false-positive checks and carries handle-bound profile evidence. | Treat as a lead to review; inspect extracted identity fields and evidence detail. |
 | `weak_mention` | The handle appears on the page, but there is not enough profile evidence to confirm an account. | Treat as a lead only; do not report as an existing profile without independent confirmation. |
 | `not_found` | The page was fetched and rejected by validation, or no profile evidence for the handle exists. | Record as a negative/rejected observation together with its reason. |
 | `blocked` | Access was blocked by a bot challenge, login/auth wall, CAPTCHA, rate limit or server denial. | Do not interpret as a profile or as proof of absence; retry later or through another source. |
 | `error` | Network/HTTP failure or timeout prevented evaluation. | Do not interpret as absence; retry or note the failure. |
 
 The distinction between `not_found`, `blocked` and `error` is essential. Many
-tools collapse all three into "not found", which quietly fabricates certainty.
+some tools collapse these into "not found", which can hide important uncertainty.
 
 ### 2.2 Detection signals and strength
 
@@ -64,7 +64,7 @@ match. Strength is bucketed for triage:
 | Detection signal | Typical meaning | Strength |
 | --- | --- | --- |
 | `redirect` | Redirect landed on a profile URL and the destination page carried content evidence for the handle. | strong |
-| `canonical` | Canonical URL supports the handle (supporting evidence only; never confirms alone). | strong |
+| `canonical` | Canonical URL supports the handle (supporting evidence only; does not confirm alone). | strong |
 | `structured` | Explicit structured identity data names the handle (e.g. profile identity keys in page data or JSON-LD). | strong |
 | `metadata` | Handle appears in page title/OG title or metadata, supported by rendered profile content. | strong |
 | `body` | Handle appears in visible profile-like content with profile context. | medium |
@@ -75,7 +75,7 @@ match. Strength is bucketed for triage:
 | `checked` | Checked, no match. | none |
 
 The engine also assigns a numeric `confidence` (0-100) used for ordering, and a
-plain-language `detail` that explains the decision. Confidence never replaces
+plain-language `detail` that explains the decision. Confidence does not replace
 the signal label; it ranks leads within a signal class.
 
 ## 3. The Ominis signal-identification pipeline
@@ -99,7 +99,7 @@ When a response body is received, the evidence row records:
 - `fetched_at` - UTC timestamp of inspection;
 - `content_sha256` - SHA-256 of the inspected body.
 
-This binds the signal to the exact content that produced it.
+This associates the signal with the captured content where available.
 
 ### Step 3 - Hard rejection gates
 
@@ -188,16 +188,16 @@ the `signal` plus `detail` for every inspected result page.
 
 ### Step 7 - Enrich, correlate and pivot
 
-Confirmed profiles are enriched with the identity fields above. Then:
+Matched profiles are enriched with the identity fields above. Then:
 
-- **Identity clusters** are built only from confirmed profiles sharing strong
+- **Identity clusters** are built only from matched profiles sharing strong
   evidence - matching email, non-placeholder avatar path, external link,
   cross-linked social handle, non-generic display name, or long matching bio.
   Each cluster carries `reasons` and a confidence score.
-- **Pivots** are extracted only from verified profile metadata - emails,
+- **Pivots** are extracted from profile metadata where present - emails,
   external domains, URLs and alternate social handles - deduplicated, with the
   searched handle excluded.
-- Unrelated accounts, generic names and placeholder avatars are never merged.
+- Unrelated accounts, generic names and placeholder avatars are not treated as strong links.
 
 ## 4. Worked example: rejecting a 200-only "hit"
 
@@ -232,7 +232,7 @@ Other real classes handled the same way:
 
 ## 5. Signal identification in reports
 
-Every Ominis format carries the signal chain:
+Ominis formats carry the signal chain:
 
 - **JSON / JSONL** - per-profile fields include `signal`, `detail`, `match`,
   `confidence`, `fetched_at`, `content_sha256`; top-level `clusters` and
@@ -285,16 +285,16 @@ Correlation rows explain *why* profiles were linked:
 Signal identification is a decision aid, not an oracle.
 
 - **Escalate `profile_match`** only after reading `signal`, `detail`,
-  extracted identity metadata and provenance. A strong match is a verified
-  lead, not proof of identity or intent.
-- **Keep `weak_mention` separate** from confirmed profiles. It is context or a
-  possible lead; it must not be reported as an existing account.
+  extracted identity metadata and provenance. A strong match is a lead for
+  review, not proof of identity or intent.
+- **Keep `weak_mention` separate** from `profile_match` rows. It is context or a
+  possible lead; it should not be reported as an existing account.
 - **Do not turn `blocked` or `error` into "not found".** Record them as
   unknown outcomes and retry when appropriate.
 - **Use clusters as hypotheses.** A shared email, avatar, link, cross-linked
   handle or matching name/bio supports a link; review the listed reasons and
   confidence before treating accounts as one identity.
-- **Follow pivots through verification.** Pivots are next-step search inputs,
+- **Follow pivots with further checks.** Pivots are next-step search inputs,
   not findings. Each new pivot must pass the same signal identification.
 - **Timestamp matters.** A profile can disappear, change or be renamed;
   `fetched_at` and `content_sha256` preserve what was observed at the time.
@@ -307,12 +307,13 @@ Signal identification is a decision aid, not an oracle.
 A template sweeper's output is a raw observation: "the server did not return
 404". It has no rejection reason, no evidence class, no distinction between a
 missing account, a blocked page, an app shell and a real profile. Calling that
-output "found" skips every step that turns observation into intelligence.
+an output of "found" based only on a status code can skip the checks that
+help separate observations from useful leads.
 
 Ominis-OSINT treats signal identification as the core of the engine: reject
-what is not a profile, confirm what is with handle-bound evidence, explain every
-decision, record provenance, correlate only confirmed identities, and report
+what is unlikely to be a profile, explain decisions, record provenance where
+available, correlate profiles with shared evidence, and report
 honestly when the answer is unknown.
 
-That is the standard behind [TRUE OSINT](README.md) and
-[The New Standard](../The%20New%20Standard/README.md).
+These are the project guidelines behind [Evidence-First OSINT](README.md) and
+[Evidence-First Approach](../approach/README.md).

@@ -16,7 +16,7 @@ We are prioritizing stability, precision, and quality over speed. The recent `v1
 ## 💎 WHAT THIS MEANS FOR YOU
 
 - **A Better Tool:** The extra time ensures that the core logic, proxy rotation, and data extraction are operating at peak efficiency.
-- **Continued Free Access:** As always, the core functionality of Ominis-OSINT will remain fully open-source, free, and offline-first.
+- **Continued Free Access:** As always, the core functionality of Ominis-OSINT will remain open-source, free, and local-first.
 
 We appreciate your patience. The community's support since the `v1.0.0` drop has been incredible, and we are committed to delivering a tool that lives up to the standard you expect from WinterGateIC.
 

@@ -112,7 +112,7 @@ def test_txt_and_markdown_include_the_summary(tmp_path):
     assert "Detections" in text
     assert "Page metadata x1" in text
     assert "Handle: acme" in text
-    assert "Verified: yes" in text
+    assert "Matched: yes" in text
     markdown = written["md"].read_text(encoding="utf-8")
     assert markdown.startswith("# Ominis Identity Verification Engine search: `Acme Corp`")
     assert "- Results: **2**" in markdown

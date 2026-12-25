@@ -442,7 +442,7 @@ def build_clusters(profiles: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]
 def suggest_pivots(profiles: Iterable[Mapping[str, Any]],
                    searched_username: str = "",
                    limit: int = 25) -> list[dict[str, Any]]:
-    """Suggest next-step pivots from verified profile metadata."""
+    """Suggest next-step pivots from matched profile metadata."""
     from ominis_src import correlate
     return correlate.suggest_pivots(profiles, searched_username=searched_username,
                                     limit=limit)

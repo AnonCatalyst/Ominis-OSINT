@@ -1,7 +1,7 @@
 """Profile-picture (PFP) validation for username verification.
 
 The engine must never label a placeholder, default or generic avatar as a
-verified profile photo, and must never claim an account has no picture when
+matched profile photo, and must never claim an account has no picture when
 the image simply could not be checked.  This module provides:
 
 * static classification of avatar URLs (missing / placeholder / unknown);
@@ -193,7 +193,7 @@ def classify_image_bytes(data: bytes, content_type: str = "") -> dict[str, Any]:
         return _result("unknown", "Avatar URL returned an empty response.")
     if _looks_svg(data, content_type):
         return _result("placeholder",
-                       "SVG/vector image is treated as a placeholder/icon, not a verified profile photo.")
+                       "SVG/vector image is treated as a placeholder/icon, not a matched profile photo.")
     info = image_info(data, content_type)
     if info is None:
         ctype = (content_type or "").split(";", 1)[0].strip().lower()

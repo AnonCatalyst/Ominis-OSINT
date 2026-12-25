@@ -6,7 +6,7 @@ not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
 - Workstation version: **1.1.0**
-- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.4** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
+- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.5** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -127,7 +127,7 @@ More: [username profiles](screenshots/05-username-profiles.png),
 ## Page inspection
 
 Web searches fetch the top result pages by default and record what each page
-itself proves. The case panel controls the pass:
+shows. The case panel controls the pass:
 
 - **Read result pages and verify profiles** turns the pass on or off.
 - **Pages to inspect** caps how many of the top results are fetched.
@@ -181,7 +181,7 @@ controls:
   `ALL_PROXY`, but only while the pool control is enabled. Without it, those
   variables are ignored, so a stale value cannot silently empty a run.
 
-An explicit pool is never bypassed. If every endpoint fails, the request fails
+An explicit pool is not silently bypassed. If the available endpoints fail, the request fails
 and the activity log says so. **Environment check** tests the direct route and
 shows whether proxy variables are set without printing their values (they can
 contain credentials).

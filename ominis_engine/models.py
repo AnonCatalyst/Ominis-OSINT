@@ -225,5 +225,5 @@ class VerificationResult:
                                   include_all=include_all)
 
     def map(self, fn: Any) -> list[Any]:
-        """Map an integration callback over the confirmed profile findings."""
+        """Map an integration callback over the matched profile findings."""
         return [fn(profile) for profile in self.profiles]

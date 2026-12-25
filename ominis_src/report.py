@@ -139,7 +139,7 @@ class SearchReport:
         """Roll up what the scan proved and what the platform rules found.
 
         This is the same depth the workstation shows in its detection line:
-        which signals confirmed a page, how many leads were verified, the
+        which signals supported a page, how many profiles matched, the
         categories they belong to, and the handles that were read from them.
         """
         scanned = [record for record in self.records if record.scanned]
@@ -254,7 +254,7 @@ def write_txt(report: SearchReport, path: Path) -> Path:
         if record.signal:
             lines.append(f"Signal: {SIGNAL_LABELS.get(record.signal, record.signal)}")
         if record.matched:
-            lines.append("Verified: yes")
+            lines.append("Matched: yes")
         if record.detail:
             lines.append(f"Detail: {record.detail}")
         if record.error:
@@ -288,7 +288,7 @@ def write_txt(report: SearchReport, path: Path) -> Path:
             lines.append("Lead strength: " + ", ".join(
                 f"{name} {count}"
                 for name, count in detections["strengths"].items()))
-        lines.append(f"Verified leads: {detections['verified']} of "
+        lines.append(f"Matched leads: {detections['verified']} of "
                      f"{detections['leads']}")
         if report.records:
             lines.append("Results resolving to a profile: "
@@ -313,7 +313,7 @@ def write_txt(report: SearchReport, path: Path) -> Path:
             if source:
                 lines.append(f"  Source: {source}")
             if profile.get("verified"):
-                lines.append("  Verified: yes")
+                lines.append("  Matched: yes")
             if profile.get("status"):
                 lines.append(f"  HTTP: {profile.get('status')}")
     if report.errors:
@@ -342,7 +342,7 @@ def write_markdown(report: SearchReport, path: Path) -> Path:
         if record.signal:
             lines.append(f"  Signal: **{SIGNAL_LABELS.get(record.signal, record.signal)}**  ")
         if record.matched:
-            lines.append("  Verified: **yes**  ")
+            lines.append("  Matched: **yes**  ")
         if record.detail:
             lines.append(f"  {record.detail}  ")
         if record.error:
@@ -377,7 +377,7 @@ def write_markdown(report: SearchReport, path: Path) -> Path:
             lines.append("- Lead strength: " + ", ".join(
                 f"{name} **{count}**"
                 for name, count in detections["strengths"].items()))
-        lines.append(f"- Verified leads: **{detections['verified']}** of "
+        lines.append(f"- Matched leads: **{detections['verified']}** of "
                      f"{detections['leads']}")
         if report.records:
             lines.append(f"- Results resolving to a profile: "
@@ -468,7 +468,7 @@ def write_html(report: SearchReport, path: Path) -> Path:
     cards = [
         ("Results", summary.get("results", 0)),
         ("Profiles", summary.get("profiles", 0)),
-        ("Verified", detections.get("verified", 0)),
+        ("Matched", detections.get("verified", 0)),
         ("Scanned", summary.get("scanned", 0)),
         ("Page matches", summary.get("page_matches", 0)),
         ("Entities", summary.get("entities", 0)),

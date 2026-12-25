@@ -11,7 +11,7 @@ It provides:
   catalog or your own custom source templates, including PFP validation;
 - email validation/classification and public metadata/registration resolution;
 - local HTML page-evidence validation with no network I/O;
-- stable `ominis.verification/1` result data with confirmed profiles,
+- stable `ominis.verification/1` result data with matched profiles,
   clusters, pivots, signals, reasons and forensic provenance;
 - lifecycle events, progress callbacks and post-processing plugins;
 - batch verification with bounded concurrency;
@@ -35,7 +35,7 @@ from ominis_engine import verify_username
 
 result = verify_username("acme", timeout=10)
 print(result.username)
-print(len(result.profiles), "verified profile(s)")
+print(len(result.profiles), "matched profile(s)")
 
 for profile in result.profiles:
     print(profile.platform, profile.url, profile.signal, profile.detail)

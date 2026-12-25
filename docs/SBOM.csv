@@ -1,0 +1,129 @@
+kind,ecosystem,name,version_or_ref,source,license_observed,license_source,syft_visible
+package,PyPI,aiohappyeyeballs,2.7.1,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,PSF-2.0,PyPI license,yes
+package,PyPI,aiohttp,3.14.5,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache-2.0 AND MIT,PyPI license_expression,yes
+package,PyPI,aiosignal,1.4.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache 2.0,PyPI license,yes
+package,PyPI,anyio,4.16.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,attrs,26.1.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,beautifulsoup4,4.15.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT License,PyPI license,yes
+package,PyPI,certifi,2026.11.20,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-pip-audit.txt;requirements-fuzz.txt,MPL-2.0,PyPI license,yes
+package,PyPI,colorama,0.4.6,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-fuzz.txt,BSD License,PyPI classifier,no
+package,PyPI,frozenlist,1.8.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache-2.0,PyPI license,yes
+package,PyPI,h11,0.16.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license,yes
+package,PyPI,h2,4.4.1,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,hpack,4.2.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,httpcore,1.0.9,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,httpx,0.29.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,hyperframe,6.2.1,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,idna,3.22,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-pip-audit.txt;requirements-fuzz.txt,BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,multidict,7.3.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,propcache,0.5.4,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache-2.0,PyPI license,yes
+package,PyPI,socksio,1.0.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT License,PyPI classifier,no
+package,PyPI,soupsieve,4.1.6,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,typing-extensions,4.16.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-pip-audit.txt;requirements-fuzz.txt,PSF-2.0,PyPI license_expression,yes
+package,PyPI,urllib3,2.8.1,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-pip-audit.txt;requirements-fuzz.txt,MIT,PyPI license_expression,yes
+package,PyPI,validators,0.36.0,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,MIT,PyPI license,yes
+package,PyPI,yarl,1.25.1,requirements.txt;requirements-test.txt;requirements-workstation-test.txt;requirements-fuzz.txt,Apache-2.0,PyPI license,yes
+package,PyPI,build,1.6.1,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,cffi,2.1.1,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt,MIT-0,PyPI license_expression,yes
+package,PyPI,cryptography,51.0.1,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt,Apache-2.0 OR BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,iniconfig,2.3.1,requirements-test.txt;requirements-workstation-test.txt,MIT,PyPI license_expression,yes
+package,PyPI,packaging,26.4,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-pip-audit.txt,Apache-2.0 OR BSD-2-Clause,PyPI license_expression,yes
+package,PyPI,pluggy,1.7.0,requirements-test.txt;requirements-workstation-test.txt,MIT,PyPI license,yes
+package,PyPI,pycparser,3.12,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt,BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,pygments,2.21.1,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt;requirements-pip-audit.txt,BSD-2-Clause,PyPI license_expression,yes
+package,PyPI,pyproject-hooks,1.3.3,requirements-test.txt;requirements-workstation-test.txt;requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,pytest,9.2.0,requirements-test.txt;requirements-workstation-test.txt,MIT,PyPI license_expression,yes
+package,PyPI,pytest-asyncio,1.5.0,requirements-test.txt;requirements-workstation-test.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,setuptools,84.2.1,requirements-test.txt;requirements-workstation-test.txt,MIT,PyPI license_expression,yes
+package,PyPI,trustme,1.2.1,requirements-test.txt;requirements-workstation-test.txt,MIT OR Apache-2.0,PyPI license,yes
+package,PyPI,wheel,0.48.0,requirements-test.txt;requirements-workstation-test.txt,MIT,PyPI license_expression,yes
+package,PyPI,pyside6,6.12.1,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,pyside6-addons,6.12.1,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,pyside6-essentials,6.12.1,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,pyside6-pdf,6.12.1.140,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,pyside6-webengine,6.12.1.140,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,shiboken6,6.12.1,requirements-workstation-test.txt,LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only,PyPI license_expression,yes
+package,PyPI,backports-tarfile,1.2.0,requirements-build.txt,MIT License,PyPI classifier,no
+package,PyPI,charset-normalizer,3.5.3,requirements-build.txt;requirements-pip-audit.txt,MIT,PyPI license,yes
+package,PyPI,docutils,0.23.2,requirements-build.txt,BSD License; GNU General Public License (GPL); Public Domain,PyPI classifier,no
+package,PyPI,id,1.6.1,requirements-build.txt,Apache Software License,PyPI classifier,no
+package,PyPI,importlib-metadata,10.2.0,requirements-build.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,jaraco-classes,3.4.0,requirements-build.txt,MIT License,PyPI classifier,no
+package,PyPI,jaraco-context,6.1.2,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,jaraco-functools,4.6.0,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,jeepney,0.9.0,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,keyring,25.7.0,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,lazy-importer,0.1.0,requirements-build.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,markdown-it-py,4.4.0,requirements-build.txt;requirements-pip-audit.txt,MIT License,PyPI classifier,no
+package,PyPI,mdurl,0.1.2,requirements-build.txt;requirements-pip-audit.txt,MIT License,PyPI classifier,no
+package,PyPI,more-itertools,11.2.1,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,nh3,0.3.8,requirements-build.txt,MIT,PyPI license,yes
+package,PyPI,pywin32-ctypes,0.2.3,requirements-build.txt,BSD-3-Clause,PyPI license,yes
+package,PyPI,readme-renderer,46.0,requirements-build.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,requests,2.34.2,requirements-build.txt;requirements-pip-audit.txt,Apache-2.0,PyPI license,yes
+package,PyPI,requests-toolbelt,1.0.0,requirements-build.txt,Apache 2.0,PyPI license,yes
+package,PyPI,rfc3986,2.0.0,requirements-build.txt,Apache 2.0,PyPI license,yes
+package,PyPI,rich,15.0.0,requirements-build.txt;requirements-pip-audit.txt,MIT,PyPI license,yes
+package,PyPI,secretstorage,3.5.0,requirements-build.txt,BSD-3-Clause,PyPI license_expression,yes
+package,PyPI,twine,7.0.0,requirements-build.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,zipp,4.1.2,requirements-build.txt,MIT,PyPI license_expression,yes
+package,PyPI,boolean-py,5.0,requirements-pip-audit.txt,BSD-2-Clause,PyPI license,yes
+package,PyPI,cachecontrol,0.15.0,requirements-pip-audit.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,cyclonedx-python-lib,11.14.0,requirements-pip-audit.txt,Apache-2.0,PyPI license,yes
+package,PyPI,defusedxml,0.7.1,requirements-pip-audit.txt,PSFL,PyPI license,yes
+package,PyPI,filelock,4.7.0,requirements-pip-audit.txt,MIT,PyPI license_expression,yes
+package,PyPI,license-expression,30.4.4,requirements-pip-audit.txt,Apache-2.0,PyPI license,yes
+package,PyPI,msgpack,1.2.4,requirements-pip-audit.txt,Apache-2.0,PyPI license_expression,yes
+package,PyPI,packageurl-python,0.17.6,requirements-pip-audit.txt,MIT,PyPI license,yes
+package,PyPI,pip,26.3.1,requirements-pip-audit.txt,MIT,PyPI license_expression,yes
+package,PyPI,pip-api,0.0.35,requirements-pip-audit.txt,Apache Software License,PyPI classifier (license field is long text),no
+package,PyPI,pip-audit,2.10.1,requirements-pip-audit.txt,Apache Software License,PyPI classifier,no
+package,PyPI,pip-requirements-parser,32.0.1,requirements-pip-audit.txt,MIT,PyPI license,yes
+package,PyPI,platformdirs,4.16.0,requirements-pip-audit.txt,MIT,PyPI license_expression,yes
+package,PyPI,py-serializable,2.2.0,requirements-pip-audit.txt,Apache-2.0,PyPI license,yes
+package,PyPI,pyparsing,3.3.4,requirements-pip-audit.txt,MIT,PyPI license_expression,yes
+package,PyPI,sortedcontainers,2.4.0,requirements-pip-audit.txt,Apache 2.0,PyPI license,yes
+package,PyPI,tomli,2.5.0,requirements-pip-audit.txt,MIT,PyPI license_expression,yes
+package,PyPI,tomli-w,1.2.0,requirements-pip-audit.txt,MIT License,PyPI classifier,no
+package,PyPI,atheris,3.1.0,requirements-fuzz.txt,Apache-2.0,GitHub API license from google/atheris (PyPI field missing),no
+github-action,github-actions,actions/create-github-app-token,acaece7d8da19e4b5d04e168913c70a76932682e,.github/workflows/app-maintenance.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/github-script,3a2844b7e9c422d3c10d287c895573f7108da1b3,.github/workflows/app-maintenance.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/copilot-setup-steps.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/copilot-setup-steps.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/demo.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/demo.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/upload-artifact,cf430e030ddbb5b0abf93d22962f4752f3646cd9,.github/workflows/demo.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/dependency-review-action,bbc44d14a204704ccc493733616cd1e93a0321ec,.github/workflows/dependency-review.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/fuzz.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/fuzz.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/gitleaks.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/hadolint.yml,MIT,GitHub API license,no
+github-action,github-actions,hadolint/hadolint-action,2332a7b74a6de0dda2e2221d575162eba76ba5e5,.github/workflows/hadolint.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/labeler,bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13,.github/workflows/labeler.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/links.yml,MIT,GitHub API license,no
+github-action,github-actions,lycheeverse/lychee-action,e7477775783ea5526144ba13e8db5eec57747ce8,.github/workflows/links.yml,Apache-2.0,GitHub API license,no
+github-action,github-actions,actions/create-github-app-token,acaece7d8da19e4b5d04e168913c70a76932682e,.github/workflows/osint-inventory.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/osint-inventory.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/osint-inventory.yml,MIT,GitHub API license,no
+github-action,github-actions,peter-evans/create-pull-request,197560e40247a4a511e4a792e6dbcfbcabd37b03,.github/workflows/osint-inventory.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/pip-audit.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/pip-audit.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/publish.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/publish.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/attest-build-provenance,4d101475d8b20a2381f78447822ac1eab6504dd8,.github/workflows/publish.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/upload-artifact,cf430e030ddbb5b0abf93d22962f4752f3646cd9,.github/workflows/publish.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/download-artifact,9000827ccba6bdab643e8b6fd33ac0654aef8333,.github/workflows/publish.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/create-github-app-token,acaece7d8da19e4b5d04e168913c70a76932682e,.github/workflows/readme-badge.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/readme-badge.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/create-github-app-token,acaece7d8da19e4b5d04e168913c70a76932682e,.github/workflows/renovate.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/renovate.yml,MIT,GitHub API license,no
+github-action,github-actions,renovatebot/github-action,6207c0d561960041bfbfef7521f6603c895b286a,.github/workflows/renovate.yml,NOASSERTION,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/scorecard.yml,MIT,GitHub API license,no
+github-action,github-actions,ossf/scorecard-action,23f22cd43608bae7a1f1fa2603d7314dee9538a5,.github/workflows/scorecard.yml,Apache-2.0,GitHub API license,no
+github-action,github-actions,actions/upload-artifact,cf430e030ddbb5b0abf93d22962f4752f3646cd9,.github/workflows/scorecard.yml,MIT,GitHub API license,no
+github-action,github-actions,github/codeql-action/upload-sarif,536ab0cf61cdc964bbc218ac93b5274e7c297b2c,.github/workflows/scorecard.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/stale,4391f3da665fdf50b6810c1a66712fb9ba21aa93,.github/workflows/stale.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/tests.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/tests.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/checkout,3d3c42e5aac5ba805825da76410c181273ba90b1,.github/workflows/weekly-health.yml,MIT,GitHub API license,no
+github-action,github-actions,actions/setup-python,6d4fd22b20465ccc0f7354476588e8df7c9ca0e0,.github/workflows/weekly-health.yml,MIT,GitHub API license,no

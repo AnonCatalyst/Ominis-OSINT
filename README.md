@@ -1,8 +1,9 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.4)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.5)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
 
 **Ominis-OSINT has evolved from its original "Web Hunter" form into a full
 Identity Verification Engine.** It started as a helper for finding online
@@ -20,55 +21,94 @@ the [WinterGate Intelligence Collective](https://wintergate.org).
 > pages, but a search can still be intrusive. You are responsible for the law,
 > the site's terms, and the people whose data you touch.
 
-## The bar just moved
+## Design approach
 
-**Ominis-OSINT is not a template sweeper with a nicer UI. It is an Identity
-Verification Engine built on one rule: HTTP 200 is a claim, not evidence.**
+Ominis-OSINT adds page-level checks to public-source lookups. It treats an
+HTTP 200 response as a claim to inspect rather than proof of an account, and
+records whether a result was matched, only weakly mentioned, not found,
+blocked or errored. Third-party sites change their markup, access controls and
+anti-bot behaviour frequently; signals describe the inspected response at
+fetch time and are not a guarantee about an account or a person.
 
-Brute-force username sweepers call any non-404 response a hit and leave you to
-clean up the false positives. Holehe-era email checks force binary
-"exists / not exists" answers even when a site rate-limits you or changes its
-flow. Ominis rejects that model completely:
+- **Platform catalog:** the shipped catalog lists 5,110 sources. Availability,
+  markup and validation outcomes vary by site and change over time. Validation
+  rules and regression tests are development checks, not a warranty of zero
+  false positives.
+- **Five result states:** `profile_match`, `weak_mention`, `not_found`,
+  `blocked`, `error`, each with a detail explaining why.
+- **Page checks:** soft-404s, embedded missing state, login/search walls,
+  CAPTCHA/rate-limit pages, app shells, parked domains, raw JSON/API echoes,
+  metadata-only echoes and placeholder avatars are rejected or downgraded by
+  the shared validation layer.
+- **Profile pictures:** checks flag common default/generated/SVG placeholders
+  and read image dimensions/bytes; ambiguous or missing images remain
+  unclassified rather than being promoted.
+- **Email checks:** syntax/type classification, typo suggestions, MX/mail
+  provider lookup, optional Gravatar, optional HIBP and read-only probes with
+  explicit `registered` / `not_registered` / `rate_limited` / `unknown` states.
+- **Evidence and provenance:** inspected pages can carry `fetched_at` and
+  `content_sha256`; reports are available in JSON, JSONL, CSV, Markdown, text
+  and self-contained HTML.
+- **Embeddable SDK and case workspace:** `ominis_engine` exposes the pipeline
+  as a Python SDK; `ominis case` stores local case notes, sources and exports.
+- **Repository checks:** the project includes an offline test suite and GitHub
+  Actions workflows. See the Actions and Security tabs for current results;
+  release-specific checks are recorded in the changelog and release notes.
 
-- **5,110 sources · 5,087 unique templates stress-swept live with synthetic
-  handles -> 0 confirmed false positives after validation hardening.**
-- **Five honest signals** on every checked row: `profile_match`, `weak_mention`,
-  `not_found`, `blocked`, `error` - each with the evidence detail explaining
-  why.
-- **Every 200 must survive validation:** soft-404s, embedded missing state, SSR
-  login walls (Xbox Cloud Gaming), search-results pages (BuiltWith), "No player
-  found" hiscores (RuneScape), unregistered-member/MediaWiki shells, raw
-  JSON/API echoes, metadata-only echoes, generic JSON route echoes, parked
-  domains, app shells and placeholder avatars are rejected or downgraded.
-- **PFP verification that cannot be fooled by placeholders:** default/generated/
-  SVG detection plus pure-Python PNG/GIF/JPEG/WebP/BMP dimensions and remote
-  verification once per URL; placeholders are never upgraded; 404, 403 and
-  unknown are handled honestly.
-- **Email verification without the guesswork:** syntax/IDN/type classification,
-  typo suggestions, MX/mail-provider resolution, Gravatar linked accounts,
-  read-only GitHub commit and Proton keyserver probes with `registered` /
-  `not_registered` / `rate_limited` / `unknown`, optional HIBP and custom
-  probes.
-- **Evidence with provenance:** `fetched_at` + `content_sha256`, verified
-  identity clusters and pivots, and reports in JSON/JSONL/CSV/Markdown/text/HTML.
-- **Built to embed:** `ominis_engine` SDK - custom sources, sync/async, batch
-  verification, events, plugins, local HTML inspection, email APIs and a stable
-  `ominis.verification/1` schema.
-- **Verified in public:** **633 tests passing**, **0 open CodeQL alerts**,
-  security policy active, and the full methodology in The New Standard and
-  TRUE OSINT.
+> If a tool prints "found" solely because a server returned 200 - or "not found"
+> because it hit a rate limit - the result should be treated as an observation
+> to check. Ominis records the observed response and labels uncertainty.
 
-> If your tool prints "found" because a server returned 200 - or "not found"
-> because it hit a rate limit - you are not verifying anything. Ominis-OSINT is
-> what replaces that model.
+## Official WIC Support Server
 
-# 🔗 **Official WIC Support Server**
+- **Need help?** Ask in the WinterGate Discord.
+- **Want StyxNet access?** Request a key there.
+- **Stay updated?** Follow releases and announcements.
 
-• **Need Help?** Get assistance with our tools and services.
-• **Want Access?** Request your StyxNet token here.
-• **Stay Updated:** Track our latest releases and operations.
+**Join:** <https://discord.gg/Rh2mzmMjMp>
 
-**Join now**: __https://discord.gg/Rh2mzmMjMp__
+## What's new in 1.6.5
+
+### SBOM and licensing reconciliation
+- Added [docs/SBOM.md](docs/SBOM.md) and [docs/SBOM.csv](docs/SBOM.csv)
+  generated by [`tools/sbom_inventory.py`](tools/sbom_inventory.py): **128**
+  manifest components = **87** Python package components + **41** CI workflow
+  action references (16 upstream action repositories). The docs reconcile the
+  SPR baseline **24**, the 1.6.2/1.6.3 free-review **25** (14 package + 11
+  action refs) and the current **128** as tree differences rather than leaving the
+  apparent drift unexplained.
+- Expanded [docs/legal/THIRD_PARTY_LICENSES.md](docs/legal/THIRD_PARTY_LICENSES.md)
+  with observed upstream licence metadata for the 87 package components and
+  41 workflow action references (16 upstream action repositories). 75 package
+  components have a PyPI licence field/expression; the remaining 12 record a
+  published classifier or the upstream GitHub repository licence, and missing
+  fields are recorded explicitly rather than guessed.
+- Added `.syft.yaml` (`python.search-remote-licenses: true`) for Syft 1.58+
+  license enrichment. The SPR free review pinned scanner at commit `7e039e1`
+  still reported `0 of 87` package licences and `41` action references not
+  evaluated; the observed licences are recorded in the generated inventory for
+  reviewer inspection, and [docs/SOFTWARE_PASSPORT.md](docs/SOFTWARE_PASSPORT.md)
+  records the limitation honestly.
+- Repaired the v1.6.3 GitHub Release **Links** block to inline URLs matching
+  the full v1.6.2 block (cosmetic release-page fix).
+
+### Help menu screenshots and documentation
+- Added [docs/HELP_MENU.md](docs/HELP_MENU.md) presenting real screenshots of
+  `ominis --help`, `ominis help search` and the Arch/plain fallback, with the
+  plain-text transcript in `docs/screenshots/help-menu-1.6.5.txt`.
+- README onboarding, command reference and Software Passport sections now link
+  the help-menu screenshots, SBOM reconciliation and licence inventory.
+
+### Claims, naming and listing
+- Added the OSINTtools.io listing badge to the README header. The Windows
+  installer remains unsigned and no code-signing claim is made.
+- Renamed the `docs/TRUE OSINT/` folder to `docs/evidence-first-osint/` and
+  `docs/The New Standard/` (including the comparison note file) to
+  `docs/approach/`, updating links across the repository.
+- Softened absolute marketing/verification claims across README and docs
+  (false-positive counts, "verified" labels, "obsolete" comparisons, alert
+  totals and live-sweep results) into point-in-time observations with explicit
+  limitations; release and test records remain historical snapshots.
 
 ## What's new in 1.6.4
 
@@ -112,14 +152,14 @@ flow. Ominis rejects that model completely:
   on every CI/install pip command; `Dockerfile` base image pinned by digest.
 - Renovate moved to the `pip-compile` manager over six lock files (uv header
   commands) with vulnerability-alert read access; Dependency Dashboard #141
-  detects all `.in` inputs with no repository problems.
+  reported the `.in` inputs with no repository problems at that time.
 - Minimum Python raised to 3.11.5 to resolve the published `soupsieve` parser
   advisories (`soupsieve==4.1.6`, `validators==0.36.0`); Python 3.10 removed
   from CI and branch-protection checks.
 - Added Atheris fuzz target (`fuzz/fuzz_parsers.py`), ClusterFuzzLite config
   (`.clusterfuzzlite/`) and `fuzz.yml` smoke run; added Hadolint Dockerfile
   static analysis (`hadolint.yml`).
-- OpenSSF Scorecard remediation: 0 open code-scanning alerts (41 fixed; 3
+- OpenSSF Scorecard alerts addressed at release (at the time, 41 fixed; 3
   structural alerts dismissed with documented rationale: Branch-Protection
   score 8/10 with solo-maintainer admin bypass, Code-Review solo-maintainer
   limitation, CII-Best-Practices no badge claimed). Branch protection now
@@ -147,7 +187,7 @@ Full history: [CHANGELOG.md](docs/changelog/CHANGELOG.md).
 
 ## Free and standalone
 
-Ominis is free, MIT-licensed, and fully usable without StyxNet.
+Ominis is free, MIT-licensed, and usable without StyxNet.
 
 - Local search and username checks need **no key and no account**.
 - `--styxnet` is **optional** and off by default.
@@ -157,14 +197,14 @@ Ominis is free, MIT-licensed, and fully usable without StyxNet.
 ## Capabilities
 
 - **Result pages are read, not just snippets.** The default scan pass fetches
-  the top results and records what each page itself proves: metadata,
+  the top results and records what each page shows: metadata,
   canonical URL, structured handle fields, redirect target, and visible text.
   Reports carry the HTTP status, final URL, signal, and detail per row, and
   profiles inherit that evidence. Turn it off with `--no-scan-pages`, and cap
   it with `--scan-limit`.
 - **Environment proxies are opt-in.** `HTTP_PROXY`, `HTTPS_PROXY`, and
   `ALL_PROXY` are ignored unless `--use-env-proxy` is passed. A stale dead
-  proxy cannot empty every engine. Explicit `--proxy`/`--proxy-file` pools
+  proxy is not used to silently override the direct route. Explicit `--proxy`/`--proxy-file` pools
   still work, and a failed proxy still fails instead of falling back.
 - **Raw output is allowed.** `--format none` prints results and writes no
   report files. The workstation has a matching "Save report files" switch.
@@ -185,15 +225,15 @@ Ominis is free, MIT-licensed, and fully usable without StyxNet.
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.4 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.8.1 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token`.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.5 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.8.1 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token`.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
 
 ### See it run
 
-Every image below comes from a real run on Windows, generated from the JSON
-reports in [`docs/captures`](docs/captures). There is no mocked data.
+The images below are generated from the documented capture runs in
+[`docs/captures`](docs/captures); see that folder's README for how they were produced.
 
 | | |
 |---|---|
@@ -210,7 +250,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.4**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.5**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -273,7 +313,7 @@ shows the same help directly.
 | Email verification | `python ominis.py email alice@example.com` | [Email](docs/COMMANDS.md#ominis-email-alias-eml) |
 | Case workspace | `python ominis.py case init cases/acme` | [Case](docs/COMMANDS.md#ominis-case) |
 | Install, key and quota check | `python ominis.py doctor` | [Doctor](docs/COMMANDS.md#ominis-doctor) |
-| Branded help | `python ominis.py --help` or `python ominis.py help <command>` | [Help](docs/COMMANDS.md#ominis-help) |
+| Branded help | `python ominis.py --help` or `python ominis.py help <command>` | [Help](docs/COMMANDS.md#ominis-help) / [screenshots](docs/HELP_MENU.md) |
 
 ### Guided mode
 
@@ -301,7 +341,7 @@ back to local engines on failure. Full details and troubleshooting:
   `social_platforms.json`, then generic Discourse/Fediverse/forum rules;
   reserved words, substring matches and canonical-only links are rejected.
 - Proxies are **off by default**. `--proxy`/`--proxy-file` use explicit pools
-  (never silently bypassed); environment proxies are ignored unless
+  (not silently bypassed); environment proxies are ignored unless
   `--use-env-proxy` is passed. `proxy harvest` is opt-in.
 - TLS verification is on; set `SSL_CERT_FILE` for a private CA. `--no-verify`
   exists for debugging only.
@@ -309,6 +349,8 @@ back to local engines on failure. Full details and troubleshooting:
 ### Support
 
 - Command reference: [docs/COMMANDS.md](docs/COMMANDS.md) | [CSV](docs/COMMANDS.csv)
+- Help menu screenshots: [docs/HELP_MENU.md](docs/HELP_MENU.md)
+- SBOM and licensing: [docs/SBOM.md](docs/SBOM.md) | [third-party licences](docs/legal/THIRD_PARTY_LICENSES.md)
 - Community/support: <https://discord.gg/Rh2mzmMjMp>
 - Issues: <https://github.com/AnonCatalyst/Ominis-OSINT/issues>
 - Changelog: [docs/changelog/CHANGELOG.md](docs/changelog/CHANGELOG.md)
@@ -334,7 +376,7 @@ Environment variables mirror CLI options and are listed with defaults in
 `OMINIS_STYXNET_KEY`, `OMINIS_STYXNET`, `OMINIS_STYXNET_ENDPOINT`,
 `OMINIS_STYXNET_ENGINES`, `OMINIS_STYXNET_SCOPES` and `OMINIS_CASE`.
 Arguments win over environment variables. Secrets are resolved at runtime only
-and are never written to reports or printed.
+and are not written to reports or printed.
 
 ## Output
 
@@ -347,7 +389,7 @@ and are never written to reports or printed.
 | `Results/username-<name>.<ext>` | username matches and errors |
 
 `<query>` is a slug: letters, digits, `.`, `-` and `_` only, at most 60
-characters. `../../notes` becomes `notes`, so a query can never choose the
+characters. `../../notes` becomes `notes`, so a query cannot choose the
 directory a report is written to.
 
 ## Software Passport
@@ -356,27 +398,30 @@ directory a report is written to.
   `AnonCatalyst/Ominis-OSINT`, the 14 observed findings at baseline `020c634`,
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
-- [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - licence
-  metadata observed on PyPI for every pinned dependency, with incomplete fields
-  recorded as missing rather than guessed.
+- [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
+  counts (87 packages + 41 action refs = 128 at 1.6.5) and the 24/25/128 history.
+- [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
+  upstream licence metadata for every package component and workflow action
+  reference, with classifier-only or missing PyPI fields recorded explicitly
+  rather than guessed.
 
 SPR registry state is **observed**, not verified. Evidence items are recorded,
 not verified; signature evidence remains absent until SPR observes it. A
 missing finding is not proof of safety, and missing evidence is never shown as
 safe, trusted or compliant.
 
-## The New Standard and TRUE OSINT
+## Methodology and approach notes
 
 - [About Ominis-OSINT](docs/about/README.md) - evergreen, version-independent
   overview of the project, principles, ecosystem and reusable descriptions.
-- [The New Standard](docs/The%20New%20Standard/README.md) - why brute-force
-  username enumerators are obsolete and how Ominis-OSINT is different.
-- [Why Ominis-OSINT Is the New Standard](docs/The%20New%20Standard/WHY-OMINIS-IS-THE-NEW-STANDARD.md) -
-  full comparison, false-positive analysis and pipeline detail.
-- [TRUE OSINT](docs/TRUE%20OSINT/README.md) - what TRUE OSINT is and the new
-  standard for username enumeration.
-- [Signal Identification in OSINT](docs/TRUE%20OSINT/SIGNAL-IDENTIFICATION.md) -
-  how Ominis turns raw page observations into classified, explained signals.
+- [Approach notes](docs/approach/README.md) - project notes on evidence-first
+  username verification.
+- [Why Ominis-OSINT uses this approach](docs/approach/WHY-EVIDENCE-FIRST.md) -
+  comparison, false-positive discussion and pipeline detail (project position).
+- [Evidence-First OSINT](docs/evidence-first-osint/README.md) - the project's
+  methodology notes and guidelines for username checks.
+- [Signal Identification in OSINT](docs/evidence-first-osint/SIGNAL-IDENTIFICATION.md) -
+  how Ominis classifies and explains observed signals.
 - [Verification Engine Integration Guide](docs/integration/README.md) -
   embedding the modular `ominis_engine` SDK in your own tools and services.
 - [OSINT upstream sources](docs/OSINT_SOURCES.md) - OpenOSINT, OSINT
@@ -425,8 +470,8 @@ ominis_src/
   tools_handler.py     legacy scraping API (kept for compatibility)
   utils.py             mentions, profiles, forums
 tests/                 offline test suite
-docs/The New Standard/  why brute-force enumerators are obsolete
-docs/TRUE OSINT/        TRUE OSINT practice standard + signal identification
+docs/approach/           evidence-first positioning notes
+docs/evidence-first-osint/  methodology notes + signal identification
 ```
 
 ## Security

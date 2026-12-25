@@ -22,11 +22,41 @@ do not replace direct observation.
 
 | Field | Observation |
 | --- | --- |
-| SBOM components | 24 |
+| SBOM components | 24 at baseline `020c634` (SPR record). Free review of the 1.6.2/1.6.3 tree: 25 (14 package + 11 CI action refs). Current 1.6.4/1.6.5 manifest inventory: 128 (87 package + 41 CI action refs) — see [SBOM.md](SBOM.md) |
 | Open findings | 14 (0 critical, 1 high, 13 medium, 0 low) |
 | Evidence items | 22 recorded, 0 verified |
 | Signature evidence | 0 (provenance UNKNOWN) |
-| Licence detection | 0 of 24 components |
+| Licence detection | 0 of 24 at baseline; 1 of 14 in the 1.6.2/1.6.3 free review. Current inventory: the 87 package components and 16 action repositories have observed upstream licence metadata recorded in [THIRD_PARTY_LICENSES.md](legal/THIRD_PARTY_LICENSES.md) |
+
+## SBOM and licence reconciliation in 1.6.5
+
+The 24-vs-25 SBOM discrepancy is reconciled from the manifest trees rather than
+by changing the historical SPR baseline record:
+
+| Observation | Total | Package components | CI action references | Scope |
+| --- | ---: | ---: | ---: | --- |
+| SPR baseline `020c634` | 24 | — | — | Original SPR registry observation |
+| Free review of the 1.6.2/1.6.3 tree | 25 | 14 | 11 | 14 versioned requirement components (including both `validators` branches) + 11 workflow file-action references |
+| 1.6.4/1.6.5 manifest inventory | 128 | 87 | 41 | Hash-pinned lock files add transitive packages; 16 workflows contain 41 file-action references |
+
+The free review's 25 was therefore a later tree, not a contradiction of the
+baseline 24. The current count is reproducible with
+`python tools/sbom_inventory.py` and is recorded in [SBOM.md](SBOM.md) and
+[SBOM.csv](SBOM.csv). `docs/legal/THIRD_PARTY_LICENSES.md` is generated from
+the same inventory and now documents the observed upstream licence metadata
+for the 87 package components, the 41 workflow action references and the
+16 upstream action repositories, with no package component left without an
+observed licence source.
+
+`1.6.5` also adds `.syft.yaml` with `python.search-remote-licenses: true` so
+Syft 1.58+ run from the repository root can enrich requirements components
+from PyPI. The SPR free review generated at 2026-12-25T07:07Z (commit
+`7e039e1`) still reported `0 of 87` package components with an observed
+licence and `41` CI workflow action references not evaluated because its
+pinned Syft cataloger did not apply that enrichment or evaluate workflow
+actions. Those remain scanner limitations, not unobserved repository metadata:
+the observed upstream licences are recorded in the generated inventory. SPR
+remains **observed**, not verified; next refresh **2027-01-23**.
 
 ## Findings and remediation in 1.6.2
 
@@ -53,4 +83,6 @@ do not replace direct observation.
 - SPR methodology: "How SPR analyses an SBOM" and "How SPR verifies evidence"
   (published by the Software Passport Registry)
 - Source: <https://github.com/AnonCatalyst/Ominis-OSINT>
-- Release assets: <https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/v1.6.2>
+- Release assets (baseline): <https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/v1.6.2>
+- Current SBOM reconciliation: [SBOM.md](SBOM.md)
+- Current third-party licence inventory: [THIRD_PARTY_LICENSES.md](legal/THIRD_PARTY_LICENSES.md)

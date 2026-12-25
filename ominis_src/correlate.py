@@ -1,6 +1,6 @@
 """Cross-profile correlation and pivot extraction for identity verification.
 
-This module takes the confirmed profile rows from a verification run and:
+This module takes the matched profile rows from a verification run and:
 
 * links profiles that share strong identity evidence (same email, same avatar,
   same external website, cross-linked social handle, same display name/bio)
