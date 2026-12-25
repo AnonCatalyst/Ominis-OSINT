@@ -2,11 +2,18 @@
 
 ## Current status
 
-Ominis-OSINT releases are **not code-signed**. The release bundles are source
-archives plus a Python wheel. Python does not verify publisher signatures when
-installing from a downloaded file, so SmartScreen or your browser may still show
-an "unknown publisher" warning the first time you run an installer or extract an
-archive.
+Ominis-OSINT Windows installers and binaries are **not code-signed**. The
+release bundles are source archives plus a Python wheel. Python does not verify
+publisher signatures when installing from a downloaded file, so SmartScreen or
+your browser may still show an "unknown publisher" warning the first time you
+run an installer or extract an archive.
+
+Python distributions produced by the tagged GitHub Actions release workflow get
+a GitHub artifact build-provenance attestation (a Sigstore-backed attestation
+bound to the artifact SHA-256 digest). That is provenance evidence for those
+built files, not a Windows Authenticode certificate and not a statement that the
+Software Passport Registry has verified them. Registry provenance remains
+UNKNOWN until SPR re-observes a signed commit or attestation.
 
 That is expected, not a sign of tampering. Certificate authorities issue
 publicly trusted code-signing certificates to verified organizations or
@@ -45,6 +52,22 @@ The most reliable check is to read the code and run the test suite:
 python -m pip install -r requirements-test.txt
 python -m pytest -q
 ```
+
+## GitHub artifact attestations
+
+For tagged releases, the `.github/workflows/publish.yml` workflow builds the
+wheel and sdist, runs `twine check`, emits an artifact attestation for their
+digests with `actions/attest-build-provenance`, and uploads the same files as a
+workflow artifact. Files with a matching digest can be checked on GitHub's
+attestation page for the repository, or with the GitHub CLI:
+
+```sh
+gh attestation verify .\ominis_osint_suite-1.6.2-py3-none-any.whl --repo AnonCatalyst/Ominis-OSINT
+```
+
+An attestation only says which workflow, commit and repository produced the
+bytes with that digest. It does not audit the code, guarantee absence of bugs,
+or replace reading the source and the tests.
 
 ## Why we do not use a self-signed certificate
 

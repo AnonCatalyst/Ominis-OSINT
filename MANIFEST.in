@@ -5,6 +5,8 @@ include README.md
 include docs/legal/SECURITY.md
 include docs/legal/CONTRIBUTING.md
 include docs/legal/CODE_OF_CONDUCT.md
+include docs/legal/THIRD_PARTY_LICENSES.md
+include docs/SOFTWARE_PASSPORT.md
 include docs/reports/PYPI-BUG_REPORT.md
 include docs/changelog/CHANGELOG.md
 include docs/integration/README.md

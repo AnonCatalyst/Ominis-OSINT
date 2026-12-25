@@ -7,6 +7,70 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.2 - 2026-12-24
+
+Hardening and metadata release driven by the Software Passport Registry (SPR)
+observations at baseline commit `020c634`. Registry state remains **observed**,
+not verified; next SPR refresh is 2027-01-23.
+
+### Security
+
+- **BUG-162-01 (configuration):** no API key or token is shipped in the runtime
+  tree. API keys are resolved only at runtime through the environment/config
+  loader (`config.env_secret`, `Settings.from_env`, CLI flags). SerpBase key
+  and endpoint are environment-controlled (`SERPBASE_API_KEY`, optional
+  `OMINIS_SERPBASE_ENDPOINT`); an empty key stays empty instead of using a
+  bundled default.
+- Added `tests/test_security_config.py` to reject high-confidence literal
+  credential shapes in shipped runtime code and to assert defaults stay empty.
+- Engine behaviour is unchanged for users who supply keys through environment
+  variables or CLI flags.
+
+### Licensing and metadata
+
+- **BUG-162-02 / BUG-162-03:** pinned runtime, test and optional workstation
+  dependencies in `setup.py` to the tested versions; added the MIT licence
+  classifier and normalized project URLs (`Homepage`, `Source`, `Bug Tracker`,
+  `Changelog`, `Documentation`, `Security Policy`).
+- Added `docs/legal/THIRD_PARTY_LICENSES.md` with the licence metadata observed
+  on PyPI for each pinned dependency. Missing or incomplete fields are recorded
+  as observed classifiers or absent, never guessed. Third-party findings close
+  only when SPR observes refreshed metadata.
+
+### Provenance
+
+- **BUG-162-04:** `.github/workflows/publish.yml` now builds the wheel and sdist
+  in a dedicated `dist` job, runs `twine check`, emits a GitHub artifact
+  build-provenance attestation for their digests and uploads the same artifacts
+  for distribution. The manual PyPI job downloads and uploads those exact
+  attested files.
+- This is artifact provenance, not Windows code signing. SPR signature evidence
+  remains 0 and provenance remains UNKNOWN until SPR re-observes a signed
+  commit/attestation.
+
+### Documentation
+
+- Added `docs/SOFTWARE_PASSPORT.md` and a README Software Passport section with
+  the registry entry, 14 observed findings, remediation status, limits and links
+  to SPR methodology. Documented explicitly that absence of a finding is not
+  proof of safety and missing evidence is never shown as safe, trusted or
+  compliant.
+- Updated version references to 1.6.2 and clarified the artifact-attestation
+  scope in `docs/legal/CODE_SIGNING.md`.
+
+### Verification and caveats
+
+- SPR registry state: observed, not verified. Verified evidence: 0; signature
+  evidence: 0 at observation. The 13 medium findings are licence-not-observed,
+  not runtime vulnerabilities. Next SPR refresh: 2027-01-23.
+
+### Upgrade notes
+
+- No new required environment variable: `SERPBASE_API_KEY`, `HIBP_API_KEY` and
+  the StyxNet key variables keep working. `OMINIS_SERPBASE_ENDPOINT` is an
+  optional endpoint override. Reinstall dependencies to pick up the pinned
+  versions.
+
 ## 1.6.1 - 2026-12-24
 
 ### Changed

@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.1)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.2)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -54,7 +54,7 @@ flow. Ominis rejects that model completely:
 - **Built to embed:** `ominis_engine` SDK - custom sources, sync/async, batch
   verification, events, plugins, local HTML inspection, email APIs and a stable
   `ominis.verification/1` schema.
-- **Verified in public:** **605 tests passing**, **0 open CodeQL alerts**,
+- **Verified in public:** **611 tests passing**, **0 open CodeQL alerts**,
   security policy active, and the full methodology in The New Standard and
   TRUE OSINT.
 
@@ -69,6 +69,37 @@ flow. Ominis rejects that model completely:
 • **Stay Updated:** Track our latest releases and operations.
 
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
+
+## What's new in 1.6.2
+
+A hardening and metadata release driven by the Software Passport Registry (SPR)
+observations at baseline commit `020c634`. It addresses the reported
+configuration, licensing/metadata and provenance findings. It does not claim
+that SPR has verified the release; the registry is still **observed** and the
+next SPR refresh is 2027-01-23. See
+[Software Passport](docs/SOFTWARE_PASSPORT.md) for the full finding record.
+
+- **No static API key configuration.** API keys and tokens are read at runtime
+  only through the environment/config loader (`config.env_secret`,
+  `Settings.from_env`, CLI flags). SerpBase key and endpoint are environment
+  controlled (`SERPBASE_API_KEY`, optional `OMINIS_SERPBASE_ENDPOINT`); a new
+  regression test rejects literal credential shapes in the shipped runtime
+  tree.
+- **Licence and packaging metadata.** `setup.py` now pins runtime, test and
+  optional workstation dependencies to the tested versions, adds the MIT
+  licence classifier and normalizes project URLs. Observed third-party licence
+  metadata is documented in
+  [THIRD_PARTY_LICENSES.md](docs/legal/THIRD_PARTY_LICENSES.md); incomplete or
+  absent upstream metadata is recorded as such rather than guessed.
+- **Release provenance steps.** The release workflow builds the distributions,
+  runs `twine check`, emits a GitHub artifact build-provenance attestation for
+  their digests and uploads the same artifacts for distribution. Provenance in
+  SPR remains UNKNOWN until SPR re-observes a signed commit/attestation.
+- **Docs and caveats.** Added the Software Passport record and this release
+  notes. A missing finding is not proof of safety; missing evidence is never
+  shown as safe, trusted or compliant.
+- **Engine behaviour unchanged.** No search, username, email or case engine
+  logic changed from 1.6.1.
 
 ## What's new in 1.6.1
 
@@ -178,7 +209,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.1**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.2**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -448,6 +479,7 @@ than interpolating them into shell code, and does not use sudo or Tor.
 | `OMINIS_MAX_RESULTS` | total results to keep | `50` |
 | `OMINIS_PROXY_POOL` | comma-separated proxy endpoints | off |
 | `SERPBASE_API_KEY` | optional results API key | none |
+| `OMINIS_SERPBASE_ENDPOINT` | optional SerpBase-compatible endpoint override | SerpBase API |
 | `STYXNET_ACCESS_KEY` | StyxNet key; only used with `--styxnet` | none |
 | `OMINIS_STYXNET` | set truthy to enable StyxNet | off |
 | `OMINIS_STYXNET_KEY` | alternate StyxNet key variable | none |
@@ -459,7 +491,9 @@ than interpolating them into shell code, and does not use sudo or Tor.
 | `OMINIS_TIMEOUT` | seconds per request | `15` |
 
 Arguments win over environment variables. The tool never writes secrets to
-disk.
+disk. No API key is bundled with the package; keys are resolved at runtime from
+the flags, environment variables or the documented StyxNet key file, and a
+missing key stays empty.
 
 ## Output
 
@@ -474,6 +508,21 @@ disk.
 `<query>` is a slug: letters, digits, `.`, `-` and `_` only, at most 60
 characters. `../../notes` becomes `notes`, so a query can never choose the
 directory a report is written to.
+
+## Software Passport
+
+- [Software Passport record](docs/SOFTWARE_PASSPORT.md) - SPR registry entry
+  `AnonCatalyst/Ominis-OSINT`, the 14 observed findings at baseline `020c634`,
+  the 1.6.2 remediation status, next refresh 2027-01-23 and the limits of
+  observed (not verified) evidence.
+- [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - licence
+  metadata observed on PyPI for every pinned dependency, with incomplete fields
+  recorded as missing rather than guessed.
+
+SPR registry state is **observed**, not verified. Evidence items are recorded,
+not verified; signature evidence remains absent until SPR observes it. A
+missing finding is not proof of safety, and missing evidence is never shown as
+safe, trusted or compliant.
 
 ## The New Standard and TRUE OSINT
 
@@ -548,7 +597,10 @@ docs/TRUE OSINT/        TRUE OSINT practice standard + signal identification
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). This release is not code-signed; see
-[CODE_SIGNING.md](docs/legal/CODE_SIGNING.md) for the SHA-256 verification steps and why
-there is no self-signed certificate. The WinterGate names and logos are covered
-by [TRADEMARKS.md](docs/legal/TRADEMARKS.md), not by the MIT licence.
+MIT. See [LICENSE](LICENSE). The release workflow emits GitHub artifact
+provenance attestations for the Python distributions produced there; see
+[CODE_SIGNING.md](docs/legal/CODE_SIGNING.md) for the SHA-256 verification steps,
+attestation scope and why there is no self-signed Windows certificate. A
+registry provenance status remains UNKNOWN until independently observed. The
+WinterGate names and logos are covered by
+[TRADEMARKS.md](docs/legal/TRADEMARKS.md), not by the MIT licence.

@@ -76,7 +76,8 @@ def run() -> int:
             query=query, engines=chosen, language=language, country=country,
             since=config.parse_date(since), until=config.parse_date(until),
             max_results=int(max_results), proxies=proxies,
-            serpbase_key=__import__("os").environ.get("SERPBASE_API_KEY", ""))
+            serpbase_key=config.env_secret("SERPBASE_API_KEY", "OMINIS_SERPBASE_KEY"),
+            serpbase_endpoint=config.serpbase_endpoint_from_env())
     except (ValueError, TypeError) as exc:
         print(f"{Fore.RED}{exc}{Style.RESET_ALL}")
         return 2

@@ -23,8 +23,25 @@ def test_transport_extras_match_both_installation_paths():
     installed = next(Requirement(req) for req in captured["install_requires"]
                      if Requirement(req).name == "httpx")
     assert {"http2", "socks"}.issubset(installed.extras)
-    assert installed.specifier.contains("0.28.1")
-    assert not installed.specifier.contains("0.28.0")
+    assert str(installed.specifier) == str(httpx.specifier)
+    assert installed.specifier.contains("0.29.0")
+    assert not installed.specifier.contains("0.28.1")
+
+
+def test_setup_metadata_matches_package_version_and_license():
+    from ominis_src import __version__
+    captured = {}
+    from unittest.mock import patch
+    with patch("setuptools.setup", lambda **kwargs: captured.update(kwargs)):
+        exec(compile((ROOT / "setup.py").read_text(), "setup.py", "exec"), {"__name__": "audit_setup"})
+    assert captured["version"] == __version__ == "1.6.2"
+    assert captured["license"] == "MIT"
+    assert "License :: OSI Approved :: MIT License" in captured["classifiers"]
+    for requirement in captured["install_requires"]:
+        spec = Requirement(requirement).specifier
+        assert len(spec) == 1 and next(iter(spec)).operator == "=="
+    assert "Documentation" in captured["project_urls"]
+    assert "Bug Tracker" in captured["project_urls"]
 
 
 def test_wheel_excludes_stale_modules_and_imports_outside_checkout(tmp_path):

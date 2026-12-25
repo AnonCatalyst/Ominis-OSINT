@@ -19,8 +19,9 @@ from . import styxnet as styxnet_api
 DEFAULT_ENGINES = ("duckduckgo", "bing")
 SERP_ENGINES = ("duckduckgo", "bing", "serpbase")
 
-#: Where the SerpBase-compatible Google results API lives. Override when a
-#: self-hosted or regional endpoint is in use.
+#: Where the SerpBase-compatible Google results API lives. The endpoint and
+#: key are configuration, never credentials baked into the package; override
+#: either through the environment (OMINIS_SERPBASE_ENDPOINT / SERPBASE_API_KEY).
 SERPBASE_ENDPOINT = "https://api.serpbase.dev/google/search"
 
 OUTPUT_FORMATS = ("txt", "json", "csv", "md", "html", "jsonl")
@@ -47,6 +48,26 @@ def _split(value: str | None) -> tuple[str, ...]:
 
 def _env_flag(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_secret(*names: str) -> str:
+    """Return the first non-empty environment value for a secret.
+
+    API keys and tokens are supplied at runtime only. There is deliberately no
+    fallback literal here: a missing key stays empty and the caller reports a
+    clear configuration error instead of using a bundled value.
+    """
+    for name in names:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def serpbase_endpoint_from_env() -> str:
+    """Resolve the SerpBase endpoint from the environment, then the default."""
+    return (env_secret("OMINIS_SERPBASE_ENDPOINT", "SERPBASE_ENDPOINT")
+            or SERPBASE_ENDPOINT)
 
 
 def _env_int(name: str, fallback: int) -> int:
@@ -119,6 +140,7 @@ class Settings:
     #: off by default: a stale proxy variable must not silently empty a run.
     use_env_proxy: bool = False
     serpbase_key: str = ""
+    serpbase_endpoint: str = SERPBASE_ENDPOINT
     out_dir: Path = field(default_factory=lambda: Path("Results"))
     formats: tuple[str, ...] = ("txt", "json")
     #: Fetch result pages and record what the page itself proves. Snippets
@@ -149,6 +171,8 @@ class Settings:
             raise ValueError("scan_limit must be at least 1")
         if int(self.scan_limit) > 1000:
             raise ValueError("scan_limit must be at most 1000")
+        if not str(self.serpbase_endpoint or "").strip():
+            raise ValueError("serpbase_endpoint must not be empty")
         unknown = [name for name in self.formats if name not in OUTPUT_FORMATS]
         if unknown:
             raise ValueError(f"unknown output format(s): {', '.join(unknown)}")
@@ -191,8 +215,8 @@ class Settings:
             "max_results": _env_int("OMINIS_MAX_RESULTS", 50),
             "proxies": _split(os.environ.get("OMINIS_PROXY_POOL")),
             "use_env_proxy": _env_flag("OMINIS_USE_ENV_PROXY"),
-            "serpbase_key": os.environ.get("SERPBASE_API_KEY", "")
-            or os.environ.get("OMINIS_SERPBASE_KEY", ""),
+            "serpbase_key": env_secret("SERPBASE_API_KEY", "OMINIS_SERPBASE_KEY"),
+            "serpbase_endpoint": serpbase_endpoint_from_env(),
             "out_dir": Path(os.environ.get("OMINIS_OUTPUT_DIR", "Results")),
             "formats": expand_formats(
                 _split(os.environ.get("OMINIS_FORMATS")) or ("txt", "json")),

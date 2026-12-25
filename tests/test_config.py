@@ -110,6 +110,28 @@ def test_from_env_ignores_empty_overrides(monkeypatch):
     assert settings.language == "de"
 
 
+def test_from_env_reads_serpbase_endpoint_override(monkeypatch):
+    monkeypatch.setenv("OMINIS_SERPBASE_ENDPOINT", "https://search.internal.example/api")
+    monkeypatch.setattr(config.styxnet_api, "key_candidates", lambda: [])
+    settings = config.Settings.from_env("acme")
+    assert settings.serpbase_endpoint == "https://search.internal.example/api"
+    assert settings.serpbase_key == ""
+    assert settings.styxnet_key == ""
+
+
+def test_serpbase_endpoint_cannot_be_empty():
+    with pytest.raises(ValueError, match="serpbase_endpoint"):
+        config.Settings(query="acme", serpbase_endpoint="   ")
+
+
+def test_env_secret_has_no_builtin_default(monkeypatch):
+    monkeypatch.delenv("SERPBASE_API_KEY", raising=False)
+    monkeypatch.delenv("OMINIS_SERPBASE_KEY", raising=False)
+    assert config.env_secret("SERPBASE_API_KEY", "OMINIS_SERPBASE_KEY") == ""
+    monkeypatch.setenv("OMINIS_SERPBASE_KEY", "runtime-value")
+    assert config.env_secret("SERPBASE_API_KEY", "OMINIS_SERPBASE_KEY") == "runtime-value"
+
+
 def test_from_env_reads_proxy_and_scan_flags(monkeypatch):
     monkeypatch.setenv("OMINIS_USE_ENV_PROXY", "true")
     monkeypatch.setenv("OMINIS_SCAN_PAGES", "0")

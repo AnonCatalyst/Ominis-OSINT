@@ -247,7 +247,8 @@ async def fetch_engine(engine: str, settings: config.Settings, page: int) -> lis
             page=page, per_page=min(20, settings.page_size),
             proxies=settings.proxies, timeout=settings.timeout,
             verify_tls=settings.verify_tls,
-            use_env_proxy=settings.use_env_proxy)
+            use_env_proxy=settings.use_env_proxy,
+            endpoint=settings.serpbase_endpoint)
 
     if engine not in ("duckduckgo", "bing"):
         raise EngineError(f"unknown engine: {engine}")

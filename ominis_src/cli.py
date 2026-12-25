@@ -638,7 +638,9 @@ def cmd_search(args: argparse.Namespace) -> int:
         max_results=args.max_results,
         proxies=_gather_proxies(args),
         use_env_proxy=args.use_env_proxy,
-        serpbase_key=args.serpbase_key or os.environ.get("SERPBASE_API_KEY", ""),
+        serpbase_key=args.serpbase_key or config.env_secret(
+            "SERPBASE_API_KEY", "OMINIS_SERPBASE_KEY"),
+        serpbase_endpoint=config.serpbase_endpoint_from_env(),
         out_dir=Path(args.out),
         formats=args.format,
         scan_pages=args.scan_pages,
