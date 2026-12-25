@@ -68,6 +68,35 @@ def test_doctor_json_output(monkeypatch, capsys):
     assert "https_direct" in names
 
 
+def test_doctor_reports_wic_account_key_kind_without_exposing_it(
+        monkeypatch, capsys):
+    import json as _json
+    import sys as _sys
+    import types
+
+    class FakeResp:
+        status_code = 200
+
+    class FakeClient:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def get(self, url): return FakeResp()
+
+    wic_key = "0123456789abcdef" * 4
+    monkeypatch.setitem(_sys.modules, "httpx",
+                        types.SimpleNamespace(Client=FakeClient))
+    monkeypatch.setattr(cli.styxnet, "key_source",
+                        lambda explicit="": (wic_key, "STYXNET_ACCESS_KEY (environment)"))
+    rc = cli.main(["doctor", "--json"])
+    out = capsys.readouterr().out
+    payload = _json.loads(out)
+    assert rc == 0
+    check = next(c for c in payload["checks"] if c["name"] == "styxnet_key")
+    assert "WIC Account key" in check["detail"]
+    assert wic_key not in out
+
+
 def test_search_parser_accepts_styxnet_options():
     args = cli.build_parser().parse_args([
         "search", "acme", "--styxnet", "--styxnet-key", "sgn_test",

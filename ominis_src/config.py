@@ -185,10 +185,11 @@ class Settings:
                 raise ValueError("choose at least one StyxNet scope")
             if not str(self.styxnet_key or "").strip():
                 raise ValueError(styxnet_api.ACCESS_NOTE)
-            if not str(self.styxnet_key).startswith("sgn_"):
+            if not styxnet_api.is_valid_key_format(self.styxnet_key):
                 raise ValueError(
                     "that does not look like a StyxNet access key (expected "
-                    "sgn_...); " + styxnet_api.ACCESS_NOTE)
+                    "sgn_...) or a WIC Account API key (64 hex characters); "
+                    + styxnet_api.ACCESS_NOTE)
 
     @property
     def proxy_enabled(self) -> bool:

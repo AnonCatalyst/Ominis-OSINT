@@ -13,7 +13,7 @@ README = (HERE / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="ominis-osint-suite",
-    version="1.6.2",
+    version="1.6.3",
     packages=find_packages(include=["ominis_src", "ominis_src.*",
                                   "ominis_engine", "ominis_engine.*"]),
     package_data={"ominis_src": ["*.json", "*.txt"]},

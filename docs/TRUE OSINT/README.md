@@ -151,7 +151,7 @@ TRUE OSINT is testable. Ominis-OSINT ships that proof in every release:
 - **5,087 unique templates** from the 5,110-source catalog swept live with
   synthetic handles; final sweeps after validation hardening produced **0
   confirmed false positives**.
-- **611 regression tests** covering shared validation, live search, PFP
+- **615 regression tests** covering shared validation, live search, PFP
   verification, email intelligence, the modular SDK, reports, cases, evidence
   bundles and CLI.
 - **Explicit uncertainty everywhere:** `profile_match`, `weak_mention`,

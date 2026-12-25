@@ -170,6 +170,13 @@ def test_styxnet_is_off_by_default_and_needs_a_key_when_enabled():
     assert enabled.styxnet is True
 
 
+def test_styxnet_settings_accept_wic_account_key():
+    wic_key = "0123456789abcdef" * 4
+    enabled = config.Settings(query="acme", styxnet=True, styxnet_key=wic_key)
+    assert enabled.styxnet is True
+    assert enabled.styxnet_key == wic_key
+
+
 @pytest.mark.parametrize("kwargs,message", [
     ({"styxnet_engines": 0}, "styxnet_engines"),
     ({"styxnet_engines": 201}, "styxnet_engines"),

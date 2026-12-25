@@ -93,6 +93,27 @@ def test_key_validation_refuses_an_empty_or_foreign_key():
         styxnet.search("acme", key="")
     with pytest.raises(styxnet.StyxNetError, match="sgn_"):
         styxnet.search("acme", key="secret")
+    wic_key = "0123456789abcdef" * 4
+    assert styxnet._check_key(wic_key) == wic_key
+    assert styxnet.is_wic_key(wic_key) is True
+    assert styxnet.key_kind(wic_key) == "WIC Account key"
+    assert styxnet.key_kind("sgn_test") == "StyxNet key"
+    assert styxnet.is_wic_key("0123456789abcdef" * 3) is False
+    assert styxnet.is_valid_key_format("sgn_test") is True
+
+
+def test_wic_account_key_is_sent_as_bearer(monkeypatch):
+    wic_key = "0123456789abcdef" * 4
+    seen = {}
+
+    def handler(request):
+        seen["auth"] = request.headers.get("Authorization")
+        return httpx.Response(200, json={"engines_used": [], "results": []})
+
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(handler))
+    answer = styxnet.search("acme", key=wic_key)
+    assert answer.query == "acme"
+    assert seen["auth"] == "Bearer " + wic_key
 
 
 def test_rate_limiter_shares_one_lease_per_machine():

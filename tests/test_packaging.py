@@ -34,7 +34,7 @@ def test_setup_metadata_matches_package_version_and_license():
     from unittest.mock import patch
     with patch("setuptools.setup", lambda **kwargs: captured.update(kwargs)):
         exec(compile((ROOT / "setup.py").read_text(), "setup.py", "exec"), {"__name__": "audit_setup"})
-    assert captured["version"] == __version__ == "1.6.2"
+    assert captured["version"] == __version__
     assert captured["license"] == "MIT"
     assert "License :: OSI Approved :: MIT License" in captured["classifiers"]
     for requirement in captured["install_requires"]:

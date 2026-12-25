@@ -249,8 +249,9 @@ def build_parser() -> argparse.ArgumentParser:
              "scraping DuckDuckGo/Bing")
     search_cmd.add_argument(
         "--styxnet-key", default="", metavar="KEY",
-        help="StyxNet access key; also STYXNET_ACCESS_KEY, "
-             "OMINIS_STYXNET_KEY, ~/.config/ominis/styxnet-key.txt "
+        help="StyxNet sgn_ key or WIC Account API key (64 hex); also "
+             "STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
+             "~/.config/ominis/styxnet-key.txt "
              "(%%USERPROFILE%%\\.config\\ominis\\styxnet-key.txt on Windows), "
              "or %%APPDATA%%\\ominis\\styxnet-key.txt")
     search_cmd.add_argument(
@@ -916,7 +917,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     add("tls_ca", True, ca)
     key, source = styxnet.key_source()
     if key:
-        note = "" if key.startswith("sgn_") else " (warning: expected a key beginning with sgn_)"
+        if styxnet.is_valid_key_format(key):
+            note = " (" + styxnet.key_kind(key) + ")"
+        else:
+            note = (" (warning: expected a sgn_... StyxNet key or a "
+                    "64-character WIC Account key)")
         add("styxnet_key", True, f"found via {source}{note}")
     else:
         add("styxnet_key", True, "not set (only needed for --styxnet)")

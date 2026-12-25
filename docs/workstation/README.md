@@ -6,7 +6,7 @@ not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
 - Workstation version: **1.1.0**
-- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.2** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
+- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.3** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -57,7 +57,8 @@ the WinterGate Discord and ask for a key:
 
 The key is stored in `~/.config/ominis/styxnet-key.txt` (or
 `%USERPROFILE%\.config\ominis\styxnet-key.txt`) with the file permissions
-tightened to the current account. An existing key in
+tightened to the current account. Both a StyxNet key (`sgn_...`) and a WIC
+Account API key / login token (64 hex characters) are accepted. An existing key in
 `%APPDATA%\ominis\styxnet-key.txt` is also accepted. Settings never display the
 key again; it shows only whether a key is saved and how many characters it has.
 You can also use `STYXNET_ACCESS_KEY` or `OMINIS_STYXNET_KEY` if you prefer

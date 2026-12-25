@@ -6,6 +6,11 @@ Observation date: 2026-12-17, refreshed 2026-12-24
 Baseline commit observed by SPR: `020c6342a1de45fe97c9a4eb2b3ff6858bdf2308`  
 Next SPR refresh: 2027-01-23
 
+Release 1.6.3 is an additive compatibility update on top of 1.6.2: it adds WIC
+Account API key support between the upstream StyxNet API (v3.8.1) and the
+Ominis client. It adds no new SPR verdict. The SPR observations and 1.6.2
+remediation below remain the record for the registry refresh.
+
 Ominis-OSINT is listed in the Software Passport Registry. This page records
 what SPR observed, what release 1.6.2 changes, and what remains unverified.
 SPR's registry entry is the authority for the registry state; vendor statements

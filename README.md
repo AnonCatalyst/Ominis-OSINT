@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.2)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.3)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -54,7 +54,7 @@ flow. Ominis rejects that model completely:
 - **Built to embed:** `ominis_engine` SDK - custom sources, sync/async, batch
   verification, events, plugins, local HTML inspection, email APIs and a stable
   `ominis.verification/1` schema.
-- **Verified in public:** **611 tests passing**, **0 open CodeQL alerts**,
+- **Verified in public:** **615 tests passing**, **0 open CodeQL alerts**,
   security policy active, and the full methodology in The New Standard and
   TRUE OSINT.
 
@@ -69,6 +69,20 @@ flow. Ominis rejects that model completely:
 • **Stay Updated:** Track our latest releases and operations.
 
 **Join now**: __https://discord.gg/Rh2mzmMjMp__
+
+## What's new in 1.6.3
+
+- **WIC Account API key support for StyxNet.** `--styxnet-key`,
+  `STYXNET_ACCESS_KEY`, `OMINIS_STYXNET_KEY` and the saved key file now accept
+  either a legacy StyxNet key (`sgn_...`) or a WIC Account API key / login token
+  (64 hexadecimal characters). The key kind is shown by `ominis doctor` without
+  exposing the secret, and the workstation accepts both formats.
+- **Upstream StyxNet v3.8.1 auth compatibility.** The StyxNet API accepts
+  WIC Account keys through `Authorization: Bearer`, `X-API-Key` and
+  `X-WIC-Token` (legacy `sgn_` keys continue to work) and advertises the auth
+  methods and documentation URL on `/api/health` and `/api/status`.
+- **Carries the 1.6.2 SPR hardening.** No other search, username, email or case
+  engine behaviour changed.
 
 ## What's new in 1.6.2
 
@@ -184,7 +198,7 @@ Ominis is free, MIT-licensed, and fully usable without StyxNet.
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.3 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.8.1 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token`.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
@@ -209,7 +223,7 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 5,110 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.2**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.3**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -329,10 +343,12 @@ python ominis.py search "acme corp" --styxnet --max-results 20
 
 Access is free during the preview but needs a key. **Join the WinterGate
 Discord at <https://discord.gg/tu5CynxjZq> and request StyxNet access** from
-AnonCatalyst there; keys are issued by hand. Access is free for now and will
-stay free for a while as the user base grows.
+AnonCatalyst there; keys are issued by hand. A WIC Account API key / login token
+(64 hex characters) works as well, and the upstream StyxNet API accepts both
+forms. Access is free for now and will stay free for a while as the user base
+grows.
 
-Resolve a key in this order:
+Resolve a key in this order (either `sgn_...` or a 64-character WIC Account key):
 
 1. `--styxnet-key KEY`
 2. `STYXNET_ACCESS_KEY` in the environment
@@ -480,7 +496,7 @@ than interpolating them into shell code, and does not use sudo or Tor.
 | `OMINIS_PROXY_POOL` | comma-separated proxy endpoints | off |
 | `SERPBASE_API_KEY` | optional results API key | none |
 | `OMINIS_SERPBASE_ENDPOINT` | optional SerpBase-compatible endpoint override | SerpBase API |
-| `STYXNET_ACCESS_KEY` | StyxNet key; only used with `--styxnet` | none |
+| `STYXNET_ACCESS_KEY` | StyxNet `sgn_` key or WIC Account API key (64 hex); only used with `--styxnet` | none |
 | `OMINIS_STYXNET` | set truthy to enable StyxNet | off |
 | `OMINIS_STYXNET_KEY` | alternate StyxNet key variable | none |
 | `OMINIS_STYXNET_ENDPOINT` | StyxNet API base URL | WinterGate |

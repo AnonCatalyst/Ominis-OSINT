@@ -197,7 +197,7 @@ def test_username_payload_includes_profile_metadata():
 def test_workstation_doctor_reports_engine_and_catalog():
     checks = backend.doctor_checks()
     labels = {check["label"]: check for check in checks}
-    assert "Identity Verification Engine 1.6.2" in labels["Ominis engine"]["detail"]
+    assert "Identity Verification Engine 1.6.3" in labels["Ominis engine"]["detail"]
     assert labels["Workstation"]["ok"] is True
     assert "Platform catalog" in labels
     assert labels["Platform catalog"]["ok"] is True
@@ -227,6 +227,18 @@ def test_save_key_rejects_a_malformed_value(monkeypatch, tmp_path):
     monkeypatch.setattr(backend, "key_file", lambda: tmp_path / "k.txt")
     with pytest.raises(ValueError, match="sgn_"):
         backend.save_key("not-a-key")
+
+
+def test_save_key_accepts_a_wic_account_key(monkeypatch, tmp_path):
+    target = tmp_path / "styxnet-key.txt"
+    monkeypatch.setattr(backend, "key_file", lambda: target)
+    key = "0123456789abcdef" * 4
+    assert backend.save_key(key) == target
+    assert target.read_text(encoding="utf-8") == key
+    monkeypatch.setattr(styxnet, "load_key", lambda explicit="": key)
+    status = backend.key_status()
+    assert "64 characters" in status
+    assert key not in status
 
 
 def test_window_loads_a_search_payload(qapp, monkeypatch):

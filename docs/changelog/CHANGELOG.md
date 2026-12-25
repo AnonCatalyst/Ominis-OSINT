@@ -7,6 +7,37 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.3 - 2026-12-24
+
+### Added
+
+- **WIC Account API key support for the upstream StyxNet API.** Ominis accepts
+  WIC Account API keys / login tokens (64 hex characters) in addition to
+  legacy `sgn_...` StyxNet keys through `--styxnet-key`, `STYXNET_ACCESS_KEY`,
+  `OMINIS_STYXNET_KEY` and `~/.config/ominis/styxnet-key.txt`. Keys are sent
+  to StyxNet as `Authorization: Bearer <key>`.
+- `styxnet.is_wic_key`, `styxnet.key_kind` and `styxnet.is_valid_key_format`
+  make key validation explicit without exposing a key. `ominis doctor` reports
+  the key kind (StyxNet key or WIC Account key) and the workstation key form
+  accepts both formats.
+- StyxNet API v3.8.1 accepts WIC Account keys through `Authorization: Bearer`,
+  `X-API-Key` and `X-WIC-Token`; legacy `sgn_` keys continue to work. Its
+  `/api/health` and `/api/status` responses include the documentation URL and
+  supported auth headers.
+
+### Changed
+
+- README, workstation guide and `docs/STYXNET_INTEGRATION.md` document the
+  upstream StyxNet auth contract and WIC Account key support.
+- `setup.py`, package version and tests updated to 1.6.3. Carries all 1.6.2
+  SPR hardening, pinned metadata and provenance workflow changes.
+
+### Verification and caveats
+
+- SPR registry state remains observed, not verified; next refresh 2027-01-23.
+  This release adds upstream WIC key compatibility and makes no new SPR claim.
+- No search, username, email or case engine logic changed from 1.6.2.
+
 ## 1.6.2 - 2026-12-24
 
 Hardening and metadata release driven by the Software Passport Registry (SPR)

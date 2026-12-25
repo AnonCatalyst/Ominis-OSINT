@@ -523,8 +523,8 @@ def key_status() -> str:
 
 def save_key(value: str) -> Path:
     key = str(value or "").strip()
-    if not key.startswith("sgn_") or len(key) < 20:
-        raise ValueError("That does not look like a StyxNet key (expected sgn_...).")
+    if not styxnet.is_valid_key_format(key):
+        raise ValueError("That does not look like a StyxNet key (expected sgn_...) or a WIC Account API key (64 hex characters).")
     path = key_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(key, encoding="utf-8")

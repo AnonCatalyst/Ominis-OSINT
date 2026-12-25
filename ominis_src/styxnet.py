@@ -6,7 +6,9 @@ engine pool and also returns the platform hits its username lane found for the
 query, so the report keeps the same shape.
 
 Only the search endpoint is used. Access is free during the preview, but a key
-is required. The key is never written to a report or printed:
+is required. Both StyxNet access keys (``sgn_...``) and WIC Account API keys /
+login tokens (64 hexadecimal characters) are accepted. The key is never written
+to a report or printed:
 
 1. ``--styxnet-key KEY`` (highest priority)
 2. ``STYXNET_ACCESS_KEY`` in the environment
@@ -37,6 +39,7 @@ SERVICE_URL = "https://wintergate.org/styxnet/"
 KEY_ENV = "STYXNET_ACCESS_KEY"
 KEY_FILE = "styxnet-key.txt"
 DEFAULT_SCOPES = ("surface", "onion", "deep")
+WIC_KEY_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 #: Client-side courtesy limits. They apply to every terminal on this machine,
 #: not just the current process, and cannot be switched off from the CLI. The
@@ -56,10 +59,12 @@ ROTATION_NOTE = (
 )
 
 ACCESS_NOTE = (
-    "StyxNet access is free during the preview, but it needs a key. Join the "
-    "WinterGate Discord at https://discord.gg/tu5CynxjZq and request access "
-    "from AnonCatalyst, then provide the key in any one of these places: "
-    "--styxnet-key KEY, STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
+    "StyxNet access is free during the preview, but it needs a key. Provide a "
+    "StyxNet access key (sgn_...) or a WIC Account API key / login token "
+    "(64 hex characters). Join the WinterGate Discord at "
+    "https://discord.gg/tu5CynxjZq and request access from AnonCatalyst, then "
+    "provide the key in any one of these places: --styxnet-key KEY, "
+    "STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
     "~/.config/ominis/styxnet-key.txt "
     "(%USERPROFILE%\\.config\\ominis\\styxnet-key.txt on Windows), or "
     "%APPDATA%\\ominis\\styxnet-key.txt. Nothing else is required; "
@@ -148,7 +153,7 @@ def key_source(explicit: str = "") -> tuple[str, str]:
     for path in key_candidates():
         try:
             # utf-8-sig accepts a BOM from a Windows editor; a leading BOM
-            # would otherwise hide the sgn_ prefix and reject a valid key.
+            # would otherwise hide the key prefix and reject a valid key.
             value = path.read_text(encoding="utf-8-sig",
                                    errors="replace").strip()
         except OSError:
@@ -163,14 +168,35 @@ def load_key(explicit: str = "") -> str:
     return key_source(explicit)[0]
 
 
+def is_wic_key(key: str) -> bool:
+    """True for a WIC Account API key / login token (64 hex characters)."""
+    return bool(WIC_KEY_RE.fullmatch(str(key or "").strip()))
+
+
+def key_kind(key: str) -> str:
+    """Return a human-readable key kind without exposing the key."""
+    value = str(key or "").strip()
+    if is_wic_key(value):
+        return "WIC Account key"
+    if value.startswith("sgn_"):
+        return "StyxNet key"
+    return "unrecognized key"
+
+
+def is_valid_key_format(key: str) -> bool:
+    """Accept a legacy StyxNet key or a WIC Account API key."""
+    value = str(key or "").strip()
+    return bool(value) and (value.startswith("sgn_") or is_wic_key(value))
+
+
 def _check_key(key: str) -> str:
     value = (key or "").strip()
     if not value:
         raise StyxNetError(ACCESS_NOTE)
-    if not value.startswith("sgn_"):
+    if not is_valid_key_format(value):
         raise StyxNetError(
-            "that does not look like a StyxNet access key (expected sgn_...); "
-            + ACCESS_NOTE)
+            "that does not look like a StyxNet access key (expected sgn_...) "
+            "or a WIC Account API key (64 hex characters); " + ACCESS_NOTE)
     return value
 
 

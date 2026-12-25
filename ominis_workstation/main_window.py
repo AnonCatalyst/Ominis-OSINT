@@ -702,7 +702,7 @@ class SettingsDialog(QDialog):
 
         self.key_input = QLineEdit()
         self.key_input.setEchoMode(QLineEdit.Password)
-        self.key_input.setPlaceholderText("sgn_...")
+        self.key_input.setPlaceholderText("sgn_... or 64-character WIC Account key")
         layout.addWidget(self.key_input)
 
         buttons = QHBoxLayout()

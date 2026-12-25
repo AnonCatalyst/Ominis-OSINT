@@ -209,7 +209,7 @@ reproducible checks:
   false-positive classes and several validation gaps; every one was fixed in
   the shared validation layer with regression tests. The final post-fix
   full-catalog sweeps produced **0 confirmed false positives**.
-- **611 offline regression tests pass** across validation, live pipeline, PFP,
+- **615 offline regression tests pass** across validation, live pipeline, PFP,
   email intelligence, SDK integration, reporting, cases, bundles and CLI.
 - **0 open GitHub code-scanning alerts**, CodeQL tests passing, and repository
   security hardening enabled (secret scanning, push protection, private
