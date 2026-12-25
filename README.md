@@ -224,13 +224,13 @@ Ominis is free, MIT-licensed, and usable without StyxNet.
 ### Help menu at a glance
 
 <p align="center">
-  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/help-menu-styled-1.6.5.png">
-    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/help-menu-styled-1.6.5.png" alt="Ominis-OSINT 1.6.5 help menu overview" width="800">
+  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/help-menu-styled.png">
+    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/help-menu-styled.png" alt="Ominis-OSINT help menu overview" width="800">
   </a>
 </p>
 
-A styled overview of the real `ominis --help` output from 1.6.5. Raw terminal
-captures and the plain-text transcript are in
+A styled overview of the real `ominis --help` output. Raw terminal captures
+and the plain-text transcript are in
 [`docs/HELP_MENU.md`](docs/HELP_MENU.md).
 
 ## WIC integration — StyxNet

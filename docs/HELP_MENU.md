@@ -9,9 +9,10 @@ decorative only.
 
 ## Styled overview
 
-![Ominis 1.6.5 help menu overview](screenshots/help-menu-styled-1.6.5.png)
+![Ominis-OSINT help menu overview](screenshots/help-menu-styled.png)
 
-A styled composition of the same real `ominis --help` output with the
+A version-neutral styled composition of the real `ominis --help` output (with
+the version row omitted) featuring the
 [Ominis-OSINT emblem](screenshots/ominis-osint-icon.png) and a dark
 violet/ember palette. It is a styled overview; the raw terminal captures
 follow below.
