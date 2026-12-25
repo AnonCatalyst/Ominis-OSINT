@@ -8,6 +8,10 @@ report names, canonical URLs and soft-404 decisions.
 from __future__ import annotations
 
 import sys
+from pathlib import Path
+
+# Allow running as ``python fuzz/fuzz_parsers.py`` from the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import atheris
 
