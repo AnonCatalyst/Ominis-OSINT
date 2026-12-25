@@ -1,0 +1,16 @@
+title = "Ominis-OSINT gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic 64-hex WIC test fixture used under tests/"
+regexes = [
+  '''0123456789abcdef(?:0123456789abcdef){3}''',
+]
+
+[[allowlists]]
+description = "Known historical removed file src/api_key.json at commit 28dacab (rotate the legacy key; kept as a documented baseline finding)"
+commits = [
+  '''28dacab0eec8848b607058556dda656a7916eb3e''',
+]

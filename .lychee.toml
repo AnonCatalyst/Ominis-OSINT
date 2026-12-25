@@ -1,8 +1,7 @@
-no_progress = true
+﻿no_progress = true
 max_retries = 2
 timeout = 20
 accept = [200, 206, 429]
-exclude_mail = true
 exclude_path = [
   "docs/captures/.*",
   "docs/workstation/captures/.*",
