@@ -22,12 +22,13 @@ maintenance does not depend on someone remembering every recurring chore.
 | `osint-inventory.yml` + `tools/sync_osint_inventory.py` | Weekly schedule, manual | Refreshes `docs/osint/UPSTREAM_INVENTORY.*` from public GitHub metadata/README counts for OpenOSINT, OSINT Framework and awesome-osint; opens a PR when changed |
 | Dependabot (`dependabot.yml`) | Weekly Monday | Updates GitHub Actions and Docker dependencies; Python requirements are split to Renovate to avoid duplicate PRs; Dependabot security updates remain enabled |
 | GitHub secret scanning + push protection | Built-in | Enabled at repository level; non-provider/validity checks are requested where plan support allows |
-| CodeRabbit | Pull requests | AI code review configured by `.coderabbit.yaml` (evidence-first validation, offline tests, SPR caveats guardrails) |
-| Dosu (`@dosubot`) | Issues, PRs, discussions | Optional AI maintainer/Q&A; install and configure an Agent in the Dosu dashboard (no repo code is granted write access beyond issues/PRs/discussions) |
+| CodeRabbit | Pull requests | AI code review installed on `AnonCatalyst/Ominis-OSINT`; configured by `.coderabbit.yaml` (evidence-first validation, offline tests, SPR caveats guardrails). Onboarding completed; review profile used from repo config |
+| LlamaPReview | Pull requests | Free public-repo AI reviewer installed on `AnonCatalyst/Ominis-OSINT` only; Apache-2.0 source; up to 3 admitted review attempts/repo/day within a shared 100/day limit; COMMENT reviews only |
+| Dosu (`@dosubot`) | Issues, PRs, discussions | Installed on `AnonCatalyst/Ominis-OSINT` only; agent created in Mention mode for PRs/issues/discussions, grounded in the org Library with this repo added as a GitHub source; free/Pro trial tier |
 | CodeQL | Push to main, PRs (GitHub default setup) | Static analysis for Python and GitHub Actions |
 | `copilot-setup-steps.yml` | Manual, edits to itself/instructions/requirements | Installs test dependencies, byte-compiles the package and runs fast offline smoke tests so GitHub Copilot coding agent starts ready |
 | `.github/copilot-instructions.md`, `AGENTS.md`, `.github/instructions/`, `.github/prompts/` | Read by Copilot/agents | Project rules, test commands, release checklist, review checklist and reusable prompts for bugfix/release/review |
-| `.github/github-app-manifest.json` | Interactive registration | Least-privilege manifest for the **Ominis OSINT Maintainer** GitHub App (issues/PR write, contents read; hosted webhook active) |
+| `.github/github-app-manifest.json`, `.github/renovate-app-manifest.json` | Interactive registration | Least-privilege manifests for **Ominis OSINT Maintainer** (triage webhook) and **Ominis Renovate** (Renovate dependency PRs) |
 | `app-maintenance.yml` | Weekly schedule, manual | Mints a short-lived installation token for **Ominis OSINT Maintainer** (`actions/create-github-app-token`), ensures maintenance labels exist and writes a repo audit summary |
 
 ## Using free Copilot / coding agents
@@ -131,6 +132,43 @@ The least-privilege manifest used to create the app (and available for
 recreation/audit) is `.github/github-app-manifest.json`. If the app is ever
 removed, the Actions bots above already cover labels, sizing, stale, dependency
 review, Scorecard, Dependabot and Copilot setup without installing an app.
+
+### GitHub App: Ominis Renovate
+
+A second dedicated app, **Ominis Renovate** (id `6388075`, slug
+`ominis-renovate`, installation `197231340`), is installed on
+`AnonCatalyst/Ominis-OSINT` only:
+
+- Permissions: `metadata`/`checks`/`statuses` read; `contents`, `pull_requests`,
+  `workflows`, `issues` write. No webhook events.
+- Repo wiring: variable `RENOVATE_APP_ID` and encrypted secret
+  `RENOVATE_APP_PRIVATE_KEY`; manifest at `.github/renovate-app-manifest.json`.
+- `renovate.yml` mints a short-lived installation token and runs
+  `renovatebot/github-action` with `renovate.json`. Renovate manages
+  `requirements*.txt` updates (grouped non-major, `prConcurrentLimit: 2`),
+  while Dependabot keeps GitHub Actions/Docker current and security updates on.
+  Verified: manual dispatch succeeded and Renovate created the Dependency
+  Dashboard issue (#141).
+
+### Third-party review and AI apps
+
+- **CodeRabbit** (`coderabbitai`): installed on the repo, onboarding completed,
+  config in `.coderabbit.yaml`; it reviews pull requests using the repo guardrails.
+- **LlamaPReview**: installed and restricted to `AnonCatalyst/Ominis-OSINT`.
+  Free for public repos, COMMENT-only AI reviews, up to 3 admitted attempts per
+  repo per UTC day within a shared 100/day capacity; no required merge check.
+- **Dosu** (`dosubot`): installed on `AnonCatalyst/Ominis-OSINT` only; Library
+  source added for this repo and an Agent created (Mention mode) covering pull
+  requests, issues and discussions. Free/Pro trial; mention `@dosu` to ask it.
+
+### Secret scan baseline
+
+`gitleaks.yml` runs the official Gitleaks CLI over full history with
+`.gitleaks.toml`. The config allowlists only (a) the synthetic repeated-hex WIC
+test fixture under `tests/`, and (b) the known historical file
+`src/api_key.json` at commit `28dacab...` (removed later in `78fb523`). Treat
+that legacy key as exposed: rotate/revoke it with its upstream provider if it
+was ever live. New secrets outside those baseline entries fail the workflow.
 
 ## Safety notes
 

@@ -1,0 +1,21 @@
+{
+  "name": "Ominis Renovate",
+  "description": "Self-hosted Renovate bot app for Ominis-OSINT dependency updates. Least privilege: writes branches, PRs and workflow pins only.",
+  "url": "https://github.com/AnonCatalyst/Ominis-OSINT",
+  "hook_attributes": {
+    "url": "https://wintergate.org/",
+    "active": false
+  },
+  "redirect_url": "https://github.com/AnonCatalyst/Ominis-OSINT",
+  "public": false,
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "write",
+    "pull_requests": "write",
+    "workflows": "write",
+    "issues": "write",
+    "checks": "read",
+    "statuses": "read"
+  },
+  "default_events": []
+}
