@@ -190,6 +190,27 @@ was ever live. New secrets outside those baseline entries fail the workflow.
 - `tests/test_packaging.py` reads the direct inputs from `requirements.in`;
   `.github/workflows/hadolint.yml` pins Hadolint by commit SHA.
 
+### Scorecard status
+
+Code scanning currently has **0 open alerts**. All Pinned-Dependencies,
+Token-Permissions, Fuzzing, SAST and Vulnerabilities alerts were fixed. Three
+structural alerts are dismissed as documented residual risks:
+
+- **Branch-Protection**: score 8/10. `main` enforces strict required checks,
+  linear history, conversation resolution, force-push/deletion blocking, one
+  code-owner approval, stale-review dismissal and last-push approval. Full
+  10/10 would require `enforce_admins=true` and two reviewers, locking out the
+  solo maintainer (no self-approval; CODEOWNERS is `@AnonCatalyst`), so admin
+  bypass is intentionally retained.
+- **Code-Review**: recent changesets are mainly direct/bot updates that cannot
+  be independently approved retroactively; normal PRs now require code-owner
+  review. This is a solo-maintainer limitation.
+- **CII-Best-Practices**: no badge is claimed. Scorecard gives full credit only
+  for Gold, and self-certifying the full Gold criteria is a separate audit.
+- **Vulnerabilities** (fixed): Scorecard had flagged `soupsieve==2.10` from the
+  Python 3.10 branch. Minimum Python is now 3.11.5+ and every lock resolves
+  `soupsieve==4.1.6`.
+
 ## Safety notes
 
 - Automation never receives live API keys except the private `PYPI_API_TOKEN`
