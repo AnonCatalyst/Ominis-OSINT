@@ -13,7 +13,7 @@ rem Copy files to the installation directory
 xcopy /E /I /Y . "%destination_dir%"
 
 rem Install requirements from requirements.txt
-python -m pip install --break-system-packages -r requirements.txt
+python -m pip install --break-system-packages --require-hashes -r requirements.txt
 
 rem Add the Ominis-OSINT directory to the system PATH
 setx PATH "%PATH%;%destination_dir%"

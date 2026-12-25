@@ -27,7 +27,7 @@ cd Ominis-OSINT
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # POSIX:   . .venv/bin/activate
-python -m pip install -r requirements-test.txt
+python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 

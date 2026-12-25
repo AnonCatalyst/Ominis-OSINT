@@ -191,7 +191,7 @@ contain credentials).
 Python 3.10 or newer:
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements.txt
 python -m pip install PySide6
 python ominis_workstation.py
 ```

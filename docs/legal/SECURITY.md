@@ -48,6 +48,7 @@ credentials or personal data in a report; redact them.
 - Never commit API keys, tokens, cookies, proxy lists or personal data.
 - Keep proxies **off by default**. A change that turns them on implicitly will
   be rejected.
-- Keep the runtime dependencies to the ones listed in `requirements.txt`; the
-  test-only packages live in `requirements-test.txt`.
+- Keep the runtime dependencies to the direct inputs in `requirements.in`
+  (hash-locked in `requirements.txt`); test-only inputs live in
+  `requirements-test.in` (hash-locked in `requirements-test.txt`).
 - Reporters and contributors are expected to follow `CODE_OF_CONDUCT.md`.

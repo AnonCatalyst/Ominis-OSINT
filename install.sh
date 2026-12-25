@@ -20,10 +20,10 @@ sudo cp -r . "$destination_dir/Ominis-OSINT"
 # Install requirements from requirements.txt
 if [ "$(uname)" == "Darwin" ]; then
   # macOS (use pip3 to avoid conflicts with system Python)
-  python3 -m pip install --break-system-packages -r requirements.txt
+  python3 -m pip install --break-system-packages --require-hashes -r requirements.txt
 else
   # Linux, Windows, etc. (use pip to install packages)
-  python -m pip install --break-system-packages -r requirements.txt
+  python -m pip install --break-system-packages --require-hashes -r requirements.txt
 fi
 
 # Add the Ominis-OSINT directory to the system's PATH

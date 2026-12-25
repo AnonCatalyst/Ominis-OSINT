@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: requirements-test.txt
 
       - name: Install test dependencies
-        run: python -m pip install -r requirements-test.txt
+        run: python -m pip install --require-hashes -r requirements-test.txt
 
       - name: Run the offline test suite
         run: python -m pytest -q
@@ -68,7 +68,7 @@ jobs:
             requirements-workstation-test.txt
 
       - name: Install test dependencies
-        run: python -m pip install -r requirements-workstation-test.txt
+        run: python -m pip install --require-hashes -r requirements-workstation-test.txt
 
       - name: Run the workstation tests
         run: python -m pytest -q tests/test_workstation.py

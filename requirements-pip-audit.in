@@ -1,0 +1,2 @@
+# Scheduled dependency audit tool.
+pip-audit==2.10.1

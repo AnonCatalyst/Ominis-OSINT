@@ -15,5 +15,6 @@ include docs/reports/PYPI-BUG_REPORT.md
 include docs/changelog/CHANGELOG.md
 include docs/integration/README.md
 recursive-include examples *.py
+include requirements.in
 include requirements.txt
 recursive-include ominis_src *.json *.txt

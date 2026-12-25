@@ -6,7 +6,7 @@ Ominis-OSINT is an evidence-first OSINT Identity Verification Engine (Python
 ## Local setup and tests
 
 ```sh
-python -m pip install -r requirements-test.txt
+python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 

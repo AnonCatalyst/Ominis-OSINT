@@ -1,0 +1,4 @@
+# Windows-only optional Qt GUI for the workstation test lane.
+# The CLI test dependencies are locked alongside this file in
+# requirements-workstation-test.txt.
+PySide6==6.12.1

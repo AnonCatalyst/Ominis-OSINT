@@ -2,7 +2,7 @@
 
 Ominis-OSINT itself is MIT licensed (see [LICENSE](../../LICENSE)). This table
 records the licence metadata published on PyPI for the versions pinned in
-`requirements.txt`, `requirements-test.txt`, `requirements-workstation-test.txt`
+`requirements*.in` (locked with hashes in the matching `requirements*.txt` files)
 and `setup.py`, read on 2026-12-24. It is an observation, not legal advice and
 not a substitute for each project's own licence files.
 

@@ -35,7 +35,7 @@ jobs:
           cache-dependency-path: requirements-test.txt
 
       - name: Install test dependencies
-        run: python -m pip install -r requirements-test.txt
+        run: python -m pip install --require-hashes -r requirements-test.txt
 
       - name: Run the offline test suite
         run: python -m pytest -q
@@ -43,6 +43,6 @@ jobs:
       - name: Build and check distributions
         if: matrix.python == '3.12'
         run: |
-          python -m pip install --upgrade "twine==7.0.0"
+          python -m pip install --require-hashes -r requirements-build.txt
           python -m build
           python -m twine check dist/*

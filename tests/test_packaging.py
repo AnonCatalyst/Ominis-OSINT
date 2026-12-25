@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_transport_extras_match_both_installation_paths():
-    requirements = [Requirement(line.split("#", 1)[0].strip()) for line in (ROOT / "requirements.txt").read_text().splitlines()
+    requirements = [Requirement(line.split("#", 1)[0].strip()) for line in (ROOT / "requirements.in").read_text().splitlines()
                     if line and not line.startswith("#")]
     httpx = next(req for req in requirements if req.name == "httpx")
     assert {"http2", "socks"}.issubset(httpx.extras)

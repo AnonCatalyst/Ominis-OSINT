@@ -49,7 +49,7 @@ file. Report it through [SECURITY.md](SECURITY.md) instead.
 The most reliable check is to read the code and run the test suite:
 
 ```sh
-python -m pip install -r requirements-test.txt
+python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 

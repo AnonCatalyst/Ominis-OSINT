@@ -1,0 +1,4 @@
+# Fuzzing engine for the ClusterFuzzLite / Atheris lane on Linux.
+# Runtime dependencies from requirements.in are locked alongside this file in
+# requirements-fuzz.txt.
+atheris==3.1.0

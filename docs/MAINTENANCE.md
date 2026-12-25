@@ -7,25 +7,27 @@ maintenance does not depend on someone remembering every recurring chore.
 
 | Mechanism | Trigger | What it does |
 | --- | --- | --- |
-| `tests.yml` | Push, pull request | Offline pytest on Python 3.10/3.11/3.12, wheel build, Windows headless Qt workstation tests |
-| `weekly-health.yml` | Weekly schedule, manual | Re-runs the offline suite on Python 3.10/3.12, builds sdist+wheel and runs `twine check` |
-| `publish.yml` | Version tag `v*`, manual | Builds and attests Python distributions (GitHub artifact provenance), publishes GHCR image; manual PyPI job reuses the attested files |
+| `tests.yml` | Push, pull request | Offline pytest on Python 3.10/3.11/3.12, wheel build, Windows headless Qt workstation tests; installs from hash-pinned `requirements*.txt` with `--require-hashes` |
+| `weekly-health.yml` | Weekly schedule, manual | Re-runs the offline suite on Python 3.10/3.12, builds sdist+wheel and runs `twine check` with hash-pinned `requirements-build.txt` |
+| `publish.yml` | Version tag `v*`, manual | Builds and attests Python distributions (GitHub artifact provenance), publishes GHCR image; manual PyPI job reuses the attested files with hash-pinned build/upload tooling |
+| `hadolint.yml` | Dockerfile changes, manual | Hadolint v3.5.0 static analysis of `Dockerfile` and `.clusterfuzzlite/Dockerfile` |
+| `fuzz.yml` + `fuzz/fuzz_parsers.py` + `.clusterfuzzlite/` | Relevant push/PR, manual | Atheris 3.1.0 smoke-fuzzing of URL, report-filename and page-validation parsers (60 seconds per run); ClusterFuzzLite `Dockerfile` and `build.sh` included for longer runs |
 | `labeler.yml` + `labeler.yml` config | Pull request | Labels PRs by area (`docs`, `tests`, `ci`, `dependencies`, `security`) |
 | GitHub App **Ominis OSINT Maintainer** (`/opt/ominis-app/webhook.py`) | Issues, PRs, issue comments via hosted webhook | Applies issue area labels + `needs-triage`, first-time reporter welcome, PR size labels, first-time PR welcome and maintainer `/triage` command; logs minimal delivery metadata + health |
 | `stale.yml` | Weekly schedule, manual | Marks issues/PRs stale after 90 days and closes after 30 more unless pinned/security/keep |
 | `dependency-review.yml` | Pull request | Fails PRs introducing high-severity dependency advisories and comments summary |
 | `scorecard.yml` | Weekly schedule, push to main, branch protection, manual | Runs OpenSSF Scorecard, publishes the score, uploads SARIF and sends it to code scanning |
 | `gitleaks.yml` | Push, PR, weekly schedule, manual | Full-history Gitleaks v8.30.1 secret scan (official CLI, redacted output) |
-| `pip-audit.yml` | PR on dependency files, weekly schedule, manual | pip-audit 2.10.1 over runtime and test requirements |
+| `pip-audit.yml` | PR on dependency files, weekly schedule, manual | pip-audit 2.10.1 (hash-pinned in `requirements-pip-audit.txt`) over runtime and test requirements |
 | `links.yml` + `.lychee.toml` | Doc changes, weekly schedule, manual | Lychee link checker for Markdown docs/README |
-| `renovate.yml` + `renovate.json` | Weekly schedule, manual | Self-hosted Renovate runs with the dedicated **Ominis Renovate** GitHub App token; manages `requirements*.txt` updates with low PR concurrency |
+| `renovate.yml` + `renovate.json` | Weekly schedule, manual | Self-hosted Renovate runs with the dedicated **Ominis Renovate** GitHub App token; uses the `pip-compile` manager (uv) to update `requirements*.in` and regenerate hash-pinned `requirements*.txt` locks with low PR concurrency |
 | `osint-inventory.yml` + `tools/sync_osint_inventory.py` | Weekly schedule, manual | Refreshes `docs/osint/UPSTREAM_INVENTORY.*` from public GitHub metadata/README counts for OpenOSINT, OSINT Framework and awesome-osint; opens a PR when changed |
 | Dependabot (`dependabot.yml`) | Weekly Monday | Updates GitHub Actions and Docker dependencies; Python requirements are split to Renovate to avoid duplicate PRs; Dependabot security updates remain enabled |
 | GitHub secret scanning + push protection | Built-in | Enabled at repository level; non-provider/validity checks are requested where plan support allows |
 | CodeRabbit | Pull requests | AI code review installed on `AnonCatalyst/Ominis-OSINT`; configured by `.coderabbit.yaml` (evidence-first validation, offline tests, SPR caveats guardrails). Onboarding completed; review profile used from repo config |
 | LlamaPReview | Pull requests | Free public-repo AI reviewer installed on `AnonCatalyst/Ominis-OSINT` only; Apache-2.0 source; up to 3 admitted review attempts/repo/day within a shared 100/day limit; COMMENT reviews only |
 | Dosu (`@dosubot`) | Issues, PRs, discussions | Installed on `AnonCatalyst/Ominis-OSINT` only; agent created in Mention mode for PRs/issues/discussions, grounded in the org Library with this repo added as a GitHub source; free/Pro trial tier |
-| CodeQL | Push to main, PRs (GitHub default setup) | Static analysis for Python and GitHub Actions |
+| CodeQL | Push to main, PRs (GitHub default setup) | Static analysis for Python and GitHub Actions; Hadolint adds Dockerfile SAST in Scorecard |
 | `copilot-setup-steps.yml` | Manual, edits to itself/instructions/requirements | Installs test dependencies, byte-compiles the package and runs fast offline smoke tests so GitHub Copilot coding agent starts ready |
 | `.github/copilot-instructions.md`, `AGENTS.md`, `.github/instructions/`, `.github/prompts/` | Read by Copilot/agents | Project rules, test commands, release checklist, review checklist and reusable prompts for bugfix/release/review |
 | `.github/github-app-manifest.json`, `.github/renovate-app-manifest.json` | Interactive registration | Least-privilege manifests for **Ominis OSINT Maintainer** (triage webhook) and **Ominis Renovate** (Renovate dependency PRs) |
@@ -169,6 +171,24 @@ test fixture under `tests/`, and (b) the known historical file
 `src/api_key.json` at commit `28dacab...` (removed later in `78fb523`). Treat
 that legacy key as exposed: rotate/revoke it with its upstream provider if it
 was ever live. New secrets outside those baseline entries fail the workflow.
+
+### Dependency pinning and fuzzing
+
+- Direct Python inputs live in `requirements*.in`. The matching
+  `requirements*.txt` files are `uv pip compile --universal --generate-hashes`
+  locks (all platforms hashes, environment markers for Python 3.10+ where
+  needed) and every CI/install command uses `--require-hashes`.
+- `uv pip compile --universal --python-version=3.10 --generate-hashes requirements.in --output-file=requirements.txt`
+  (and the analogous commands recorded in each lock header) regenerates a
+  lock; Renovate's `pip-compile` manager runs the same header command when it
+  updates a `.in` file.
+- `Dockerfile` pins its Python base image by digest; Dependabot keeps Docker
+  and GitHub Actions pins current.
+- Fuzzing uses Atheris 3.1.0 on Linux (`requirements-fuzz.txt`) with a
+  ClusterFuzzLite configuration (`.clusterfuzzlite/Dockerfile` base pinned by
+  digest, `.clusterfuzzlite/build.sh` installs hash-pinned dependencies).
+- `tests/test_packaging.py` reads the direct inputs from `requirements.in`;
+  `.github/workflows/hadolint.yml` pins Hadolint by commit SHA.
 
 ## Safety notes
 

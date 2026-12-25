@@ -240,7 +240,7 @@ release from the command line suite; installing one does not install the other.
 ```sh
 git clone https://github.com/AnonCatalyst/Ominis-OSINT
 cd Ominis-OSINT
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements.txt
 ```
 
 Install the released package from PyPI:
@@ -560,7 +560,7 @@ safe, trusted or compliant.
 ## Development
 
 ```sh
-python -m pip install -r requirements-test.txt
+python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 
