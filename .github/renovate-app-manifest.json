@@ -15,7 +15,8 @@
     "workflows": "write",
     "issues": "write",
     "checks": "read",
-    "statuses": "read"
+    "statuses": "read",
+    "vulnerability_alerts": "read"
   },
   "default_events": []
 }

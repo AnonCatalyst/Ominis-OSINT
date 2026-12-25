@@ -139,8 +139,8 @@ A second dedicated app, **Ominis Renovate** (id `6388075`, slug
 `ominis-renovate`, installation `197231340`), is installed on
 `AnonCatalyst/Ominis-OSINT` only:
 
-- Permissions: `metadata`/`checks`/`statuses` read; `contents`, `pull_requests`,
-  `workflows`, `issues` write. No webhook events.
+- Permissions: `metadata`/`checks`/`statuses`/`vulnerability_alerts` read;
+  `contents`, `pull_requests`, `workflows`, `issues` write. No webhook events.
 - Repo wiring: variable `RENOVATE_APP_ID` and encrypted secret
   `RENOVATE_APP_PRIVATE_KEY`; manifest at `.github/renovate-app-manifest.json`.
 - `renovate.yml` mints a short-lived installation token and runs
