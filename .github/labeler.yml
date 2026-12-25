@@ -1,0 +1,25 @@
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "requirements*.txt"
+          - "Dockerfile"
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "requirements*.txt"
+          - "setup.py"
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/SECURITY.md"
+          - "docs/legal/SECURITY.md"

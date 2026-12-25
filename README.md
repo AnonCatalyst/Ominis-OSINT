@@ -566,7 +566,8 @@ The suite is offline. Transport tests run against loopback proxies and locally
 generated certificates; engine and report tests parse fixed fixtures. CI runs
 the same command on Python 3.10, 3.11, and 3.12. CodeQL runs through the
 repository default setup, with dependency updates from
-`.github/dependabot.yml`.
+`.github/dependabot.yml`. Bots, Copilot setup and maintenance workflows are
+documented in [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 See [CONTRIBUTING.md](docs/legal/CONTRIBUTING.md) for setup, style, and pull-request
 expectations, and [CODE_OF_CONDUCT.md](docs/legal/CODE_OF_CONDUCT.md) for community rules.
