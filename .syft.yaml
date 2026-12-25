@@ -1,0 +1,5 @@
+# Syft configuration for SBOM / Software Passport observation.
+# Ask Syft's Python cataloger to enrich requirements/package components with
+# the license metadata published on PyPI (Python search-remote-licenses).
+python:
+  search-remote-licenses: true
