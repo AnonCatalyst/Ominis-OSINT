@@ -1,0 +1,74 @@
+name: App maintenance audit
+
+# Uses the installed Ominis OSINT Maintainer GitHub App installation token to
+# ensure maintenance labels exist and publish a small weekly repo audit summary.
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit repo with GitHub App token
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint installation token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.OMINIS_APP_ID }}
+          private-key: ${{ secrets.OMINIS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Ominis-OSINT
+
+      - name: Ensure labels and summarize open work
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            (async () => {
+              const owner = context.repo.owner;
+              const repo = context.repo.repo;
+              const desired = [
+                ["docs", "c5def5", "Documentation and guides"],
+                ["tests", "1d76db", "Test suite and fixtures"],
+                ["ci", "0e8a16", "CI, workflows and release automation"],
+                ["dependencies", "0366d6", "Dependency updates"],
+                ["security", "b60205", "Security and secrets handling"],
+                ["stale", "ffffff", "Marked stale by automation"],
+                ["needs-triage", "fbca04", "Awaiting maintainer triage"],
+                ["size/XS", "3cbf00", "Automated PR size label"],
+                ["size/S", "5d9801", "Automated PR size label"],
+                ["size/M", "b0a000", "Automated PR size label"],
+                ["size/L", "d97706", "Automated PR size label"],
+                ["size/XL", "b60205", "Automated PR size label"],
+              ];
+              let created = 0;
+              for (const [name, color, description] of desired) {
+                try {
+                  await github.rest.issues.getLabel({ owner, repo, name });
+                } catch (e) {
+                  if (e.status !== 404) throw e;
+                  await github.rest.issues.createLabel({ owner, repo, name, color, description });
+                  created += 1;
+                }
+              }
+              const items = await github.paginate(github.rest.issues.listForRepo, {
+                owner, repo, state: "open", per_page: 100,
+              });
+              const issues = items.filter((i) => !i.pull_request);
+              const pulls = items.filter((i) => i.pull_request);
+              const unlabeled = issues.filter((i) => !(i.labels || []).length);
+              const stale = issues.filter((i) => (Date.now() - new Date(i.updated_at).getTime()) > 90 * 86400000);
+              await core.summary
+                .addHeading("Ominis maintenance audit", 2)
+                .addRaw(`- Open issues: ${issues.length}\n- Open pull requests: ${pulls.length}\n- Unlabeled open issues: ${unlabeled.length}\n- Open issues idle over 90 days: ${stale.length}\n- Labels created this run: ${created}\n`)
+                .write();
+              if (unlabeled.length) {
+                core.notice(`${unlabeled.length} open issue(s) have no labels; the issue triage workflow labels new items and maintainers can label older ones.`);
+              }
+            })().catch((error) => { core.setFailed(error && error.message ? error.message : String(error)); });

@@ -25,6 +25,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            (async () => {
             const issue = context.payload.issue;
             if (!issue) return;
             const owner = context.repo.owner;
@@ -65,6 +66,7 @@ jobs:
                 body: "Thanks for the report. Please do not paste API keys, tokens, proxy credentials or personal data. The offline test command is `python -m pytest -q`; `AGENTS.md` and `.github/copilot-instructions.md` explain the layout and review checklist. A maintainer will triage this soon."
               });
             }
+            })().catch((error) => { core.setFailed(error && error.message ? error.message : String(error)); });
 
   pr-size:
     name: Size pull request
@@ -76,6 +78,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            (async () => {
             const pr = context.payload.pull_request;
             if (!pr) return;
             const owner = context.repo.owner;
@@ -113,3 +116,4 @@ jobs:
                 body: "Thanks for the first pull request. Please run `python -m pytest -q` (and `python -m build --wheel` if packaging changed), keep tests offline, and never include secrets or personal data. See `AGENTS.md` and `.github/copilot-instructions.md`."
               });
             }
+            })().catch((error) => { core.setFailed(error && error.message ? error.message : String(error)); });

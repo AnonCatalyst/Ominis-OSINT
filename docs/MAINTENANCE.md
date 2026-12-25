@@ -19,6 +19,8 @@ maintenance does not depend on someone remembering every recurring chore.
 | CodeQL | Push to main, PRs (GitHub default setup) | Static analysis for Python and GitHub Actions |
 | `copilot-setup-steps.yml` | Manual, edits to itself/instructions/requirements | Installs test dependencies, byte-compiles the package and runs fast offline smoke tests so GitHub Copilot coding agent starts ready |
 | `.github/copilot-instructions.md`, `AGENTS.md`, `.github/instructions/`, `.github/prompts/` | Read by Copilot/agents | Project rules, test commands, release checklist, review checklist and reusable prompts for bugfix/release/review |
+| `.github/github-app-manifest.json` | Interactive registration | Least-privilege manifest for the **Ominis OSINT Maintainer** GitHub App (issues/PR write, contents read; hosted webhook active) |
+| `app-maintenance.yml` | Weekly schedule, manual | Mints a short-lived installation token for **Ominis OSINT Maintainer** (`actions/create-github-app-token`), ensures maintenance labels exist and writes a repo audit summary |
 
 ## Using free Copilot / coding agents
 
@@ -56,10 +58,63 @@ disables them; the workflows also create missing labels on first use.
    64-hex WIC Account API keys) and keep the SPR caveats in
    `docs/SOFTWARE_PASSPORT.md` current; the next SPR refresh is 2027-01-23.
 
+## GitHub App: Ominis OSINT Maintainer
+
+The **Ominis OSINT Maintainer** GitHub App is registered and installed on
+`AnonCatalyst/Ominis-OSINT` only (`repository_selection: selected`):
+
+- App id: `6387856`; slug: `ominis-osint-maintainer`; installation id:
+  `197225711`.
+- App page: <https://github.com/apps/ominis-osint-maintainer>
+- Permissions: `metadata: read`, `issues: write`, `pull_requests: write`,
+  `contents: read`, `checks: read`, `actions: read`.
+- Events: `issues`, `pull_request`, `issue_comment`.
+- Webhook: **active**, URL `https://wintergate.org/ominis-app/webhook`
+  (content type JSON, SSL verification on, HMAC secret configured).
+- Repo side wiring: repository variable `OMINIS_APP_ID` and encrypted secret
+  `OMINIS_APP_PRIVATE_KEY`. The private key itself lives outside the repository
+  in the restricted `.config/ominis` folder and is never committed or printed.
+- `app-maintenance.yml` mints a short-lived installation token with
+  `actions/create-github-app-token`, ensures maintenance labels exist and
+  writes an audit summary on a weekly schedule or manual dispatch.
+
+### Hosted webhook receiver and monitoring
+
+The webhook receiver runs on the WinterGate VPS as
+`ominis-app-webhook.service` (loopback `127.0.0.1:9984`, `www-data`, hardened
+systemd unit):
+
+- `/opt/ominis-app/webhook.py` verifies `X-Hub-Signature-256` HMAC, rejects
+  bad signatures with 401, enforces a 1 MiB payload cap, stores only minimal
+  delivery metadata in `/var/lib/ominis-app/events.db` (SQLite) and updates
+  `/var/lib/ominis-app/status.json`. It never logs payload bodies or secrets.
+- Public reachability is an additive Caddy origin route `/ominis-app/*` ->
+  `127.0.0.1:9984` (excluded from the WIC maintenance gate only for this
+  webhook/health prefix; backup
+  `/opt/wintergate/backups/Caddyfile.origin.pre-ominis-app-20261225_052431`).
+- Health: `GET https://wintergate.org/ominis-app/health` returns service
+  status, version, uptime and delivery count.
+- Monitoring: `ominis-app-webhook-monitor.timer` runs every 15 minutes and
+  checks `http://127.0.0.1:9984/health`; failures are logged to journald.
+- Secret handling: `GITHUB_WEBHOOK_SECRET` is only in
+  `/etc/ominis-app/webhook.env` (root-owned 0600) and loaded by systemd.
+- End-to-end verification: GitHub delivery
+  `3861554363170291712` (redelivered `ping`) returned HTTP 200 and was stored
+  as delivery `a191d6e4-0022-11f2-9590-e6c926ea2499`.
+
+The least-privilege manifest used to create the app (and available for
+recreation/audit) is `.github/github-app-manifest.json`. If the app is ever
+removed, the Actions bots above already cover labels, sizing, stale, dependency
+review, Scorecard, Dependabot and Copilot setup without installing an app.
+
 ## Safety notes
 
 - Automation never receives live API keys except the private `PYPI_API_TOKEN`
-  Actions secret used by the manual `pypi` job.
+  Actions secret used by the manual `pypi` job and the `OMINIS_APP_PRIVATE_KEY`
+  secret used to mint short-lived GitHub App installation tokens.
+- The webhook receiver only listens on loopback behind Caddy, verifies GitHub
+  HMAC signatures and stores minimal delivery metadata; the webhook secret is
+  root-owned 0600 in `/etc/ominis-app/webhook.env`.
 - `pull_request_target` is used only for metadata bots (labeler and PR sizing);
   they do not check out or run pull-request code.
 - Issue/PR triage and size bots only call the GitHub REST API for labels and

@@ -1,0 +1,24 @@
+{
+  "name": "Ominis OSINT Maintainer",
+  "description": "Least-privilege GitHub App for Ominis-OSINT maintenance: issue/PR triage, labels and review automation. Contents read only; hosted webhook receiver monitors deliveries.",
+  "url": "https://github.com/AnonCatalyst/Ominis-OSINT",
+  "hook_attributes": {
+    "url": "https://wintergate.org/ominis-app/webhook",
+    "active": true
+  },
+  "redirect_url": "https://github.com/AnonCatalyst/Ominis-OSINT",
+  "public": false,
+  "default_permissions": {
+    "metadata": "read",
+    "issues": "write",
+    "pull_requests": "write",
+    "contents": "read",
+    "checks": "read",
+    "actions": "read"
+  },
+  "default_events": [
+    "issues",
+    "pull_request",
+    "issue_comment"
+  ]
+}
