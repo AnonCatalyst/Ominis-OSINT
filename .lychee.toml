@@ -1,6 +1,9 @@
 ﻿no_progress = true
-max_retries = 2
-timeout = 20
+# raw.githubusercontent.com occasionally returns transient 503s to CI runners;
+# retry with a short wait so a single CDN hiccup does not fail the link check.
+max_retries = 6
+retry_wait_time = 3
+timeout = 30
 accept = [200, 206, 429]
 exclude_path = [
   "docs/captures/.*",
