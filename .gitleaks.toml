@@ -10,7 +10,7 @@ paths = [
   '''^tests/.*\.py$''',
 ]
 regexes = [
-  '''0123456789abcdef''',
+  '''.*0123456789abcdef.*''',
 ]
 
 [[allowlists]]
