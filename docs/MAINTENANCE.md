@@ -88,19 +88,36 @@ systemd unit):
   bad signatures with 401, enforces a 1 MiB payload cap, stores only minimal
   delivery metadata in `/var/lib/ominis-app/events.db` (SQLite) and updates
   `/var/lib/ominis-app/status.json`. It never logs payload bodies or secrets.
+  Retention is bounded: entries older than 30 days are pruned, the table is
+  capped at 5,000 rows and SQLite WAL is checkpointed daily/at startup.
+- Resource guards on `ominis-app-webhook.service`: `MemoryHigh=64M`,
+  `MemoryMax=128M`, `MemorySwapMax=32M`, `TasksMax=32`, `LimitNOFILE=256`,
+  `CPUQuota=10%`, `Nice=10`, `StartLimitIntervalSec=0`, journal rate limit
+  50 lines / 30 s, `Restart=always` / `RestartSec=5`, and hardened systemd
+  isolation (`www-data`, `ProtectSystem=strict`, `ReadWritePaths=/var/lib/ominis-app`).
+  Current RSS is ~27 MB, well under the soft cap.
 - Public reachability is an additive Caddy origin route `/ominis-app/*` ->
   `127.0.0.1:9984` (excluded from the WIC maintenance gate only for this
   webhook/health prefix; backup
   `/opt/wintergate/backups/Caddyfile.origin.pre-ominis-app-20261225_052431`).
-- Health: `GET https://wintergate.org/ominis-app/health` returns service
-  status, version, uptime and delivery count.
-- Monitoring: `ominis-app-webhook-monitor.timer` runs every 15 minutes and
-  checks `http://127.0.0.1:9984/health`; failures are logged to journald.
+- Health: `GET https://wintergate.org/ominis-app/health` (and loopback
+  `/api/health` for autorecovery) returns service status, version, uptime and
+  delivery count.
+- Monitoring and reboot chain: `ominis-app-webhook-monitor.timer` runs every
+  15 minutes and checks `http://127.0.0.1:9984/health` (oneshot unit also capped
+  at `MemoryMax=32M`, `CPUQuota=5%`, `TimeoutStartSec=15`); failures log to
+  journald. The service is enabled in `multi-user.target`, `Restart=always`
+  with no start-rate lockout, is monitored by `wg-vps-autorecovery` (health
+  port 9984, soft/hard memory watch 64/96 MB with auto-restart), and
+  `wintergate-boot-check` verifies both the timer and `/health` at boot. Tested
+  by stopping the unit: autorecovery restarted it and logged
+  `RECOVERED successfully (active)`.
 - Secret handling: `GITHUB_WEBHOOK_SECRET` is only in
   `/etc/ominis-app/webhook.env` (root-owned 0600) and loaded by systemd.
 - End-to-end verification: GitHub delivery
   `3861554363170291712` (redelivered `ping`) returned HTTP 200 and was stored
-  as delivery `a191d6e4-0022-11f2-9590-e6c926ea2499`.
+  as delivery `a191d6e4-0022-11f2-9590-e6c926ea2499`. Retention test pruned
+  >30-day and >5,000-row entries successfully.
 
 The least-privilege manifest used to create the app (and available for
 recreation/audit) is `.github/github-app-manifest.json`. If the app is ever
