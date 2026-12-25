@@ -243,6 +243,18 @@ The images below are generated from the documented capture runs in
 Full gallery: [`docs/screenshots/index.html`](docs/screenshots/index.html).
 How each capture was produced: [`docs/captures/README.md`](docs/captures/README.md).
 
+### Help menu, in the UmbraForge dark
+
+<p align="center">
+  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/help-menu-umbraforge-1.6.5.png">
+    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/help-menu-umbraforge-1.6.5.png" alt="Ominis-OSINT 1.6.5 help menu styled in UmbraForge" width="800">
+  </a>
+</p>
+
+The real `ominis --help` output from 1.6.5, recast with UmbraForge's Nocturne
+palette and forge mark. Raw terminal captures and the plain-text transcript
+are in [`docs/HELP_MENU.md`](docs/HELP_MENU.md).
+
 ## Ominis Investigation Workstation (Windows)
 
 A separate desktop product for Windows: a native **Qt window application**, not
