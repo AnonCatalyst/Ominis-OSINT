@@ -31,8 +31,8 @@ python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 
-The suite is offline and deterministic. It must pass on Python 3.10, 3.11 and
-3.12. Add tests for every bug fix and for new parsers or flags. Tests must not
+The suite is offline and deterministic. It must pass on Python 3.11 and 3.12.
+Add tests for every bug fix and for new parsers or flags. Tests must not
 call the network; use the existing fakes in `tests/`.
 
 Manual checks:
@@ -46,7 +46,7 @@ python ominis.py username example --limit 5
 
 - Standard library first; avoid new dependencies unless there is no reasonable
   alternative. Explain the need in the pull request.
-- Keep functions small and typed where practical. This code targets Python 3.10.
+- Keep functions small and typed where practical. This code targets Python 3.11.5+.
 - No shell interpolation of user input. Pass values through arguments or
   environment variables.
 - Write output through `ominis_src/report.py` so filenames stay sanitised.

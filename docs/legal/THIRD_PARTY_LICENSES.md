@@ -18,8 +18,7 @@ licence.
 | httpx | 0.29.0 | BSD-3-Clause (classifier: BSD License) |
 | aiohttp | 3.14.5 | Apache-2.0 AND MIT (SPDX expression as published) |
 | urllib3 | 2.8.1 | MIT (SPDX expression) |
-| validators | 0.36.0 (Python >= 3.11) | MIT (classifier) |
-| validators | 0.35.0 (Python < 3.11) | MIT (classifier) |
+| validators | 0.36.0 | MIT (classifier) |
 | pytest | 9.2.0 | MIT (SPDX expression) |
 | pytest-asyncio | 1.5.0 | Apache-2.0 (SPDX expression) |
 | trustme | 1.2.1 | MIT OR Apache-2.0 |

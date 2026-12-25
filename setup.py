@@ -18,7 +18,9 @@ setup(
                                   "ominis_engine", "ominis_engine.*"]),
     package_data={"ominis_src": ["*.json", "*.txt"]},
     py_modules=["ominis"],
-    python_requires=">=3.10",
+    # Python 3.11.5+ is required for a fixed soupsieve release (>=4.0.0);
+    # Python 3.10 is end-of-life and has no fixed soupsieve wheel.
+    python_requires=">=3.11.5",
     # Pinned to the versions exercised by the offline test lane so PyPI and
     # SBOM consumers see explicit, reproducible component versions.
     install_requires=[
@@ -27,10 +29,7 @@ setup(
         "httpx[http2,socks]==0.29.0",
         "aiohttp==3.14.5",
         "urllib3==2.8.1",
-        # 0.36.0 dropped Python 3.10, so keep the last 3.10-compatible release
-        # there and use the current line everywhere else.
-        "validators==0.35.0; python_version < '3.11'",
-        "validators==0.36.0; python_version >= '3.11'",
+        "validators==0.36.0",
     ],
     extras_require={
         "test": [
@@ -76,7 +75,6 @@ setup(
         "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Topic :: Security",

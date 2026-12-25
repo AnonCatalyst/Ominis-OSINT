@@ -253,7 +253,8 @@ The old `Ominis-OSINT` name on PyPI is still the 2024 `0.4.8` build and is no
 longer updated. Prefer `ominis-osint-suite`, the checkout above, or a release
 archive.
 
-Python 3.10 or newer is required.
+Python 3.11.5 or newer is required (Python 3.10 is end-of-life and has no
+fixed `soupsieve` release).
 
 ## Use
 
@@ -566,7 +567,7 @@ python -m pytest -q
 
 The suite is offline. Transport tests run against loopback proxies and locally
 generated certificates; engine and report tests parse fixed fixtures. CI runs
-the same command on Python 3.10, 3.11, and 3.12. CodeQL runs through the
+the same command on Python 3.11 and 3.12. CodeQL runs through the
 repository default setup, with dependency updates from
 `.github/dependabot.yml`. Bots, Copilot setup and maintenance workflows are
 documented in [docs/MAINTENANCE.md](docs/MAINTENANCE.md).

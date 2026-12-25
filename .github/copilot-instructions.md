@@ -1,7 +1,7 @@
 # Copilot / coding-agent instructions
 
 Ominis-OSINT is an evidence-first OSINT Identity Verification Engine (Python
-3.10+, MIT). Keep changes small, testable and honest about what was verified.
+3.11.5+, MIT). Keep changes small, testable and honest about what was verified.
 
 ## Local setup and tests
 
@@ -10,7 +10,7 @@ python -m pip install --require-hashes -r requirements-test.txt
 python -m pytest -q
 ```
 
-The full offline suite runs on Python 3.10, 3.11 and 3.12. For the optional
+The full offline suite runs on Python 3.11 and 3.12. For the optional
 Windows workstation tests also install `requirements-workstation-test.txt` and
 set `QT_QPA_PLATFORM=offscreen`:
 

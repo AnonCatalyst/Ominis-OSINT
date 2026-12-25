@@ -2,7 +2,7 @@
 applyTo: "**/*.py"
 ---
 
-- Target Python 3.10+ syntax; the suite is tested on 3.10, 3.11 and 3.12.
+- Target Python 3.11.5+ syntax; the suite is tested on 3.11 and 3.12.
 - Keep tests offline: no live network calls or real credentials.
 - Prefer small pure helpers and explicit error messages; preserve existing
   public function signatures unless the change requires otherwise.

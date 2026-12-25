@@ -7,8 +7,8 @@ maintenance does not depend on someone remembering every recurring chore.
 
 | Mechanism | Trigger | What it does |
 | --- | --- | --- |
-| `tests.yml` | Push, pull request | Offline pytest on Python 3.10/3.11/3.12, wheel build, Windows headless Qt workstation tests; installs from hash-pinned `requirements*.txt` with `--require-hashes` |
-| `weekly-health.yml` | Weekly schedule, manual | Re-runs the offline suite on Python 3.10/3.12, builds sdist+wheel and runs `twine check` with hash-pinned `requirements-build.txt` |
+| `tests.yml` | Push, pull request | Offline pytest on Python 3.11/3.12, wheel build, Windows headless Qt workstation tests; installs from hash-pinned `requirements*.txt` with `--require-hashes` |
+| `weekly-health.yml` | Weekly schedule, manual | Re-runs the offline suite on Python 3.11/3.12, builds sdist+wheel and runs `twine check` with hash-pinned `requirements-build.txt` |
 | `publish.yml` | Version tag `v*`, manual | Builds and attests Python distributions (GitHub artifact provenance), publishes GHCR image; manual PyPI job reuses the attested files with hash-pinned build/upload tooling |
 | `hadolint.yml` | Dockerfile changes, manual | Hadolint v3.5.0 static analysis of `Dockerfile` and `.clusterfuzzlite/Dockerfile` |
 | `fuzz.yml` + `fuzz/fuzz_parsers.py` + `.clusterfuzzlite/` | Relevant push/PR, manual | Atheris 3.1.0 smoke-fuzzing of URL, report-filename and page-validation parsers (60 seconds per run); ClusterFuzzLite `Dockerfile` and `build.sh` included for longer runs |
@@ -176,9 +176,9 @@ was ever live. New secrets outside those baseline entries fail the workflow.
 
 - Direct Python inputs live in `requirements*.in`. The matching
   `requirements*.txt` files are `uv pip compile --universal --generate-hashes`
-  locks (all platforms hashes, environment markers for Python 3.10+ where
+  locks (all platforms hashes, environment markers for Python 3.11.5+ where
   needed) and every CI/install command uses `--require-hashes`.
-- `uv pip compile --universal --python-version=3.10 --generate-hashes requirements.in --output-file=requirements.txt`
+- `uv pip compile --universal --python-version=3.11.5 --generate-hashes requirements.in --output-file=requirements.txt`
   (and the analogous commands recorded in each lock header) regenerates a
   lock; Renovate's `pip-compile` manager runs the same header command when it
   updates a `.in` file.

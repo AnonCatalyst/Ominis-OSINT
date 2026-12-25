@@ -188,7 +188,7 @@ contain credentials).
 
 ## Run from source
 
-Python 3.10 or newer:
+Python 3.11.5 or newer:
 
 ```sh
 python -m pip install --require-hashes -r requirements.txt

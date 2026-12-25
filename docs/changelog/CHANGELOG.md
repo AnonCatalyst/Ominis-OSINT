@@ -7,6 +7,19 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## Unreleased
+
+### Changed
+
+- Minimum Python is now 3.11.5. Python 3.10 is end-of-life and has no fixed
+  `soupsieve` release for the published selector-parser advisories.
+- Python dependencies are hash-pinned lock files generated from
+  `requirements*.in` with `uv`; CI and install commands use `--require-hashes`
+  and the Docker base image is pinned by digest.
+- Added Atheris smoke fuzzing with a ClusterFuzzLite configuration
+  (`fuzz/`, `.clusterfuzzlite/`, `.github/workflows/fuzz.yml`) and Hadolint
+  Dockerfile static analysis (`.github/workflows/hadolint.yml`).
+
 ## 1.6.3 - 2026-12-24
 
 ### Added

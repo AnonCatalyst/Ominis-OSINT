@@ -5,7 +5,7 @@ full coding-agent and maintainer guide.
 
 Quick facts:
 
-- Python 3.10+ package; run tests with `python -m pytest -q` (offline suite).
+- Python 3.11.5+ package; run tests with `python -m pytest -q` (offline suite).
 - Keep `setup.py` pins in sync with `requirements*.txt`; update
   `docs/legal/THIRD_PARTY_LICENSES.md` when versions change.
 - Never commit secrets or live keys. API keys come from CLI flags, environment
