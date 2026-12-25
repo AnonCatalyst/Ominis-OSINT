@@ -20,8 +20,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import (__version__, config, email_intel as email_mod, engines, report,
-               search, styxnet, username as username_mod)
+from . import (__version__, branding, config, email_intel as email_mod,
+               engines, report, search, styxnet, username as username_mod)
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -175,17 +175,58 @@ def _source_filters(p: argparse.ArgumentParser) -> None:
                         "(default: 10)")
 
 
+class OminisArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that prints the branded banner before every help."""
+
+    def print_help(self, file=None) -> None:  # type: ignore[override]
+        if file is None:
+            file = sys.stdout
+        print(branding.help_banner(__version__), file=file)
+        print(file=file)
+        super().print_help(file)
+        print(file=file)
+        print(branding.help_footer(), file=file)
+
+
+def _styxnet_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--styxnet", action=argparse.BooleanOptionalAction,
+        default=_env_flag("OMINIS_STYXNET"),
+        help="search through WinterGate's StyxNet engine pool instead of "
+             "scraping DuckDuckGo/Bing")
+    p.add_argument(
+        "--styxnet-key", default="", metavar="KEY",
+        help="StyxNet sgn_ key or WIC Account API key (64 hex); also "
+             "STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
+             "~/.config/ominis/styxnet-key.txt "
+             "(%%USERPROFILE%%\\.config\\ominis\\styxnet-key.txt on Windows), "
+             "or %%APPDATA%%\\ominis\\styxnet-key.txt")
+    p.add_argument(
+        "--styxnet-engines", type=_styxnet_engines,
+        default=_env_int("OMINIS_STYXNET_ENGINES", 35), metavar="N",
+        help=f"engines per StyxNet search, 1-{styxnet.MAX_ENGINES} "
+             "(default: 35)")
+    p.add_argument(
+        "--styxnet-scopes", type=_styxnet_scopes,
+        default=_env_scopes(), metavar="LIST",
+        help="comma-separated: surface,onion,deep (default: all)")
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = OminisArgumentParser(
         prog="ominis",
         description="Ominis OSINT Identity Verification Engine: discover "
                     "online mentions, verify usernames and profiles across "
                     "5,000+ platform sources, inspect page evidence, and "
                     "build investigation cases. Proxies are off unless you "
-                    "ask for them.")
+                    "ask for them.",
+        epilog="Start with 'ominis doctor' and 'ominis search \"example\"'. "
+               "Full command reference: docs/COMMANDS.md (CSV: "
+               "docs/COMMANDS.csv).")
     parser.add_argument("--version", action="version",
                         version=f"Ominis OSINT Identity Verification Engine {__version__}")
-    sub = parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command",
+                                parser_class=OminisArgumentParser)
 
     def common(p: argparse.ArgumentParser) -> None:
         p.add_argument("--proxy", action="append", default=None, metavar="URL",
@@ -207,7 +248,11 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--case", default=_env("OMINIS_CASE", ""), metavar="PATH",
                        help="import JSON report into a local investigation case")
 
-    search_cmd = sub.add_parser("search", help="search the web for a query")
+    search_cmd = sub.add_parser(
+        "search", help="search the web, a username or an email address",
+        description="Run the local web-search lane, the username lane, or "
+                    "both. Email-only runs need no query. StyxNet is opt-in "
+                    "with --styxnet.")
     search_cmd.add_argument("query", nargs="*",
                             help="query text (optional when --email or "
                                  "--username is used alone)")
@@ -242,27 +287,7 @@ def build_parser() -> argparse.ArgumentParser:
                             default=_env_int("OMINIS_MAX_RESULTS", 50))
     search_cmd.add_argument("--serpbase-key", default="",
                             help="SerpBase API key (or SERPBASE_API_KEY)")
-    search_cmd.add_argument(
-        "--styxnet", action=argparse.BooleanOptionalAction,
-        default=_env_flag("OMINIS_STYXNET"),
-        help="search through WinterGate's StyxNet engine pool instead of "
-             "scraping DuckDuckGo/Bing")
-    search_cmd.add_argument(
-        "--styxnet-key", default="", metavar="KEY",
-        help="StyxNet sgn_ key or WIC Account API key (64 hex); also "
-             "STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
-             "~/.config/ominis/styxnet-key.txt "
-             "(%%USERPROFILE%%\\.config\\ominis\\styxnet-key.txt on Windows), "
-             "or %%APPDATA%%\\ominis\\styxnet-key.txt")
-    search_cmd.add_argument(
-        "--styxnet-engines", type=_styxnet_engines,
-        default=_env_int("OMINIS_STYXNET_ENGINES", 35), metavar="N",
-        help=f"engines per StyxNet search, 1-{styxnet.MAX_ENGINES} "
-             "(default: 35)")
-    search_cmd.add_argument(
-        "--styxnet-scopes", type=_styxnet_scopes,
-        default=_env_scopes(), metavar="LIST",
-        help="comma-separated: surface,onion,deep (default: all)")
+    _styxnet_options(search_cmd)
     search_cmd.add_argument(
         "--scan-pages", action=argparse.BooleanOptionalAction,
         default=_env_flag_default("OMINIS_SCAN_PAGES", True),
@@ -276,8 +301,12 @@ def build_parser() -> argparse.ArgumentParser:
     _source_filters(search_cmd)
     common(search_cmd)
 
-    user_cmd = sub.add_parser("username", aliases=["usr", "verify"],
-                              help="verify a username across platforms")
+    user_cmd = sub.add_parser(
+        "username", aliases=["usr", "verify"],
+        help="verify a username across platforms",
+        description="Sweep the platform catalog, then inspect web results "
+                    "with the optional StyxNet-first lane. Proxies are off "
+                    "unless explicitly requested.")
     user_cmd.add_argument("username")
     user_cmd.add_argument("--urls", metavar="FILE",
                           help="platform URL template list")
@@ -286,11 +315,20 @@ def build_parser() -> argparse.ArgumentParser:
     user_cmd.add_argument("--all", action="store_true",
                           help="write every checked URL, not only matches")
     user_cmd.add_argument("--quiet", action="store_true")
+    user_cmd.add_argument("--max-results", type=_positive,
+                          default=_env_int("OMINIS_MAX_RESULTS", 50),
+                          metavar="N",
+                          help="maximum deduplicated web results to keep "
+                               "(default: 50)")
+    _styxnet_options(user_cmd)
     _source_filters(user_cmd)
     common(user_cmd)
 
-    email_cmd = sub.add_parser("email", aliases=["eml"],
-                               help="validate and resolve email addresses")
+    email_cmd = sub.add_parser(
+        "email", aliases=["eml"],
+        help="validate and resolve email addresses",
+        description="Validate syntax, IDN/type, typo suggestions, MX/mail "
+                    "provider, optional Gravatar, HIBP and read-only probes.")
     email_cmd.add_argument("addresses", nargs="*",
                            help="email address(es); space, comma or newline separated")
     email_cmd.add_argument("--json", action="store_true", dest="as_json",
@@ -305,19 +343,29 @@ def build_parser() -> argparse.ArgumentParser:
     _email_options(email_cmd)
 
     proxy_cmd = sub.add_parser("proxy", help="proxy pool tools (opt-in)")
-    proxy_sub = proxy_cmd.add_subparsers(dest="proxy_action", required=True)
-    harvest = proxy_sub.add_parser("harvest", help="download and validate proxies")
+    proxy_sub = proxy_cmd.add_subparsers(
+        dest="proxy_action", required=True,
+        parser_class=OminisArgumentParser)
+    harvest = proxy_sub.add_parser(
+        "harvest", help="download and validate proxies",
+        description="Download free proxy candidates, optionally validate "
+                    "them, and save the working pool. Off unless you run it.")
     harvest.add_argument("--limit", type=_positive, default=200)
     harvest.add_argument("--out", default="config/valid_proxies.txt")
     harvest.add_argument("--no-validate", action="store_true",
                          help="save candidates without checking them")
 
-    doctor = sub.add_parser("doctor", help="check the local installation")
+    doctor = sub.add_parser(
+        "doctor", help="check the local installation, StyxNet key and quota",
+        description="Check the install, platform catalog, TLS bundle, direct "
+                    "HTTPS, StyxNet key source/kind and local courtesy quota.")
     doctor.add_argument("--json", action="store_true", dest="as_json",
                         help="print machine-readable doctor output")
 
     case_cmd = sub.add_parser("case", help="manage a local investigation case workspace")
-    case_sub = case_cmd.add_subparsers(dest="case_action", required=True)
+    case_sub = case_cmd.add_subparsers(
+        dest="case_action", required=True,
+        parser_class=OminisArgumentParser)
     case_init = case_sub.add_parser("init", help="create a new case directory/file")
     case_init.add_argument("path", help="case directory or case.json path")
     case_init.add_argument("--name", default="", help="case name (default: directory name)")
@@ -354,7 +402,32 @@ def build_parser() -> argparse.ArgumentParser:
     case_list = case_sub.add_parser("list", help="list cases under a workspace root")
     case_list.add_argument("root", nargs="?", default=".", help="workspace root to scan (default: current directory)")
     case_list.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable list")
+
+    help_cmd = sub.add_parser(
+        "help", help="show branded help for a command or subcommand",
+        description="Example: 'ominis help search' or 'ominis help case init'.")
+    help_cmd.add_argument("topic", nargs="*", metavar="COMMAND",
+                          help="command path to explain (omit for top-level help)")
     return parser
+
+
+def _help_parser_for(parser: argparse.ArgumentParser,
+                     topic: list[str]) -> argparse.ArgumentParser | None:
+    current = parser
+    for name in topic:
+        action = next((item for item in current._actions
+                       if isinstance(item, argparse._SubParsersAction)), None)
+        if action is None:
+            return None
+        choices = action.choices or {}
+        if name in choices:
+            current = choices[name]
+            continue
+        matches = [choices[key] for key in choices if key.startswith(name)]
+        if len(matches) != 1:
+            return None
+        current = matches[0]
+    return current
 
 
 def _gather_proxies(args: argparse.Namespace) -> tuple[str, ...]:
@@ -449,6 +522,11 @@ def _username_lane(args: argparse.Namespace, username: str,
             progress=None if args.quiet else _print_hit,
             use_styxnet=use_styxnet,
             styxnet_key=key_arg,
+            styxnet_endpoint=(_env("OMINIS_STYXNET_ENDPOINT")
+                              or styxnet.DEFAULT_ENDPOINT),
+            styxnet_engines=int(getattr(args, "styxnet_engines", 35) or 35),
+            styxnet_scopes=tuple(getattr(args, "styxnet_scopes", None)
+                                 or styxnet.DEFAULT_SCOPES),
             max_pages=int(getattr(args, "max_pages", 10) or 10),
             max_results=int(getattr(args, "max_results", 50) or 50),
             **filters,
@@ -727,8 +805,9 @@ def cmd_search(args: argparse.Namespace) -> int:
             pass
         lane = _LaneArgs()
         for attr in ("timeout", "no_verify", "use_env_proxy", "quiet", "out",
-                     "format", "case", "styxnet", "max_pages",
-                     "max_results", "platform", "category", "reliable_only"):
+                     "format", "case", "styxnet", "styxnet_engines",
+                     "styxnet_scopes", "max_pages", "max_results", "platform",
+                     "category", "reliable_only"):
             setattr(lane, attr, getattr(args, attr, None))
         lane.styxnet_key = (settings.styxnet_key
                             if getattr(args, "styxnet", False) else "")
@@ -769,12 +848,33 @@ def cmd_username(args: argparse.Namespace) -> int:
     if platforms is not None and any(filters.values()):
         raise ValueError("--urls cannot be combined with --platform/"
                          "--category/--reliable-only")
+    use_styxnet = bool(getattr(args, "styxnet", False))
+    styxnet_key = getattr(args, "styxnet_key", "") or (
+        username_mod.config_styxnet_key() if use_styxnet else "")
+    if use_styxnet:
+        if not styxnet_key:
+            raise ValueError(styxnet.ACCESS_NOTE)
+        if not styxnet.is_valid_key_format(styxnet_key):
+            raise ValueError(
+                "that does not look like a StyxNet access key (expected "
+                "sgn_...) or a WIC Account API key (64 hex characters); "
+                + styxnet.ACCESS_NOTE)
+        if not args.quiet:
+            print("Searching via StyxNet (WinterGate).")
     outcome = asyncio.run(username_mod.run(
         args.username, platforms, concurrency=args.concurrency,
         timeout=args.timeout, proxies=settings_proxies,
         verify_tls=not args.no_verify,
         use_env_proxy=args.use_env_proxy,
+        use_styxnet=use_styxnet,
+        styxnet_key=styxnet_key,
+        styxnet_endpoint=(_env("OMINIS_STYXNET_ENDPOINT")
+                          or styxnet.DEFAULT_ENDPOINT),
+        styxnet_engines=int(getattr(args, "styxnet_engines", 35) or 35),
+        styxnet_scopes=tuple(getattr(args, "styxnet_scopes", None)
+                             or styxnet.DEFAULT_SCOPES),
         max_pages=int(getattr(args, "max_pages", 10) or 10),
+        max_results=int(getattr(args, "max_results", 50) or 50),
         progress=None if args.quiet else progress, **filters))
     shown = outcome.hits if args.all else outcome.found
     if shown:
@@ -917,14 +1017,28 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     add("tls_ca", True, ca)
     key, source = styxnet.key_source()
     if key:
-        if styxnet.is_valid_key_format(key):
+        valid_key = styxnet.is_valid_key_format(key)
+        if valid_key:
             note = " (" + styxnet.key_kind(key) + ")"
         else:
             note = (" (warning: expected a sgn_... StyxNet key or a "
                     "64-character WIC Account key)")
-        add("styxnet_key", True, f"found via {source}{note}")
+        add("styxnet_key", valid_key, f"found via {source}{note}")
     else:
         add("styxnet_key", True, "not set (only needed for --styxnet)")
+    add("styxnet_endpoint", True,
+        _env("OMINIS_STYXNET_ENDPOINT") or styxnet.DEFAULT_ENDPOINT)
+    try:
+        quota = styxnet.usage_status()
+        detail = (f"{quota['hour_used']}/{quota['hour_limit']} hourly, "
+                  f"{quota['day_used']}/{quota['day_limit']} daily")
+        if quota["cooldown_seconds"]:
+            detail += f", cooldown {quota['cooldown_seconds']}s"
+        if quota["lease_seconds"]:
+            detail += f", lease {quota['lease_seconds']}s"
+        add("styxnet_quota", True, detail)
+    except Exception as exc:
+        add("styxnet_quota", False, f"{type(exc).__name__}: {exc}")
     try:
         import httpx
 
@@ -957,6 +1071,10 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                 print(f"TLS CA bundle: {c['detail']}")
             elif label == "styxnet_key":
                 print(f"StyxNet key: {c['detail']}")
+            elif label == "styxnet_endpoint":
+                print(f"StyxNet endpoint: {c['detail']}")
+            elif label == "styxnet_quota":
+                print(f"StyxNet local quota: {c['detail']}")
             elif label == "https_direct":
                 print(f"HTTPS check (direct): {c['detail']}" if c['ok'] else f"HTTPS check: FAILED ({c['detail']})")
             else:
@@ -1089,6 +1207,15 @@ def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "help":
+        target = _help_parser_for(parser, list(getattr(args, "topic", None) or []))
+        if target is None:
+            print("error: unknown help topic: "
+                  + " ".join(getattr(args, "topic", None) or []),
+                  file=sys.stderr)
+            return EXIT_USAGE
+        target.print_help()
+        return EXIT_OK
     if not args.command:
         if sys.stdin.isatty() and sys.stdout.isatty():
             from . import wizard

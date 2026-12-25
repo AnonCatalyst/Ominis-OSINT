@@ -211,6 +211,18 @@ structural alerts are dismissed as documented residual risks:
   Python 3.10 branch. Minimum Python is now 3.11.5+ and every lock resolves
   `soupsieve==4.1.6`.
 
+### CLI help and command reference
+
+- `ominis -h`/`--help` and every subcommand help print the original ASCII-art
+  wordmark, author, version, motto and support links via
+  `ominis_src/branding.py`; `ominis help [command]` resolves command paths.
+- Arch Linux is detected from `/etc/os-release`/`/etc/arch-release` and gets a
+  plain header instead of ASCII art; `OMINIS_PLAIN_HELP=1` forces plain output
+  anywhere and `OMINIS_ASCII_ART=1` forces the art off Arch.
+- `docs/COMMANDS.md` is the full command/option guide with onboarding, exit
+  codes, environment variables and StyxNet troubleshooting;
+  `docs/COMMANDS.csv` is the machine-readable command list.
+
 ## Safety notes
 
 - Automation never receives live API keys except the private `PYPI_API_TOKEN`

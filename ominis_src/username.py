@@ -1052,6 +1052,8 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
               use_styxnet: bool = False,
               styxnet_key: str = "",
               styxnet_endpoint: str = "",
+              styxnet_engines: int = 35,
+              styxnet_scopes: tuple[str, ...] | list[str] | None = None,
               auto_proxies: bool = False,
               categories: Iterable[str] | None = None,
               platform_filter: Iterable[str] | None = None,
@@ -1109,7 +1111,7 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
     structured = None
     run_web = (not custom_list) if web_search is None else bool(web_search)
     if run_web:
-        from . import orchestrator
+        from . import orchestrator, styxnet as styxnet_mod
 
         try:
             structured = await orchestrator.run_username_search(
@@ -1121,6 +1123,9 @@ async def run(username: str, platforms: Iterable[str] | None = None, *,
                 styxnet_key=(styxnet_key or (config_styxnet_key()
                                               if use_styxnet else "")),
                 styxnet_endpoint=styxnet_endpoint or _styxnet_endpoint(),
+                styxnet_engines=int(styxnet_engines),
+                styxnet_scopes=tuple(styxnet_scopes
+                                     or styxnet_mod.DEFAULT_SCOPES),
                 verify_tls=verify_tls, use_env_proxy=use_env_proxy)
         except Exception as exc:
             outcome.failures.append(f"username pipeline: {type(exc).__name__}: {exc}")

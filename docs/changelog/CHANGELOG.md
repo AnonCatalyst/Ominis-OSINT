@@ -7,18 +7,80 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
-## Unreleased
+## 1.6.4 - 2026-12-25
 
-### Changed
+### Added
 
-- Minimum Python is now 3.11.5. Python 3.10 is end-of-life and has no fixed
-  `soupsieve` release for the published selector-parser advisories.
+- **Branded help and ASCII art.** `-h` / `--help` on the top-level CLI and
+  every command or subcommand prints an original Ominis ASCII-art wordmark
+  with author, version, motto and support links. `ominis help [command]`
+  resolves command paths (including nested subcommands). Help on Arch Linux
+  shows a clean plain header instead of ASCII art; `OMINIS_PLAIN_HELP=1`
+  forces plain output and `OMINIS_ASCII_ART=1` forces the art off Arch.
+- **Full command reference and onboarding.** Added `docs/COMMANDS.md` with the
+  complete command tree, options, exit codes, environment variables, examples
+  and StyxNet troubleshooting, plus `docs/COMMANDS.csv` for a machine-readable
+  command list. README now gives onboarding guidance and direct links instead
+  of a long command list.
+- **StyxNet support in `username`/`usr`/`verify`.** Those commands now accept
+  `--styxnet`, `--styxnet-key`, `--styxnet-engines`, `--styxnet-scopes` and
+  `--max-results`, resolve keys from the flag/environment/key file, report
+  missing or invalid keys as usage errors and print StyxNet mode.
+- **StyxNet courtesy status in `doctor`.** `ominis doctor` now prints the
+  StyxNet endpoint and local quota (hourly/daily usage, cooldown, active lease)
+  and marks an invalid key format as a failed check without printing the key.
+
+### Fixed
+
+- **Username lane ignored StyxNet limits.** `--styxnet-engines` and
+  `--styxnet-scopes` are now forwarded through `username.run()` and the
+  orchestrator instead of silently using the defaults.
+- **StyxNet rate-limit and transport handling.** HTTP 429 now honours
+  `Retry-After` and raises a typed `StyxNetRateLimited` error before falling
+  back to local engines; 5xx retry responses are closed; bad endpoints and
+  client-construction errors are wrapped as `StyxNetError` so CLI fallback
+  works. Unknown scopes and non-HTTP(S) endpoints are rejected by config and
+  client validation.
+- **Corrupt or partial StyxNet state.** State files with `requests: null`,
+  non-numeric/non-finite entries or broken lease fields no longer crash;
+  lock/state-write failures are wrapped as `StyxNetError`; key files tolerate
+  BOM, comments, matching quotes and `STYXNET_ACCESS_KEY=...` / `export ...`
+  lines.
+- **Corrected Discord invite.** Replaced the invalid invite with
+  <https://discord.gg/Rh2mzmMjMp> in the CLI, workstation, docs and README.
+- **Minimum Python 3.11.5.** Python 3.10 is end-of-life and has no fixed
+  `soupsieve` release for the published selector-parser advisories; locks now
+  resolve `soupsieve==4.1.6` and `validators==0.36.0`, and CI/branch protection
+  use Python 3.11/3.12.
+
+### Security and automation carried into 1.6.4
+
 - Python dependencies are hash-pinned lock files generated from
-  `requirements*.in` with `uv`; CI and install commands use `--require-hashes`
-  and the Docker base image is pinned by digest.
-- Added Atheris smoke fuzzing with a ClusterFuzzLite configuration
-  (`fuzz/`, `.clusterfuzzlite/`, `.github/workflows/fuzz.yml`) and Hadolint
-  Dockerfile static analysis (`.github/workflows/hadolint.yml`).
+  `requirements*.in` with `uv` (`requirements.txt`, `requirements-test.txt`,
+  `requirements-workstation-test.txt`, `requirements-build.txt`,
+  `requirements-pip-audit.txt`, `requirements-fuzz.txt`); every CI/install pip
+  command uses `--require-hashes`, and the `Dockerfile` base image is pinned by
+  digest.
+- Renovate uses the `pip-compile` manager over the six lock-file headers
+  (uv), has `vulnerability_alerts: read`, and Dependency Dashboard #141
+  detects all `.in` inputs with no repository problems.
+- Added Atheris fuzz target `fuzz/fuzz_parsers.py`, ClusterFuzzLite
+  configuration (`.clusterfuzzlite/`) and `fuzz.yml`; added Hadolint Dockerfile
+  analysis (`hadolint.yml`).
+- OpenSSF Scorecard: 0 open code-scanning alerts (41 fixed; 3 structural alerts
+  dismissed with documented rationale: Branch-Protection score 8/10 with
+  solo-maintainer admin bypass, Code-Review solo-maintainer limitation,
+  CII-Best-Practices no badge claimed). Branch protection requires strict
+  checks, linear history, conversation resolution, code-owner review,
+  stale-review dismissal and last-push approval.
+
+### Verification and caveats
+
+- Offline suite: **633 tests passing** on Python 3.11/3.12 and Windows headless
+  Qt; `twine check` passes for the wheel and sdist.
+- SPR registry state remains **observed**, not verified; next refresh
+  2027-01-23. This release adds no new SPR verdict. See
+  `docs/SOFTWARE_PASSPORT.md`.
 
 ## 1.6.3 - 2026-12-24
 

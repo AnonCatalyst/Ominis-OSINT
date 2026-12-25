@@ -9,6 +9,8 @@ include docs/legal/THIRD_PARTY_LICENSES.md
 include docs/SOFTWARE_PASSPORT.md
 include docs/STYXNET_INTEGRATION.md
 include docs/MAINTENANCE.md
+include docs/COMMANDS.md
+include docs/COMMANDS.csv
 include docs/OSINT_SOURCES.md
 recursive-include docs/osint *.json *.md
 include docs/reports/PYPI-BUG_REPORT.md

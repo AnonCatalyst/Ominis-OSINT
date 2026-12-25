@@ -9,7 +9,7 @@ from ominis_src import (__version__, case, cli, report, username, wizard)
 
 
 def test_branding_version_and_wizard_banner():
-    assert __version__ == "1.6.3"
+    assert __version__ == "1.6.4"
     assert "Identity Verification Engine" in wizard.BANNER
     assert "Web Hunter" not in wizard.BANNER
     desc = cli.build_parser().description or ""
@@ -198,7 +198,7 @@ def test_doctor_reports_version_and_platform_catalog(monkeypatch, capsys):
     assert rc == 0
     payload = json.loads(out)
     names = {check["name"]: check for check in payload["checks"]}
-    assert names["version"]["detail"] == "1.6.3"
+    assert names["version"]["detail"] == "1.6.4"
     assert names["platform_catalog"]["ok"] is True
     assert "sources" in names["platform_catalog"]["detail"]
 

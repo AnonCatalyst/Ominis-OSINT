@@ -317,7 +317,78 @@ def test_search_rejects_unexpected_payloads(monkeypatch):
     ({"max_engines": styxnet.MAX_ENGINES + 1}, "max_engines"),
     ({"res_limit": 0}, "res_limit"),
     ({"scopes": ()}, "scope"),
+    ({"scopes": ("surface", "bogus")}, "scope"),
+    ({"endpoint": "ftp://styxnet.example/api"}, "endpoint"),
 ])
 def test_search_validates_its_arguments(kwargs, message):
     with pytest.raises(styxnet.StyxNetError, match=message):
         styxnet.search("acme", key="sgn_test", **kwargs)
+
+
+def test_key_file_accepts_comments_quotes_and_env_style(
+        tmp_path, monkeypatch):
+    saved = tmp_path / "styxnet-key.txt"
+    saved.write_text(
+        "# saved key\n\n"
+        'export STYXNET_ACCESS_KEY="sgn_quoted"\n',
+        encoding="utf-8-sig",
+    )
+    monkeypatch.setattr(styxnet, "key_candidates", lambda: [saved])
+    assert styxnet.load_key() == "sgn_quoted"
+
+
+def test_state_reader_tolerates_corrupt_fields(tmp_path):
+    state_file = tmp_path / "state.json"
+    state_file.write_text(json.dumps({"requests": None, "lease": "broken"}),
+                          encoding="utf-8")
+    assert styxnet._read_state(state_file) == {"requests": [], "lease": None}
+
+    state_file.write_text(json.dumps({
+        "requests": [1, "x", True, float("nan"), 2.5],
+        "lease": {},
+    }), encoding="utf-8")
+    parsed = styxnet._read_state(state_file)
+    assert parsed["requests"] == [1.0, 2.5]
+    assert parsed["lease"] == {}
+
+
+def test_write_state_wraps_os_errors(tmp_path):
+    with pytest.raises(styxnet.StyxNetError, match="state file"):
+        styxnet._write_state(tmp_path / "missing" / "state.json", {})
+
+
+def test_usage_status_reports_quota_cooldown_and_lease(isolated_state):
+    now = time.time()
+    _write_state(
+        isolated_state,
+        [now - 2, now - 1800, now - 2 * 86400 - 1],
+        {"id": "lease", "pid": 1, "expires": now + 25},
+    )
+    quota = styxnet.usage_status(now=now)
+    assert quota["hour_used"] == 2
+    assert quota["hour_limit"] == styxnet.MAX_PER_HOUR
+    assert quota["hour_remaining"] == styxnet.MAX_PER_HOUR - 2
+    assert quota["day_used"] == 2
+    assert quota["day_limit"] == styxnet.MAX_PER_DAY
+    assert quota["cooldown_seconds"] == 8
+    assert quota["lease_seconds"] == 25
+
+
+def test_search_rate_limit_uses_retry_after(monkeypatch):
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(
+        lambda request: httpx.Response(
+            429, headers={"Retry-After": "30"}, json={"error": "slow"})))
+    with pytest.raises(styxnet.StyxNetRateLimited) as exc:
+        styxnet.search("acme", key="sgn_test")
+    assert exc.value.retry_after == 30
+    assert "rate limit" in str(exc.value).lower()
+
+
+def test_search_wraps_client_construction_errors(monkeypatch):
+    class BrokenClient:
+        def __init__(self, *args, **kwargs):
+            raise ValueError("bad endpoint")
+
+    monkeypatch.setattr(styxnet.httpx, "Client", BrokenClient)
+    with pytest.raises(styxnet.StyxNetError, match="request failed"):
+        styxnet.search("acme", key="sgn_test")

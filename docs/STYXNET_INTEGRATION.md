@@ -9,7 +9,7 @@ StyxNet accepts two key forms:
 - a StyxNet access key beginning with `sgn_`;
 - a WIC Account API key / login token (64 hexadecimal characters) for an active WIC Account with the `styxnet` service grant.
 
-Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>` or `X-WIC-Token: <key>` (the browser cookie `styxnet_token` still works for the web UI). Ominis 1.6.3 accepts both forms through `--styxnet-key`, `STYXNET_ACCESS_KEY`, `OMINIS_STYXNET_KEY` or the saved key file. StyxNet `/api/health` and `/api/status` advertise the auth methods and documentation URL.
+Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>` or `X-WIC-Token: <key>` (the browser cookie `styxnet_token` still works for the web UI). Ominis 1.6.4 accepts both forms through `--styxnet-key`, `STYXNET_ACCESS_KEY`, `OMINIS_STYXNET_KEY` or the saved key file. StyxNet `/api/health` and `/api/status` advertise the auth methods and documentation URL.
 
 ## What StyxNet uses
 

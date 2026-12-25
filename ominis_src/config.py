@@ -183,6 +183,16 @@ class Settings:
                     f"{styxnet_api.MAX_ENGINES}")
             if not self.styxnet_scopes:
                 raise ValueError("choose at least one StyxNet scope")
+            unknown_scopes = [scope for scope in self.styxnet_scopes
+                              if scope not in styxnet_api.DEFAULT_SCOPES]
+            if unknown_scopes:
+                raise ValueError(
+                    "unknown StyxNet scope(s): " + ", ".join(unknown_scopes)
+                    + f" (choose from {', '.join(styxnet_api.DEFAULT_SCOPES)})")
+            if not str(self.styxnet_endpoint or "").strip().startswith(
+                    ("http://", "https://")):
+                raise ValueError(
+                    "styxnet_endpoint must start with http:// or https://")
             if not str(self.styxnet_key or "").strip():
                 raise ValueError(styxnet_api.ACCESS_NOTE)
             if not styxnet_api.is_valid_key_format(self.styxnet_key):

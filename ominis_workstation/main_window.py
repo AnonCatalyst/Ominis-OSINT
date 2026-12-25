@@ -33,7 +33,7 @@ APP_NAME = "Ominis Investigation Workstation"
 ORG_NAME = "WinterGate"
 DOCS_URL = "https://github.com/AnonCatalyst/Ominis-OSINT"
 SERVICE_URL = "https://wintergate.org/styxnet/"
-DISCORD_URL = "https://discord.gg/tu5CynxjZq"
+DISCORD_URL = "https://discord.gg/Rh2mzmMjMp"
 
 
 class CasePanel(QFrame):
@@ -229,7 +229,7 @@ class CasePanel(QFrame):
         key_row.addWidget(key_button)
         styx_layout.addLayout(key_row)
         note = QLabel(f"Access is free. Request it in the WinterGate Discord: "
-                      f"<a href='{DISCORD_URL}'>discord.gg/tu5CynxjZq</a>")
+                      f"<a href='{DISCORD_URL}'>discord.gg/Rh2mzmMjMp</a>")
         note.setOpenExternalLinks(True)
         note.setWordWrap(True)
         note.setObjectName("Hint")

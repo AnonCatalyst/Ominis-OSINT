@@ -21,6 +21,7 @@ to a report or printed:
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -36,6 +37,7 @@ from . import platforms, utils
 
 DEFAULT_ENDPOINT = "https://wintergate.org/styxnet/api"
 SERVICE_URL = "https://wintergate.org/styxnet/"
+SUPPORT_URL = "https://discord.gg/Rh2mzmMjMp"
 KEY_ENV = "STYXNET_ACCESS_KEY"
 KEY_FILE = "styxnet-key.txt"
 DEFAULT_SCOPES = ("surface", "onion", "deep")
@@ -62,7 +64,7 @@ ACCESS_NOTE = (
     "StyxNet access is free during the preview, but it needs a key. Provide a "
     "StyxNet access key (sgn_...) or a WIC Account API key / login token "
     "(64 hex characters). Join the WinterGate Discord at "
-    "https://discord.gg/tu5CynxjZq and request access from AnonCatalyst, then "
+    f"{SUPPORT_URL} and request access from AnonCatalyst, then "
     "provide the key in any one of these places: --styxnet-key KEY, "
     "STYXNET_ACCESS_KEY, OMINIS_STYXNET_KEY, "
     "~/.config/ominis/styxnet-key.txt "
@@ -137,6 +139,27 @@ def key_candidates() -> list[Path]:
     return paths
 
 
+def _read_key_file(path: Path) -> str:
+    """Read one key from a file, tolerating BOM, comments and env-style lines."""
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.lower().startswith("export "):
+            line = line[7:].strip()
+        if "=" in line:
+            name, value = line.split("=", 1)
+            if name.strip().upper() in {
+                    KEY_ENV, "OMINIS_STYXNET_KEY", "STYXNET_KEY"}:
+                line = value.strip()
+        return line.strip().strip('"').strip("'").strip()
+    return ""
+
+
 def key_source(explicit: str = "") -> tuple[str, str]:
     """Return ``(key, source)`` without ever exposing the key in the source.
 
@@ -151,13 +174,9 @@ def key_source(explicit: str = "") -> tuple[str, str]:
         if environment:
             return environment, f"{name} (environment)"
     for path in key_candidates():
-        try:
-            # utf-8-sig accepts a BOM from a Windows editor; a leading BOM
-            # would otherwise hide the key prefix and reject a valid key.
-            value = path.read_text(encoding="utf-8-sig",
-                                   errors="replace").strip()
-        except OSError:
-            continue
+        # utf-8-sig accepts a BOM from a Windows editor; a leading BOM
+        # would otherwise hide the key prefix and reject a valid key.
+        value = _read_key_file(path)
         if value:
             return value, str(path)
     return "", ""
@@ -381,9 +400,18 @@ def _request(client: httpx.Client, method: str, path: str,
             if response.status_code < 500:
                 return response
             last = StyxNetError(f"StyxNet returned HTTP {response.status_code}")
+            response.close()
         if attempt == 0:
             time.sleep(2)
     raise StyxNetError(f"StyxNet request failed: {last}") from None
+
+
+def _retry_after_seconds(response: httpx.Response, default: float = 60.0) -> int:
+    raw = str(response.headers.get("Retry-After", "") or "").strip()
+    try:
+        return max(1, int(math.ceil(float(raw))))
+    except (TypeError, ValueError):
+        return max(1, int(round(default)))
 
 
 class StyxNetRateLimited(StyxNetError):
@@ -435,6 +463,10 @@ class _Lock:
                         "another StyxNet request is starting; try again in a "
                         "moment") from None
                 time.sleep(0.05)
+            except OSError as exc:
+                raise StyxNetError(
+                    f"cannot create the StyxNet lock file {self.path}: {exc}"
+                ) from None
             else:
                 os.close(descriptor)
                 self.held = True
@@ -456,8 +488,16 @@ def _read_state(path: Path) -> dict[str, Any]:
         return {"requests": [], "lease": None}
     if not isinstance(data, dict):
         return {"requests": [], "lease": None}
-    requests = [float(value) for value in data.get("requests", [])
-                if isinstance(value, (int, float))]
+    raw_requests = data.get("requests")
+    if not isinstance(raw_requests, list):
+        raw_requests = []
+    requests: list[float] = []
+    for value in raw_requests:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        number = float(value)
+        if math.isfinite(number):
+            requests.append(number)
     lease = data.get("lease")
     return {"requests": requests,
             "lease": lease if isinstance(lease, dict) else None}
@@ -465,8 +505,44 @@ def _read_state(path: Path) -> dict[str, Any]:
 
 def _write_state(path: Path, state: dict[str, Any]) -> None:
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(state), encoding="utf-8")
-    os.replace(temporary, path)
+    try:
+        temporary.write_text(json.dumps(state), encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError as exc:
+        raise StyxNetError(
+            f"cannot write the StyxNet state file {path}: {exc}") from None
+
+
+def usage_status(now: float | None = None) -> dict[str, Any]:
+    """Return the local StyxNet courtesy-quota snapshot without network I/O."""
+    _, state_path, _ = _state_paths()
+    state = _read_state(state_path)
+    current = time.time() if now is None else float(now)
+    requests = sorted(value for value in state["requests"]
+                      if current - value < 86400 and value <= current + 60)
+    hour_used = sum(1 for value in requests if current - value < 3600)
+    day_used = len(requests)
+    cooldown = 0.0
+    if requests and current - max(requests) < MIN_INTERVAL:
+        cooldown = max(0.0, MIN_INTERVAL - (current - max(requests)))
+    lease = state.get("lease") or {}
+    lease_seconds = 0.0
+    if isinstance(lease, dict):
+        try:
+            lease_seconds = max(0.0, float(lease.get("expires") or 0) - current)
+        except (TypeError, ValueError):
+            lease_seconds = 0.0
+    return {
+        "hour_used": hour_used,
+        "hour_limit": MAX_PER_HOUR,
+        "hour_remaining": max(0, MAX_PER_HOUR - hour_used),
+        "day_used": day_used,
+        "day_limit": MAX_PER_DAY,
+        "day_remaining": max(0, MAX_PER_DAY - day_used),
+        "cooldown_seconds": int(round(cooldown)),
+        "lease_seconds": int(round(lease_seconds)),
+        "state_file": str(state_path),
+    }
 
 
 def _reserve_slot(timeout: float) -> str:
@@ -544,9 +620,19 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
         raise StyxNetError(f"max_engines must be between 1 and {MAX_ENGINES}")
     if int(res_limit) < 1:
         raise StyxNetError("res_limit must be at least 1")
-    chosen_scopes = [scope for scope in scopes if scope]
+    chosen_scopes = [str(scope).strip() for scope in scopes if str(scope).strip()]
     if not chosen_scopes:
         raise StyxNetError("choose at least one StyxNet scope")
+    unknown_scopes = [scope for scope in chosen_scopes
+                      if scope not in DEFAULT_SCOPES]
+    if unknown_scopes:
+        raise StyxNetError(
+            "unknown StyxNet scope(s): " + ", ".join(unknown_scopes)
+            + f" (choose from {', '.join(DEFAULT_SCOPES)})")
+    endpoint = str(endpoint or "").strip()
+    if not endpoint.startswith(("http://", "https://")):
+        raise StyxNetError(
+            "StyxNet endpoint must start with http:// or https://")
 
     body = {
         "query": query,
@@ -568,11 +654,18 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
                           verify=utils.ssl_verify(),
                           trust_env=use_env_proxy) as client:
             response = _request(client, "POST", "/search", json=body)
-    except httpx.HTTPError as exc:
+    except StyxNetError:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
         raise StyxNetError(f"StyxNet request failed: {exc}") from None
     finally:
         _release_slot(lease)
 
+    if response.status_code == 429:
+        retry_after = _retry_after_seconds(response)
+        raise StyxNetRateLimited(
+            f"StyxNet rate limit reached; wait {retry_after}s and try again",
+            retry_after)
     if response.status_code in (401, 403):
         raise StyxNetError(
             "StyxNet rejected the access key. Check it has not been revoked; "
