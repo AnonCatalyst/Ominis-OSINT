@@ -279,10 +279,28 @@ syn1_txt = f"{fmt(p1.get('claimed_total', 0))} of {fmt(p1.get('definitive_total'
 syn2_txt = f"{fmt(p2.get('claimed_total', 0))} of {fmt(p2.get('definitive_total', 0))} definitive Pass 2 responses ({pct(p2.get('claimed_total', 0), p2.get('definitive_total', 0))})"
 
 
-def simple_table(headers, data_rows, cls='study'):
+_TRUSTED_CELL_PREFIXES = ('<b>', '<strong>', '<i>', '<em>', '<code>', '<span', '<br', '<a ')
+
+
+def _cell_html(c):
+    """Escape cell text; only explicitly trusted inline-markup prefixes are passed through raw.
+
+    Data values from fetched pages can legitimately start with '<' (e.g. a matched
+    '<meta name="generator" ...' presence marker). Those are text and MUST be escaped,
+    otherwise they inject bogus tags and corrupt the table layout.
+    """
+    s = '' if c is None else str(c)
+    if s.startswith(_TRUSTED_CELL_PREFIXES):
+        return s
+    return esc(s)
+
+
+def simple_table(headers, data_rows, cls='study', widths=None):
+    assert widths is None or len(widths) == len(headers), (headers, widths)
     h = ''.join(f'<th>{esc(x)}</th>' for x in headers)
-    body = ''.join('<tr>' + ''.join(f'<td>{esc(c) if not str(c).startswith("<") else c}</td>' for c in row) + '</tr>' for row in data_rows)
-    return f'<table class="{cls}"><thead><tr>{h}</tr></thead><tbody>{body}</tbody></table>'
+    body = ''.join('<tr>' + ''.join(f'<td>{_cell_html(c)}</td>' for c in row) + '</tr>' for row in data_rows)
+    cg = ('<colgroup>' + ''.join(f'<col style="width:{w}%">' for w in widths) + '</colgroup>') if widths else ''
+    return f'<table class="{cls}">{cg}<thead><tr>{h}</tr></thead><tbody>{body}</tbody></table>'
 
 
 def md_table(headers, data_rows):
@@ -591,10 +609,15 @@ h2 { font-size: 14.6pt; margin: 8mm 0 3mm; padding-bottom: 1.6mm; border-bottom:
 h3 { font-size: 11.4pt; margin: 5.5mm 0 2mm; color: #c9b8ff; page-break-after: avoid; }
 h4 { font-size: 10pt; margin: 4mm 0 1.5mm; color: #a5f3ea; page-break-after: avoid; }
 p { margin: 0 0 2.8mm; }
+p, li, dd, dt { overflow-wrap: anywhere; }
+table.study.keep { page-break-inside: avoid; }
+.keepblock { page-break-inside: avoid; }
+.tblnote { font-size: 8pt; color: #bcb6d8; margin: 0.6mm 0 1.6mm; line-height: 1.38; overflow-wrap: anywhere; }
+.tblnote b { color: #ffd9b0; }
 ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; }
 li { margin-bottom: 1.2mm; }
 a { color: #5eead4; }
-code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; background: #1d1936; color: #f3eaff; padding: 0 1mm; border-radius: 2px; }
+code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; background: #1d1936; color: #f3eaff; padding: 0 1mm; border-radius: 2px; overflow-wrap: anywhere; word-break: break-word; }
 .cover { height: 262mm; page-break-after: always; padding-top: 26mm; position: relative; background: linear-gradient(150deg, #17112e 0%, #251650 48%, #0b0915 100%); color: #f5f2ff; margin: -15mm -13mm 0 -13mm; padding-left: 18mm; padding-right: 18mm; }
 .cover .kicker { color: #ffb066; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 9.5pt; margin-bottom: 8mm; }
 .cover h1 { color: #ffffff; font-size: 30pt; margin-bottom: 5mm; letter-spacing: -0.01em; }
@@ -610,9 +633,10 @@ code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em;
 .callout code { background: #241f45; }
 .small { font-size: 8.2pt; color: #aaa4c7; }
 .tiny { font-size: 7.2pt; color: #8f89ab; }
-table.study { width: 100%; border-collapse: collapse; margin: 2.5mm 0 5mm; font-size: 8.05pt; page-break-inside: auto; }
-table.study th { background: #2a1b55; color: #ffffff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; border: 0.4pt solid #4b3a86; }
-table.study td { padding: 1.35mm 2mm; border: 0.4pt solid #2c2750; vertical-align: top; color: #ddd8f0; }
+table.study { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; margin: 2.5mm 0 5mm; font-size: 8.05pt; page-break-inside: auto; }
+table.study th { background: #2a1b55; color: #ffffff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; border: 0.4pt solid #4b3a86; overflow-wrap: anywhere; word-break: break-word; }
+table.study td { padding: 1.35mm 2mm; border: 0.4pt solid #2c2750; vertical-align: top; color: #ddd8f0; overflow-wrap: anywhere; word-break: break-word; }
+table.study td *, table.study th * { overflow-wrap: anywhere; word-break: break-word; }
 table.study tbody tr:nth-child(even) td { background: #121027; }
 table.study tbody tr:nth-child(odd) td { background: #0d0b1d; }
 table.study thead { display: table-header-group; }
@@ -637,13 +661,15 @@ table.study tr { page-break-inside: avoid; }
 .cover .chips span { border:0.6pt solid rgba(255,255,255,.26); background: rgba(255,255,255,.07); color:#f2edff; border-radius:6mm; padding:1mm 3mm; font-size:8pt; }
 .dochow { display:grid; grid-template-columns: 1fr 1fr; gap:3mm; margin: 2mm 0 4mm; }
 .dochow .card { border:0.5pt solid #2e2855; border-radius:2mm; padding:2.6mm 3mm; background:#121027; }
+.dochow a.card { display:block; text-decoration:none; color:inherit; }
 .dochow .card b { color:#7dd3fc; }
 .quickref { width:100%; border-collapse:collapse; margin:1.5mm 0 4mm; }
 .quickref td { padding: 1.1mm 2mm; border-bottom: 0.4pt dotted #3a3360; font-size:8.3pt; vertical-align:top; color:#ded9f2; }
 .quickref td:first-child { color:#ffd9b0; width:40%; }
-.glossary { margin:0 0 3mm 0; }
-.glossary dt { color:#7dd3fc; font-weight:700; font-size:8.5pt; margin-top:1.8mm; }
-.glossary dd { margin:0 0 1mm 0; color:#cfc9e6; font-size:8.4pt; }
+.glossary { display:grid; grid-template-columns: 1fr 1fr; column-gap:5mm; row-gap:2mm; margin:1mm 0 3mm 0; }
+.glossary .term { break-inside: avoid; }
+.glossary dt { color:#7dd3fc; font-weight:700; font-size:8.1pt; margin:0 0 0.3mm 0; }
+.glossary dd { margin:0; color:#cfc9e6; font-size:7.8pt; line-height:1.36; }
 .appbrand { font-size:6.6pt; color:#ffb066; letter-spacing:0.07em; text-transform:uppercase; font-weight:700; margin-bottom:1.2mm; }
 .apphow { font-size:6.6pt; color:#b8b2d4; margin:0 0 1.6mm; }
 """
@@ -656,10 +682,10 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #d6d1ea; background: #
 h1 { color: #ffffff; font-size: 15pt; margin: 0 0 2mm; }
 p { margin: 0 0 1.6mm; font-size: 7.2pt; color: #b8b2d4; }
 code { font-family: Consolas, 'Courier New', monospace; font-size: 0.95em; background: #1c1833; color: #f0e9ff; padding: 0 0.6mm; border-radius: 1px; }
-table.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 5.15pt; line-height: 1.2; }
+table.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 5.4pt; line-height: 1.24; }
 table.ledger thead { display: table-header-group; }
-table.ledger th { background: #241a49; color: #ffffff; text-align: left; padding: 0.7mm 0.8mm; font-size: 5.3pt; border: 0.3pt solid #43357a; }
-table.ledger td { padding: 0.42mm 0.8mm; border-bottom: 0.3pt solid #221e3c; vertical-align: top; overflow-wrap: anywhere; color: #d4cfe8; }
+table.ledger th { background: #241a49; color: #ffffff; text-align: left; padding: 0.7mm 0.85mm; font-size: 5.55pt; border: 0.3pt solid #43357a; }
+table.ledger td { padding: 0.5mm 0.85mm; border-bottom: 0.3pt solid #221e3c; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; color: #d4cfe8; }
 table.ledger tr { page-break-inside: avoid; }
 table.ledger tbody tr:nth-child(even) td { background: #0f0d1e; }
 table.ledger tbody tr:nth-child(odd) td { background: #0a0914; }
@@ -668,6 +694,13 @@ tr.result-accepted td { background: #0d231f !important; color: #d5f2ea; }
 tr.result-hard_acc td { background: #1a2238 !important; }
 tr.result-blocked td, tr.result-error td, tr.result-untested td { color: #9f99b8; }
 .mono { font-family: Consolas, 'Courier New', monospace; }
+tr.result-merged td:first-child { border-left: 2pt solid #22c55e; }
+tr.result-accepted td:first-child { border-left: 2pt solid #14b8a6; }
+tr.result-hard_acc td:first-child { border-left: 2pt solid #60a5fa; }
+tr.result-rejected td:first-child { border-left: 2pt solid #f59e0b; }
+tr.result-blocked td:first-child { border-left: 2pt solid #a78bfa; }
+tr.result-error td:first-child { border-left: 2pt solid #fb7185; }
+tr.result-untested td:first-child { border-left: 2pt solid #64748b; }
 """
 
 # ===========================================================================
@@ -826,6 +859,10 @@ def build_appendix_html(rows_sorted=None, start_index=0, part=1, parts=1):
             f'<p class="apphow"><b>How to use this ledger:</b> rows are sorted by verification result category then site name — '
             f'ACCEPTED — MERGED → ACCEPTED — NOT MERGED → HARD PHASE — ACCEPTED → REJECTED → BLOCKED — UNVERIFIED → ERROR — UNVERIFIED → UNTESTABLE. '
             f'Use PDF search (Ctrl+F) to jump to any site; each part is listed in the PDF bookmarks. Receipts show the first 12 hex of the SHA-256 and the UTC fetch time; full 64-hex digests are in <code>data/validation-results-final.csv</code>.</p>'
+            f'<p class="apphow"><b>Column guide:</b> <b>#</b> = row number; <b>Site name</b> = Maigret entry name; <b>Probe template</b> = URL pattern with <code>{{u}}</code> as the handle placeholder (truncated at 108 characters); '
+            f'<b>Engine / check</b> = Maigret engine (or <code>direct</code>) / check type (<code>message</code> = presence marker in the response body, <code>response_url</code> = final URL or redirect target, <code>status_code</code> = HTTP status only); '
+            f'<b>Upstream</b> = enabled or disabled in Maigret’s snapshot; <b>Verification result</b> = final outcome bucket (legend above); <b>Accepted split</b> = PM / ctrl / NF flags; '
+            f'<b>Signals</b> = claimed and unclaimed result/status; <b>Receipts</b> = SHA-256 prefix + UTC fetch time for <code>c</code> (claimed) and <code>u</code> (unclaimed); <b>Why / detail</b> = reason bucket and observed detail (truncated).</p>'
             f'<table class="ledger">{colgroup}{head}<tbody>{"".join(trs)}</tbody></table></body></html>')
 
 
@@ -885,12 +922,12 @@ def build_main_html():
 <h2 style="margin-top:2mm" id="contents">Document map — how to read and explore this report</h2>
 <p>This report is built to be read in layers. Start with the <b>at-a-glance KPIs</b> in Section 1, follow the numbered sections for the evidence and definitions, and use <b>Appendix A</b> as the searchable per-source ledger. Every section title in the contents below is a clickable link, and the PDF bookmarks panel lists every section and appendix part.</p>
 <div class="dochow">
-  <div class="card"><b>1 · Scope &amp; manifest</b><br>Snapshot identity, manifest resolution, dedup, testable vs untestable reasons and the coverage grid of every pass.</div>
-  <div class="card"><b>2 · Methodology</b><br>Two-handle protocol, retry, multi-username rescue, audit reconciliation, hard phase and synthetic sweeps.</div>
-  <div class="card"><b>3 · Final outcomes &amp; accepted split</b><br>Mutually exclusive taxonomy, definitions, check-type and engine tables, “Reading the detail tables” findings and the merge result.</div>
-  <div class="card"><b>4–5 · Retry delta &amp; controls</b><br>Retry-stage transitions, control coverage, rescue outcomes and the impossible-handle sweeps.</div>
-  <div class="card"><b>6–7 · Hard phase &amp; receipts</b><br>645 hard-phase attempts, receipt gate, audit reconciliation, conflicts, dataset package and sample receipts.</div>
-  <div class="card"><b>8–11 · Limits, SPR, case study, conclusion</b><br>Limitations, SPR posture, timeline, Maigret’s own metadata and the verification standard.</div>
+  <a class="card" href="#s1"><b>1 · Scope &amp; manifest</b><br>Snapshot identity, manifest resolution, dedup, testable vs untestable reasons and the coverage grid of every pass.</a>
+  <a class="card" href="#s2"><b>2 · Methodology</b><br>Two-handle protocol, retry, multi-username rescue, audit reconciliation, hard phase and synthetic sweeps.</a>
+  <a class="card" href="#s3"><b>3 · Final outcomes &amp; accepted split</b><br>Mutually exclusive taxonomy, definitions, check-type and engine tables, “Reading the detail tables” findings and the merge result.</a>
+  <a class="card" href="#s4"><b>4–5 · Retry delta &amp; controls</b><br>Retry-stage transitions, control coverage, rescue outcomes and the impossible-handle sweeps.</a>
+  <a class="card" href="#s6"><b>6–7 · Hard phase &amp; receipts</b><br>645 hard-phase attempts, receipt gate, audit reconciliation, conflicts, dataset package and sample receipts.</a>
+  <a class="card" href="#s8"><b>8–11 · Limits, SPR, case study, conclusion</b><br>Limitations, SPR posture, timeline, Maigret’s own metadata and the verification standard.</a>
   <div class="card"><b>Appendix A · Full ledger</b><br>All 30,130 entries sorted by verification result then site name, with claimed/unclaimed signals and receipts.</div>
   <div class="card"><b>Data &amp; negative dataset</b><br><code>data/validation-results-final.csv</code>, synthetic telemetry, <code>negative-dataset/</code> (SQLite + CSV + JSONL) and <code>tools/maigret_study/</code>.</div>
 </div>
@@ -908,14 +945,23 @@ def build_main_html():
 <tr><td>What is the catalog after merge?</td><td>§3.7: 5,110 base + 7,390 new validated = 12,500 entries (12,322 unique templates).</td></tr>
 </tbody></table>
 <h3>Key terms at a glance</h3>
-<dl class="glossary">
-<dt>profile_match · weak_mention · not_found · blocked · error</dt><dd>The five Ominis response states. Only <code>profile_match</code> counts as positive evidence; metadata-only or incidental mentions are <code>weak_mention</code>.</dd>
-<dt>unclaimed control</dt><dd>A second, known-nonexistent handle run on the same template. Acceptance requires claimed <code>profile_match</code> <b>and</b> control <code>not_found</code>.</dd>
-<dt>blocked_unverified / error_unverified</dt><dd>The check could not complete (WAF/CAPTCHA/403/429 or timeout/TLS/DNS/connection/5xx after retry). Unusable for coverage; never counted as rejected; not proof of a dead account.</dd>
-<dt>accepted_after_multiuser_rescue</dt><dd>Accepted via an alternate real claimed handle plus two clean controls — tracked as its own bucket, never mixed into primary accepted.</dd>
-<dt>audit reconciliation</dt><dd>Latest observation wins: 15,400 rows re-checked with fresh receipts; 1,043 differences disclosed; 198 prior acceptances not re-confirmed, 216 added to primary accepted (+4 rescue).</dd>
-<dt>receipt</dt><dd><code>fetched_at</code> (UTC) + <code>content_sha256</code> of the fetched response — shown as the first 12 hex chars in Appendix A, full 64-hex in the CSV.</dd>
-</dl>
+<div class="glossary">
+<div class="term"><dt>profile_match · weak_mention · not_found · blocked · error</dt><dd>The five Ominis response states. Only <code>profile_match</code> (handle-bound profile evidence in the page) counts as positive evidence; metadata-only or incidental mentions are <code>weak_mention</code>; <code>not_found</code> means no profile evidence; <code>blocked</code> / <code>error</code> mean the check could not complete.</dd></div>
+<div class="term"><dt>claimed vs unclaimed check</dt><dd><b>Claimed</b> = test using the entry’s real sample handle. <b>Unclaimed</b> = the same template tested with a known-nonexistent handle (the control).</dd></div>
+<div class="term"><dt>unclaimed control</dt><dd>The known-nonexistent handle run on the same template. Acceptance requires claimed <code>profile_match</code> <b>and</b> control <code>not_found</code>: if the control also matches, the site accepts any name (echo / soft-404).</dd></div>
+<div class="term"><dt>blocked_unverified / error_unverified</dt><dd>The check could not complete (WAF/CAPTCHA/403/429 or timeout/TLS/DNS/connection/5xx after retry). Unusable for coverage; never counted as rejected; not proof of a dead account.</dd></div>
+<div class="term"><dt>accepted / rejected / unverified</dt><dd>Accepted = claimed <code>profile_match</code> + control <code>not_found</code>. Rejected = the claimed check produced no profile evidence (or the control failed). Unverified = the check could not complete; kept out of both accepted and rejected.</dd></div>
+<div class="term"><dt>accepted_after_multiuser_rescue</dt><dd>Accepted via an alternate real claimed handle plus two clean controls — tracked as its own bucket, never mixed into primary accepted.</dd></div>
+<div class="term"><dt>check type · engine / direct · probe template</dt><dd><b>Check type</b> = evidence required: <code>message</code> (a presence marker in the response body), <code>response_url</code> (final URL/redirect), <code>status_code</code> (HTTP status only). <b>Engine</b> = Maigret’s checker or <code>direct</code>; <b>probe template</b> = URL pattern with <code>{{u}}</code> for the handle.</dd></div>
+<div class="term"><dt>presence marker / matched marker</dt><dd>The text, HTML or JSON snippet the check looked for in the response; “Matched marker” is the snippet that satisfied the check (truncated in tables; empty = none).</dd></div>
+<div class="term"><dt>synthetic handle · CLAIMED · AVAILABLE · definitive · FP rate</dt><dd>A random handle that cannot exist. <b>CLAIMED</b> = reported as existing (false positive); <b>AVAILABLE</b> = correctly reported not found; <b>definitive</b> = claimed + available; <b>FP rate</b> = claimed ÷ definitive. <b>P1/P2</b> = Pass 1 / Pass 2.</dd></div>
+<div class="term"><dt>echo / soft-404</dt><dd>A site that returns a success-looking page for every username, including nonexistent ones. The unclaimed control exposes it; such entries are rejected, not accepted.</dd></div>
+<div class="term"><dt>hard phase</dt><dd>Explicit fallback attempts for the 646 entries the primary protocol could not test (e.g. non-ASCII handles or missing placeholders). See §6.</dd></div>
+<div class="term"><dt>merge-eligible · merged · not merged</dt><dd><b>Merged</b> = accepted, new and not upstream-disabled, so it was added to the Ominis catalog. <b>Not merged</b> = accepted but already covered by the base catalog (template/host overlap) or disabled upstream.</dd></div>
+<div class="term"><dt>receipt</dt><dd><code>fetched_at</code> (UTC) + <code>content_sha256</code> of the fetched response — shown as the first 12 hex chars in Appendix A, full 64-hex in the CSV.</dd></div>
+<div class="term"><dt>audit reconciliation</dt><dd>Latest observation wins: 15,400 rows re-checked with fresh receipts; 1,043 differences disclosed; 198 prior acceptances not re-confirmed, 216 added to primary accepted (+4 rescue).</dd></div>
+<div class="term"><dt>denominator · SPR</dt><dd>Every percentage states its base (“of testable” = of 29,484; “of all entries” = of 30,130; “of definitive” = claimed + available only). <b>SPR</b> = Software Passport Record; its state remains <b>observed</b>, not verified; next refresh 2027-01-23.</dd></div>
+</div>
 """)
 
     A(f"""
@@ -934,10 +980,10 @@ def build_main_html():
 <p class="small">All percentages in this report state their denominator. "Of testable" means of {fmt(TESTABLE)} testable entries; "of all entries" means of {fmt(TOTAL)}; synthetic-handle "definitive" means claimed + available responses only (unknown / transport-error / skipped excluded); "of retried" means of {fmt(RS.get('retried', 0))} retried entries; "of rescue targets" means of {fmt(MU.get('targets', 0))}; "of attempted" means of {fmt(len(hard_attempted))} hard-phase attempts.</p>
 
 <h3>1.3 Untestable reasons ({fmt(UNTESTABLE)} entries)</h3>
-{simple_table(['Untestable reason', 'Entries', '% of 646 untestable', '% of all 30,130'], untest_rows)}
+{simple_table(['Untestable reason', 'Entries', '% of 646 untestable', '% of all 30,130'], untest_rows, widths=[40, 16, 22, 22])}
 
 <h3>1.4 Coverage grid: every pass and its denominator</h3>
-{simple_table(['Pass / dataset', 'Scope', 'Entries / rows', 'Notes'], [
+{simple_table(['Pass / dataset', 'Scope', 'Entries / rows', 'Notes'], widths=[23, 25, 17, 35], data_rows=[
     ('Manifest (resolved snapshot)', 'all snapshot entries', fmt(TOTAL), f'{fmt(TESTABLE)} testable + {fmt(UNTESTABLE)} untestable'),
     ('Primary validation (claimed + conditional control)', 'testable entries', fmt(TESTABLE), f'{fmt(TESTABLE)}/{fmt(TESTABLE)} processed; claimed handle first, unclaimed control only when claimed = profile_match'),
     ('Retry pass (all four transient buckets)', 'transient outcomes from primary', fmt(RS.get('retried', 0)), 'claimed_error, claimed_blocked, unclaimed_error, unclaimed_blocked'),
@@ -985,31 +1031,32 @@ def build_main_html():
     A(f"""
 <h2 id="s3">3. Final outcome table and accepted split</h2>
 <h3>3.1 Mutual-exclusion taxonomy (testable entries, denominator {fmt(TESTABLE)})</h3>
-{simple_table(['Taxonomy bucket', 'Entries', '% of 29,484 testable', '% of all 30,130'], outcome_rows)}
+{simple_table(['Taxonomy bucket', 'Entries', '% of 29,484 testable', '% of all 30,130'], outcome_rows, widths=[40, 14, 23, 23])}
 <p class="small">Closure: {fmt(accepted_total)} accepted + {fmt(rejected_subtotal)} rejected + {fmt(unverified_subtotal)} unverified = {fmt(TESTABLE)} testable; + {fmt(UNTESTABLE)} untestable = {fmt(TOTAL)} entries. Rejected subtotal excludes blocked/errored unverified rows. Sub-buckets of the unverified buckets:</p>
-{simple_table(['Unverified bucket', 'Component', 'Entries'], sub_rows)}
+{simple_table(['Unverified bucket', 'Component', 'Entries'], sub_rows, widths=[28, 52, 20])}
 <h4>What the {fmt(unverified_subtotal)} unverified entries are actually made of (observed sub-reasons)</h4>
-{simple_table(['Unverified bucket', 'Observed reason', 'Entries', '% of bucket'], unv_reason_rows)}
+{simple_table(['Unverified bucket', 'Observed reason', 'Entries', '% of bucket'], unv_reason_rows, widths=[17, 55, 13, 15])}
 
 <h3>3.2 Taxonomy definitions</h3>
-{simple_table(['Bucket', 'Definition applied in this study'], defs_rows)}
+{simple_table(['Bucket', 'Definition applied in this study'], defs_rows, widths=[29, 71])}
 <div class="callout"><b>What "unverified" means — and what it does not.</b> <code>blocked_unverified</code> ({fmt(len(blocked_rows))} rows) and <code>error_unverified</code> ({fmt(len(error_rows))} rows) are checks that could not produce a page-evidence verdict, even after retry. For catalogue and coverage purposes these links are <b>unusable</b>: not accepted, not merged, no validated coverage; and they are <b>never</b> counted as rejected. But unverified is not one thing. <b>Some sub-reasons are effectively dead or broken links:</b> {fmt(n_tls)} TLS/SSL certificate failures (a verifying HTTPS client cannot use the link) and {fmt(n_dns)} DNS resolution failures (the domain did not resolve). <b>Others may be transient, throttled or protective, not dead:</b> {fmt(n_timeout)} timeouts, {fmt(n_conn)} connection failures, {fmt(n_http503)} HTTP 503 and {fmt(n_other_net)} other network/HTTP failures; and the blocked bucket is overwhelmingly the site refusing automated checks while alive — CAPTCHA {fmt(n_captcha)}, bot-protection/JS challenge {fmt(n_bot)}, HTTP 403 {fmt(n_403)}, 401 {fmt(n_401)}, 429 {fmt(n_429)}, rate-limited {fmt(n_rate)}. So "unverified" does <b>not</b> mean "no account exists" or automatically "dead": it means this study could not confirm or refute profile evidence from this vantage point at that time, and the entry stays out of both accepted and rejected totals with its actual sub-reason recorded. Rejection is equally bounded: <code>rejected_*</code> means the claimed-handle probe (or the control) failed the evidence rule at the recorded fetch — including non-200 responses such as 404/410 and 500/502/520/521/530 — not a claim that the site itself is dead or that no account could exist under another handle.</div>
 
 <h3>3.3 Accepted split: explicit claimed/control columns</h3>
 <p>Acceptance requires both conditions: claimed handle = <code>profile_match</code> <b>and</b> unclaimed control = <code>not_found</code>, both checks having run. Counts below are rows in the final dataset; rescue rows show the winning alternate claimed handle in <code>claimed_profile_match</code> and the first of two controls in <code>unclaimed_not_found</code> (both controls must be not_found).</p>
-{simple_table(['Bucket', 'Entries', 'claimed_profile_match = Y', 'unclaimed_control_ran = Y', 'unclaimed_not_found = Y', 'accepted_both_checks = Y'], split_rows)}
+{simple_table(['Bucket', 'Entries', 'Claimed profile_match = Y', 'Unclaimed control ran = Y', 'Unclaimed control not_found = Y', 'Accepted (all true)'], split_rows, widths=[22, 9, 18, 16, 19, 16])}
 <div class="callout ok"><b>Accepted:</b> {fmt(accepted_total)} of {fmt(TESTABLE)} testable entries ({pct(accepted_total, TESTABLE)}) and {pct(accepted_total, TOTAL)} of all {fmt(TOTAL)} entries — {fmt(accepted_primary)} primary acceptances plus {fmt(accepted_rescue)} acceptances after multi-username rescue. Every one of the {fmt(accepted_total)} has claimed_profile_match = Y, unclaimed_control_ran = Y and unclaimed_not_found = Y. Raw database size ({fmt(TOTAL)} entries; 29,108 enabled upstream) is not validated coverage: the evidence-first accepted total is {fmt(accepted_total)}.</div>
 
 <h3>3.4 Rejected and unverified reasons (observed)</h3>
 <p>The table lists the most frequent reason buckets parsed from per-source evidence among the {fmt(TESTABLE - accepted_total)} non-accepted testable entries (denominator {fmt(TESTABLE)} testable entries). The complete per-row reason is in Appendix A and the CSV.</p>
-{simple_table(['Reason bucket (parsed from per-source evidence)', 'Entries', '% of 29,484 testable'], reason_rows)}
+{simple_table(['Reason bucket (parsed from per-source evidence)', 'Entries', '% of 29,484 testable'], reason_rows, widths=[64, 16, 20])}
 
 <h3>3.5 Results by Maigret check type</h3>
-{simple_table(['Effective Maigret check type', 'Testable', '% of testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked (unverified)', 'Error (unverified)'], checktype_rows)}
+<p class="tblnote"><b>How to read this table:</b> <b>check type</b> is the evidence Ominis required from the page — <code>message</code> = a presence marker in the response body, <code>response_url</code> = the final URL/redirect target, <code>status_code</code> = HTTP status only. <b>Acceptance rate</b> = accepted ÷ testable entries for that check type using the study rule (claimed <code>profile_match</code> + unclaimed <code>not_found</code>). <b>Blocked</b> and <b>Error</b> are unverified outcomes and are not counted as rejected.</p>
+{simple_table(['Effective Maigret check type', 'Testable', '% of testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked (unverified)', 'Error (unverified)'], checktype_rows, widths=[23, 10, 10, 13, 11, 12, 11, 10])}
 <p class="small">Acceptance = claimed <code>profile_match</code> + unclaimed <code>not_found</code> under the Ominis protocol at this snapshot. "Claimed profile_match" counts entries where the claimed check already matched (including rows later rejected by the control or left unverified by a blocked/errored control). Low acceptance on a high-volume check type is the observed result of applying evidence-first validation once, without site-specific tuning.</p>
 
 <h3>3.6 Results by engine (top 16 engines by testable entries)</h3>
-{simple_table(['Engine (or direct)', 'Testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked', 'Error'], engine_rows)}
+{simple_table(['Engine (or direct)', 'Testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked', 'Error'], engine_rows, widths=[24, 12, 14, 12, 16, 11, 11])}
 <div class="callout"><b>Reading the detail tables — the strongest findings.</b>
 <ul>
 <li><b>Login walls are the #1 failure mode, not 404s:</b> {fmt(login_wall_n)} of {fmt(TESTABLE)} testable entries ({pct(login_wall_n, TESTABLE)}) failed on a login wall/form page versus only {fmt(http404_n)} ({pct(http404_n, TESTABLE)}) explicit HTTP 404 on the claimed handle — the "HTTP 200 vs. profile" thesis in one number.</li>
@@ -1019,31 +1066,31 @@ def build_main_html():
 </ul></div>
 
 <h3>3.7 Merge result (Ominis-OSINT {VER})</h3>
-{simple_table(['Merge metric', 'Value'], merge_rows)}
-{simple_table(['Accepted group', 'Accepted', 'Merge-eligible', 'Not merged', 'Exclusive reason (upstream-disabled &gt; overlap)'], not_merge_rows)}
+{simple_table(['Merge metric', 'Value'], merge_rows, widths=[72, 28])}
+{simple_table(['Accepted group', 'Accepted', 'Merge-eligible', 'Not merged', 'Exclusive reason (upstream-disabled &gt; overlap)'], not_merge_rows, widths=[26, 12, 13, 11, 38])}
 <p class="small">Primary accepted is shown <b>post-audit reconciliation ({fmt(len(acc_primary_rows))})</b>; the pre-audit primary count was {fmt(PRE_AUDIT_PRIMARY_ACCEPTED)} (+{fmt(len(acc_primary_rows) - PRE_AUDIT_PRIMARY_ACCEPTED)} net; Section 7.3). Only accepted, new, non-upstream-disabled entries were merged; accepted entries that already overlap the base catalog ({fmt(base_catalog)} entries) or are upstream-disabled are counted as accepted but not merged. The merge added {fmt(added)} entries after its own template dedupe and produced a shipped catalog of <b>{fmt(merged_total)}</b> entries ({fmt(unique_merged)} unique URL templates), categorised across {len(MERGE.get('added_categories', {}))} categories and {len(MERGE.get('added_engines', {}))} engine families. Without validation the raw snapshot would have suggested {fmt(TOTAL)} entries; the evidence-first catalog is {fmt(merged_total)}.</p>
 
 <h3>3.8 Representative discarded entries (observed)</h3>
-{simple_table(['Why discarded (bucket)', 'Site', 'Probe template', 'Claimed signal/status', 'Observed detail (truncated)'], discard_examples)}
+{simple_table(['Why discarded (bucket)', 'Site', 'Probe template', 'Claimed signal/status', 'Observed detail (truncated)'], discard_examples, widths=[21, 17, 24, 16, 22])}
 
 <h3>3.9 Representative accepted new entries</h3>
 <p class="small">Primary accepted, merge-eligible (sample of 10, sorted by name):</p>
-{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Claimed handle (source example)', 'Unclaimed handle'], acc_primary_examples)}
+{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Claimed handle (source example)', 'Unclaimed handle'], acc_primary_examples, widths=[15, 25, 11, 10, 20, 19])}
 <p class="small">Accepted after multi-username rescue, merge-eligible (sample of 10):</p>
-{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Rescue winning handle', 'Control handle (1 of 2)'], acc_rescue_examples)}
+{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Rescue winning handle', 'Control handle (1 of 2)'], acc_rescue_examples, widths=[15, 25, 11, 10, 20, 19])}
 """)
 
     A(f"""
 <h2 id="s4">4. Retry delta (all four transient buckets)</h2>
 <p>After the primary pass, {fmt(RS.get('retried', 0))} testable entries were in a transient bucket: {fmt(retry_init.get('blocked_unverified', 0))} blocked and {fmt(retry_init.get('error_unverified', 0))} errored (claimed or unclaimed). All {fmt(RS.get('retried', 0))} were retried (72 workers, 12 s timeout, one retry, 67.9 minutes). The retry moved <b>{fmt(RS.get('moved_to_accepted', 0))}</b> entries to accepted and <b>{fmt(RS.get('moved_to_rejected', 0))}</b> to rejected; <b>{fmt(RS.get('stayed_blocked_unverified', 0))}</b> remained blocked_unverified and <b>{fmt(RS.get('stayed_error_unverified', 0))}</b> remained error_unverified. The published retry delta below is the complete pre-retry → post-retry transition table (percent of {fmt(RS.get('retried', 0))} retried).</p>
-{simple_table(['Pre-retry bucket', 'Post-retry bucket', 'Entries', '% of 17,246 retried'], retry_rows)}
+{simple_table(['Pre-retry bucket', 'Post-retry bucket', 'Entries', '% of 17,246 retried'], retry_rows, widths=[28, 30, 14, 28])}
 {simple_table(['Retry summary metric', 'Value'], [
     ('Retried entries', fmt(RS.get('retried', 0))),
     ('Moved to accepted', fmt(RS.get('moved_to_accepted', 0))),
     ('Moved to rejected (claimed not_found / weak / unclaimed control)', fmt(RS.get('moved_to_rejected', 0))),
     ('Stayed blocked_unverified', fmt(RS.get('stayed_blocked_unverified', 0))),
     ('Stayed error_unverified', fmt(RS.get('stayed_error_unverified', 0))),
-])}
+], cls='study keep', widths=[72, 28])}
 <p class="small">Retry was run before multi-username rescue; the {fmt(accepted_rescue)} rescue acceptances (Section 5.2) are separate from the retry delta. Combined final accepted = {fmt(accepted_primary)} primary/retry acceptances + {fmt(accepted_rescue)} rescue acceptances = {fmt(accepted_total)}.</p>
 <p class="small"><b>Retry stage vs final taxonomy:</b> the retry figures above are before the audit/receipt reconciliation. The {fmt(RS.get('stayed_blocked_unverified', 0))} blocked_unverified + {fmt(RS.get('stayed_error_unverified', 0))} error_unverified = <b>{fmt(RS.get('stayed_blocked_unverified', 0) + RS.get('stayed_error_unverified', 0))}</b> stayed unverified at the retry stage; after the audit re-check the final unverified totals are <b>{fmt(len(blocked_rows))} blocked_unverified + {fmt(len(error_rows))} error_unverified = {fmt(len(blocked_rows) + len(error_rows))}</b> (Sections 3.1 and 7.3).</p>
 """)
@@ -1052,43 +1099,54 @@ def build_main_html():
 <h2 id="s5">5. Control results and synthetic-handle sweeps</h2>
 <h3>5.1 Unclaimed-control coverage (disclosure)</h3>
 <p>Controls ran only where the claimed handle matched. In the primary pass, {fmt(CC.get('claimed_profile_match_total', 0))} of {fmt(TESTABLE)} testable entries ({pct(CC.get('claimed_profile_match_total', 0), TESTABLE)}) returned <code>profile_match</code> for the claimed handle; each of these received the unclaimed-handle control ({fmt(CC.get('unclaimed_control_ran', 0))} controls ran; {fmt(CC.get('unclaimed_control_not_run', 0))} entries, {pct(CC.get('unclaimed_control_not_run', 0), TESTABLE)}, did not run a control because the claimed check itself did not match or errored). Including rescue-winning handles, the final dataset has {fmt(claimed_pm_total)} rows with claimed <code>profile_match</code> and {fmt(control_ran_total)} with a control run ({pct(control_ran_total, TESTABLE)} of testable); {fmt(control_not_run)} testable rows ({pct(control_not_run, TESTABLE)}) have no control run and are not counted as accepted.</p>
-{simple_table(['Control coverage metric', 'Entries', '% of 29,484 testable'], control_rows)}
-{simple_table(['Unclaimed control outcome among rows whose claimed handle matched', 'Entries', '% of rows with claimed profile_match'], control_outcome_rows)}
+{simple_table(['Control coverage metric', 'Entries', '% of 29,484 testable'], control_rows, widths=[58, 16, 26])}
+{simple_table(['Unclaimed control outcome among rows whose claimed handle matched', 'Entries', '% of rows with claimed profile_match'], control_outcome_rows, widths=[58, 16, 26])}
 <p class="small">Only <code>not_found</code> controls confirm the claim. <code>profile_match</code> on the control rejects the source (echo/soft-404 template pattern); <code>weak_mention</code> on the control leaves it unconfirmed/rejected; <code>blocked</code>/<code>error</code> on the control leaves the entry unverified (blocked_unverified / error_unverified), never rejected as evidence.</p>
 
 <h3>5.2 Multi-username rescue results</h3>
 <p>{fmt(MU.get('tested', 0))} of {fmt(MU.get('targets', 0))} targets tested; up to two alternates per target were planned (alternates attempted histogram below). A rescue acceptance requires one alternate returning <code>profile_match</code> plus two unclaimed controls (the source's supplied unclaimed handle and a second random non-existent handle) both returning <code>not_found</code>. {fmt((MU.get('controls_coverage') or {}).get('2', 0))} matched cases received both controls (2 controls each). Rescue acceptances: <b>{fmt(MU.get('accepted_total_after_rescue', 0))}</b> ({pct(MU.get('accepted_total_after_rescue', 0), MU.get('targets', 0))} of {fmt(MU.get('targets', 0))} rescue targets), of which {fmt(MU.get('accepted_new_merge_eligible', 0))} are new merge-eligible templates. Rescue blocked/errored outcomes ({fmt(MU_OUT.get('rescue_blocked_or_error', 0))}) are unverified, not rejected; a case where an alternate fired a control is rejected (<code>rejected_control_fired</code>).</p>
-{simple_table(['Rescue outcome', 'Entries', '% of 14,217 rescue targets'], rescue_rows)}
-{simple_table(['Alternate handles attempted per target', 'Targets'], rescue_alt_rows)}
+{simple_table(['Rescue outcome', 'Entries', '% of 14,217 rescue targets'], rescue_rows, widths=[58, 16, 26])}
+{simple_table(['Alternate handles attempted per target', 'Targets'], rescue_alt_rows, widths=[72, 28])}
 <p class="small">Rescue targets were the entries whose claimed handle returned not_found or weak_mention after primary+retry; entries accepted by rescue are reported as <code>accepted_after_multiuser_rescue</code>, and their original claimed evidence is preserved in <code>original_claimed_*</code> columns of the final CSV.</p>
 
 <h3>5.3 Synthetic-handle sweeps (Maigret's own rules on impossible handles)</h3>
 <p>Two guaranteed-nonexistent handles were swept across the {fmt(p1.get('total_rows', 0))} enabled testable entries (1,013 upstream-disabled testable entries excluded), each pass a single snapshot of the same day.</p>
-{simple_table(['Sweep', 'Synthetic handle', 'Rows probed', 'Definitive answers (claimed + available)', 'False-positive claims', 'FP rate (% of definitive)'], syn_overview)}
+{simple_table(['Sweep', 'Synthetic handle', 'Rows probed', 'Definitive answers (claimed + available)', 'False-positive claims', 'FP rate (% of definitive)'], syn_overview, widths=[12, 24, 14, 20, 16, 14])}
+<p class="tblnote"><b>Reading the synthetic-handle tables:</b> <b>CLAIMED</b> = Maigret classified the impossible handle as existing (a false positive); <b>AVAILABLE</b> = correctly reported as not found; <b>UNKNOWN</b> = Maigret’s error detection hit a block/CAPTCHA/HTTP error; <b>TRANSPORT ERROR</b> = timeout/DNS/TLS/connection failure; <b>SKIPPED</b> = regexCheck rejected the synthetic handle. <b>Definitive</b> = CLAIMED + AVAILABLE (the answers that actually decided), so <b>FP rate</b> = CLAIMED ÷ definitive. <b>Check type</b> = evidence Maigret required (<code>message</code> = presence marker in the body, <code>response_url</code> = final URL/redirect, <code>status_code</code> = HTTP status only). <b>Engine / direct</b> = the Maigret engine used, or <code>direct</code> for a plain template check. <b>P1 / P2</b> = Pass 1 / Pass 2.</p>
 <div class="callout warn"><b>Result.</b> Pass 1 marked <b>{syn1_txt}</b> as CLAIMED for an impossible handle; Pass 2 marked <b>{syn2_txt}</b>. Of {fmt(SYN_CP.get('definitive_both_passes', 0))} sites definitive in both passes, <b>{fmt(SYN_CP.get('claimed_both_passes', 0))}</b> claimed the impossible handle in both passes ({pct(SYN_CP.get('claimed_both_passes', 0), SYN_CP.get('definitive_both_passes', 0))} of definitive-in-both) — persistent false positives, not one-off glitches; {fmt(SYN_CP.get('claimed_either_pass', 0))} sites claimed it in at least one pass.</div>
 <h4>Outcome distribution — Pass 1 ({esc(handles.get('pass1', ''))})</h4>
-{simple_table(['Outcome', 'Sites', '% of 28,471 probed'], syn_outcome_tables['Pass 1'])}
+{simple_table(['Outcome', 'Sites', '% of 28,471 probed'], syn_outcome_tables['Pass 1'], cls='study keep', widths=[64, 17, 19])}
 <h4>Outcome distribution — Pass 2 ({esc(handles.get('pass2', ''))})</h4>
-{simple_table(['Outcome', 'Sites', '% of 28,471 probed'], syn_outcome_tables['Pass 2'])}
+{simple_table(['Outcome', 'Sites', '% of 28,471 probed'], syn_outcome_tables['Pass 2'], cls='study keep', widths=[64, 17, 19])}
 <h4>False-positive rate by Maigret check type (both passes)</h4>
-{simple_table(['Pass', 'Check type', 'Definitive', 'Claimed (FP)', 'Available', 'FP rate (% of definitive)', 'Unknown', 'Transport error', 'Skipped (regexCheck)'], syn_type_rows)}
+{simple_table(['Pass', 'Check type', 'Definitive', 'Claimed (FP)', 'Available', 'FP rate (% of definitive)', 'Unknown', 'Transport error', 'Skipped (regexCheck)'], syn_type_rows, widths=[7, 15, 11, 11, 11, 12, 9, 10, 14])}
 <h4>Top engines on synthetic handles (Pass 1; top 14 by claimed, then total)</h4>
-{simple_table(['Engine / direct', 'Total probed', 'Definitive', 'Claimed (FP)', 'FP rate'], syn_engine_rows)}
+{simple_table(['Engine / direct', 'Total probed', 'Definitive', 'Claimed (FP)', 'FP rate'], syn_engine_rows, widths=[30, 18, 18, 17, 17])}
+<div class="keepblock">
 <h4>Examples of false-positive CLAIMED decisions on the synthetic handle (Pass 1)</h4>
-{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'HTTP', 'Title (truncated)', 'Matched presence marker (truncated)'], syn_sample_rows)}
+<p class="tblnote">Each row is a site where Pass 1 marked the impossible handle as <b>CLAIMED</b>. <b>Probe template</b> is the URL pattern (<code>{{u}}</code> = handle placeholder); <b>HTTP</b> is the status observed; <b>Title</b> is the page title (truncated); <b>Matched presence marker</b> is the snippet from the page that satisfied the check (truncated; empty = none).</p>
+{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'HTTP', 'Title (truncated)', 'Matched presence marker (truncated)'], syn_sample_rows, widths=[11, 21, 9, 10, 7, 19, 23])}
+</div>
+<div class="keepblock">
 <h4>Cross-pass persistence</h4>
-{simple_table(['Cross-pass metric', 'Value'], syn_persist_rows)}
-{simple_table(['Persistent false positive (claimed in both passes)', 'Check type', 'Template', 'HTTP P1/P2', 'Title P1', 'Matched marker P1'], syn_persist_examples)}
+{simple_table(['Cross-pass metric', 'Value'], syn_persist_rows, cls='study keep', widths=[72, 28])}
+</div>
+<div class="keepblock">
+<p class="tblnote"><b>Persistent false positives</b> — sites that marked the impossible handle as CLAIMED in <b>both</b> passes (examples shown, ordered by pass-1 claimed evidence; {fmt(SYN_CP.get('claimed_both_passes', 0))} in total). <b>HTTP P1/P2</b> = HTTP status in Pass 1 / Pass 2; <b>Title P1</b> and <b>Matched marker P1</b> are the page title and the presence-marker snippet that triggered the Pass 1 decision (truncated; empty = the response supplied none).</p>
+{simple_table(['Site', 'Check type', 'Probe template', 'HTTP P1/P2', 'Title P1', 'Matched marker P1'], syn_persist_examples, widths=[13, 11, 28, 10, 17, 21])}
+</div>
 <p class="small"><b>Disclosure.</b> Exactly two synthetic passes were completed in this release window; the planned 3–5 passes over 24–48 hours were not performed. Denominators differ by row: 28,471 probed per pass; FP rate uses definitive answers only (claimed + available). Comparison with Maigret's own changelog note (0.6.7, 21 Nov 2026) that its share of sites reporting a nonexistent account for random usernames fell from about 0.6% to under 0.1% is not apples-to-apples: snapshot, handle construction, passing policy, error exceptions and denominators differ. Raw per-site telemetry for both passes is published in <code>data/synthetic-pass1.jsonl</code>, <code>data/synthetic-pass2.jsonl</code>, <code>data/synthetic-combined.csv</code> and <code>data/synthetic-summary.json</code>.</p>
 """)
 
     A(f"""
 <h2 id="s6">6. Hard-phase results (the 646 untestable entries)</h2>
 <p>The primary protocol could not test {fmt(UNTESTABLE)} entries; they are never silently dropped or folded into accepted/rejected. The hard phase attempted <b>{fmt(len(hard_attempted))}</b> of them with explicit, documented fallbacks (Section 2.6); <b>{fmt(len(hard_not_attempted))}</b> could not be attempted ({', '.join(r.get('name', '') for r in hard_not_attempted)}: no test usernames supplied by Maigret). Hard-phase accepted = claimed handle <code>profile_match</code> + unclaimed control <code>not_found</code> under the fallback attempt; blocked/errored fallbacks remain unverified, never rejected.</p>
-{simple_table(['Untestable reason', 'Total', 'Attempted', 'Accepted', 'Rejected (no evidence)', 'Blocked (unverified)', 'Error (unverified)', 'Not attempted'], hard_reason_rows)}
+<p class="tblnote"><b>Untestable reason</b> = why the primary protocol could not run the entry (e.g. handle outside the allowed character set, unsupported identifier type, non-GET request method, missing <code>{{u}}</code> placeholder, regexCheck rejects the test handle, or no test usernames supplied by Maigret). <b>Attempted</b> = hard-phase fallback tried; outcomes: <b>Accepted</b> (claimed profile + clean control), <b>Rejected</b> (no profile evidence), <b>Blocked</b> / <b>Error</b> (unverified), <b>Not attempted</b> (no test handles supplied).</p>
+{simple_table(['Untestable reason', 'Total', 'Attempted', 'Accepted', 'Rejected (no evidence)', 'Blocked (unverified)', 'Error (unverified)', 'Not attempted'], hard_reason_rows, widths=[26, 8, 10, 10, 13, 11, 10, 12])}
 <div class="callout"><b>Hard-phase outcome:</b> {fmt(len(hard_attempted))} attempted of {fmt(UNTESTABLE)} untestable entries ({pct(len(hard_attempted), UNTESTABLE)}); {fmt(len(hard_accepted_rows))} accepted ({pct(len(hard_accepted_rows), len(hard_attempted))} of attempted), of which {fmt(len(hard_new_rows))} are new merge-eligible entries; {fmt(hard_outcomes.get('rejected', 0))} rejected for no profile evidence; {fmt(hard_outcomes.get('blocked_unverified', 0))} blocked_unverified; {fmt(hard_outcomes.get('error_unverified', 0))} error_unverified. These counts are separate from the testable taxonomy ({fmt(TESTABLE)} entries) and do not alter the {fmt(TOTAL)}-entry closure.</div>
 <h4>Hard-phase accepted entries (new, merge-eligible)</h4>
-{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Winning claimed handle', 'Control handle'], hard_accepted_examples)}
+<p class="tblnote">Sample of the {fmt(len(hard_new_rows))} entries accepted during the hard phase (fallback probes): the claimed handle matched a profile and the unclaimed control did not. <b>Winning claimed handle</b> = the real test username used; <b>Control handle</b> = the known-nonexistent username used for the unclaimed control.</p>
+{simple_table(['Site', 'Probe template', 'Engine', 'Check type', 'Winning claimed handle', 'Control handle'], hard_accepted_examples, widths=[14, 26, 11, 10, 20, 19])}
 <p class="small">Hard-phase attempt receipts and reasons are recorded per row in the final CSV (<code>hard_phase_*</code> columns) and shown in Appendix A. Fallback attempts are not Maigret's native request method for these entries, so their outcomes describe the fallback attempt only.</p>
 """)
 
@@ -1096,20 +1154,22 @@ def build_main_html():
 <h2 id="s7">7. Sampling and reproducibility receipts</h2>
 <h3>7.1 Receipt fields</h3>
 <p>Every row that received a response carries: <code>fetched_at</code> (UTC ISO-8601), <code>content_sha256</code> (SHA-256 of the fetched response text), <code>final_url</code> (after redirects), <code>title</code>, <code>status</code> and a truncated <code>detail</code>. Unclaimed-control receipts use the same fields (<code>unclaimed_fetched_at</code>, <code>unclaimed_content_sha256</code>, <code>unclaimed_final_url</code>, ...). Hard-phase attempts have their own <code>hard_phase_claimed_*</code> / <code>hard_phase_unclaimed_*</code> receipt fields. Error-unverified rows that received no response have no content to hash (recorded as no-response errors, not missing receipts).</p>
+<div class="keepblock">
 <h3>7.2 Receipt coverage</h3>
-{simple_table(['Receipt coverage', 'Entries', 'Denominator'], [
+{simple_table(['Receipt coverage', 'Entries', 'Denominator'], cls='study keep', widths=[55, 17, 28], data_rows=[
     ('Testable rows with claimed receipt (SHA-256 + fetched_at)', fmt(claimed_receipt_rows), f'{fmt(TESTABLE)} testable'),
     ('Testable error-unverified rows with no response (nothing to hash)', fmt(len(error_no_response)), f'{fmt(TESTABLE)} testable'),
     ('Accepted rows with both claimed and unclaimed receipts', fmt(accepted_both_receipt_rows), f'{fmt(accepted_total)} accepted'),
     ('Accepted rows missing any receipt', '0', f'{fmt(accepted_total)} accepted'),
     ('Hard-phase attempted rows with a claimed response and receipt', fmt(len(hard_attempted_with_response) - len(hard_missing_receipt)), f'{fmt(len(hard_attempted_with_response))} hard-phase attempted rows with a response'),
 ])}
+</div>
 <p class="small">Primary-only rows did not store receipts in the in-flight primary runner; the audit pass (Section 2.5) re-fetched those rows and supplies the recorded <code>claimed_*</code>/<code>unclaimed_*</code> receipts for every re-checked row. Rows whose latest (audit) observation is an error with no response have no content to hash and are counted as <code>error_unverified</code>, never as accepted. Every accepted row passes the receipt gate; the gate is asserted by the report generator before this PDF is built.</p>
 <h3>7.3 Audit / receipt re-check: consistency, conflicts and reconciliation</h3>
 <p>Audit targets: {fmt(AUD.get('targets', audit_tested))} testable rows lacking stored receipts; tested: {fmt(audit_tested)}. The re-check taxonomy matched the recorded taxonomy for <b>{fmt(audit_consistent)}</b> rows ({pct(audit_consistent, audit_tested)} of tested) and differed for <b>{fmt(audit_conflicts)}</b> ({pct(audit_conflicts, audit_tested)}). <b>Reconciliation policy: latest observation wins.</b> For these rows the receipted re-check result is the recorded final observation, and the pre-audit bucket and evidence are kept in <code>original_taxonomy_bucket</code> / <code>pre_audit_*</code> / <code>audit_*</code> columns; every difference is counted here and in <code>audit_reconciliation</code> in the final summary. In concrete terms: <b>{fmt(rec_lost)}</b> rows recorded as accepted before the re-check did not re-confirm on the later fetch ({lost_txt}) and are recorded under those outcomes (not accepted); <b>{fmt(rec_gained + rec_gained_rescue)}</b> rows not previously accepted were confirmed accepted on re-check ({gained_txt}); {fmt(rec_gained)} of those were added to primary accepted and {fmt(rec_gained_rescue)} were rescue-accepted rows whose original claimed handle also passed (kept in the rescue bucket). Net primary accepted: 7,541 pre-audit → <b>{fmt(accepted_primary)}</b> final ({rec_net:+d}); every final accepted row has claimed and unclaimed receipts.</p>
-{simple_table(['Audit re-check reconciliation metric', 'Value'], recon_rows)}
-{simple_table(['Audit difference (pre-audit taxonomy → audit taxonomy)', 'Rows'], [(f'{a} → {b}', fmt(n)) for (a, b), n in audit_conflict_transitions.most_common(20)]) if audit_conflict_transitions else '<p class="small">No audit differences.</p>'}
-{simple_table(['Audit difference example', 'Pre-audit', 'Audit', 'Audit claimed signal/status', 'Audit detail'], [(x['name'], x['original'], x['audit'], f"{x['audit_signal']}/{x['audit_status']}", x['detail']) for x in audit_conflict_head]) if audit_conflict_head else ''}
+{simple_table(['Audit re-check reconciliation metric', 'Value'], recon_rows, widths=[72, 28])}
+{simple_table(['Audit difference (pre-audit taxonomy → audit taxonomy)', 'Rows'], [(f'{a} → {b}', fmt(n)) for (a, b), n in audit_conflict_transitions.most_common(20)], widths=[76, 24]) if audit_conflict_transitions else '<p class="small">No audit differences.</p>'}
+{simple_table(['Audit difference example', 'Pre-audit', 'Audit', 'Audit claimed signal/status', 'Audit detail'], [(x['name'], x['original'], x['audit'], f"{x['audit_signal']}/{x['audit_status']}", x['detail']) for x in audit_conflict_head], widths=[16, 16, 16, 18, 34]) if audit_conflict_head else ''}
 <h3>7.4 Dataset package and reproduction</h3>
 <ul>
 <li><b>This report:</b> <code>docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md</code> and <code>MAIGRET-VALIDATION-STUDY.pdf</code> (main report + Appendix A full {fmt(TOTAL)}-row ledger).</li>
@@ -1119,7 +1179,7 @@ def build_main_html():
 <li><b>Integrity:</b> <code>docs/approach/audits/maigret-2026-12/SHA256SUMS.txt</code> lists SHA-256 checksums for the PDF, Markdown, README, data files, negative dataset and harness.</li>
 </ul>
 <h4>Sample receipts (full SHA-256 and UTC fetch timestamps)</h4>
-{simple_table(['Evidence source', 'Site', 'Claimed handle', 'Claimed signal/status', 'Claimed content SHA-256', 'Claimed fetched_at (UTC)', 'Unclaimed content SHA-256', 'Unclaimed fetched_at (UTC)'], [
+{simple_table(['Evidence source', 'Site', 'Claimed handle', 'Claimed signal/status', 'Claimed content SHA-256', 'Claimed fetched_at (UTC)', 'Unclaimed content SHA-256', 'Unclaimed fetched_at (UTC)'], widths=[11, 10, 10, 10, 15, 15, 15, 14], data_rows=[
     (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]) for r in receipt_examples
 ])}
 <h4>Re-running the study</h4>
@@ -1149,13 +1209,13 @@ def build_main_html():
 <h2 id="s10">10. Case study: the database, its own metadata, and the falsification test</h2>
 <h3>10.1 Timeline of the snapshot series</h3>
 <p>The database grew rapidly in the weeks before this audit. The counts below are direct readings of Maigret's generated <code>sites.md</code> at the listed commits, plus the 0.6.7 changelog announcement; they are context only — the audit covers the 25 December 2026 snapshot exclusively.</p>
-{simple_table(['Snapshot date (source: Maigret sites.md)', 'Total sites', 'Enabled sites', 'Weak-signal checks', 'Status-code-only checks', 'Source commit'], TIMELINE)}
+{simple_table(['Snapshot date (source: Maigret sites.md)', 'Total sites', 'Enabled sites', 'Weak-signal checks', 'Status-code-only checks', 'Source commit'], TIMELINE, widths=[24, 12, 12, 14, 16, 22])}
 <p>Maigret's own changelog records that version 0.6.7 (21 November 2026) fixed "up to 318 forums and wikis" that briefly relied on the HTTP status alone and read as a found account, and December 2026 changes include "Fix nineteen checks that read every username as found" (#3814), "Fix three checks the bot reported as false positives" (#3845) and a removal citing no public profile signal (#3824). No Maigret issue or pull request mentioning Ominis was found while preparing this study; the measurements below are not an allegation about intent, counter-expansion or bad faith. They test the database as it exists at the snapshot commit.</p>
 
 <h3>10.2 Maigret's own weak-signal metadata (25 December 2026 snapshot)</h3>
-{simple_table(['sites.md statistic at the study snapshot', 'Value'], SITES_MD_FACTS)}
+{simple_table(['sites.md statistic at the study snapshot', 'Value'], SITES_MD_FACTS, widths=[70, 30])}
 <p>The most frequent profile URL patterns are generic forum and user-path templates — the pages most likely to return HTTP 200 for non-existent users, login/search shells or placeholder routes:</p>
-{simple_table(['Profile URL pattern', 'Template', 'Sites'], [(n, t, fmt(c)) for n, t, c in TOP_PROFILES])}
+{simple_table(['Profile URL pattern', 'Template', 'Sites'], [(n, t, fmt(c)) for n, t, c in TOP_PROFILES], widths=[28, 60, 12])}
 
 <h3>10.3 Synthetic-handle protocol (summary)</h3>
 <p>Two random, guaranteed-nonexistent handles — <code>{esc(handles.get('pass1', ''))}</code> and <code>{esc(handles.get('pass2', ''))}</code> — were swept across the {fmt(p1.get('total_rows', 0))} enabled testable entries using Maigret's own probe URL rule and decision logic (status_code = 2xx; message = presence marker without absence marker; response_url = 2xx + presence; Maigret's error-page detector for UNKNOWN). Each probe recorded status, final URL, body length, SHA-256, title/OG/canonical metadata, matched markers, handle-echo flags, error kind/detail, fetched_at and elapsed time. Definitive denominator = claimed + available; unknown, transport errors and regex-rejected handles were reported separately and excluded from the FP rate.</p>
@@ -1171,7 +1231,7 @@ def build_main_html():
 </ul>
 
 <h3>10.5 Deliverable package</h3>
-{simple_table(['Path (under docs/approach/audits/maigret-2026-12/ unless noted)', 'Contents'], [
+{simple_table(['Path (under docs/approach/audits/maigret-2026-12/ unless noted)', 'Contents'], widths=[52, 48], data_rows=[
     ('README.md', 'Folder index, headline numbers and verification instructions'),
     ('MAIGRET-VALIDATION-STUDY.md', 'This report in Markdown'),
     ('MAIGRET-VALIDATION-STUDY.pdf', f'Official PDF: main report + Appendix A full {fmt(TOTAL)}-row ledger with receipts'),
@@ -1437,7 +1497,7 @@ def main():
                       ('10. Case study', '10. Case study'),
                       ('11. Conclusion and standard', '11. Conclusion and standard')]
         for title, needle in sec_titles:
-            for i in range(2, len(texts)):
+            for i in range(0 if needle == 'Document map' else 2, len(texts)):
                 if needle in texts[i]:
                     w.add_outline_item(title=title, page_number=i)
                     break

@@ -3,7 +3,7 @@
 Point-in-time audit of the Maigret username database snapshot of 25 December 2026
 (`soxoj/maigret` commit `bb649b9a`, `maigret/resources/data.json`: **30,130** entries;
 29,108 enabled) against Ominis's evidence-first two-handle protocol. Shipped with
-Ominis-OSINT 1.6.7 (study report version 1.1). This folder is
+Ominis-OSINT 1.6.7 (study report version 1.2). This folder is
 self-contained: report, PDF with the full 30,130-row ledger, raw data, the
 separate negative dataset, base-catalog backup, merge verification, harness and checksums.
 

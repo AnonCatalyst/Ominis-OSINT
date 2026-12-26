@@ -37,16 +37,23 @@ The full list of older releases and their assets is on the
   - confirmed manifest values: `data.json` SHA-256 `a7045b14…1ceca` and the
     synthetic Pass 2 handle `usr_x7k2m9q4z8v1` are consistent across PDF,
     Markdown, CSV and receipt manifest.
-- **Study PDF presentation refresh (report version 1.2).** Re-themed the
-  official PDF in a dark palette (dark page background, high-contrast tables
-  and cards, readable footer) and branded it for **AnonCatalyst** and the
-  **WinterGate Intelligence Collective (WIC)** while keeping the
-  **Ominis-OSINT** identity (cover emblem, header strip). Added a “Document
-  map — how to read and explore this report” page with a “Find it fast”
-  question index, a key-terms glossary, a clickable contents list, an Appendix
-  A usage guide, and PDF bookmarks for every section and appendix part. The
-  GitHub Release v1.6.7 PDF asset was replaced with the refreshed build
-  (content and report version 1.2; wheel/sdist unchanged).
+- **Study PDF presentation and layout refresh (report version 1.2).**
+  Re-themed the official PDF in a dark palette (dark page background,
+  high-contrast tables and cards, readable footer) and branded it for
+  **AnonCatalyst** and the **WinterGate Intelligence Collective (WIC)** while
+  keeping the **Ominis-OSINT** identity (cover emblem, header strip). Added a
+  “Document map — how to read and explore this report” section with clickable
+  guide cards, a “Find it fast” question index, an expanded two-column
+  key-terms glossary, a clickable contents list, a full Appendix A legend +
+  column guide, per-row colour bars in the ledger and PDF bookmarks for every
+  section and appendix part. Fixed wide-table overflow (the synthetic-handle
+  “Matched marker” and persistent-false-positive tables previously pushed
+  content off the right edge and corrupted the page flow) with fixed-layout
+  tables that wrap inside the page margins; added plain-language “how to read”
+  notes for check types, CLAIMED/AVAILABLE/definitive/FP rate, presence
+  markers and hard-phase/untestable terms. The GitHub Release v1.6.7 PDF asset
+  (and tagged source snapshot) was replaced with the refreshed build (report
+  version 1.2; wheel/sdist unchanged).
 - **Base catalog backup and merge integrity.** Added
   `docs/approach/audits/maigret-2026-12/data/platform_catalog-base-5110.json`, a
   backup of the pre-merge 5,110-entry catalog from commit `ad4ccdb` (SHA-256
