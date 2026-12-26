@@ -162,8 +162,9 @@ implementation of an evidence-first approach, with its own limitations.
 
 The project documents its checks and their limits:
 
-- The catalog contains 12,500 entries and merges to roughly 12,322 unique URL
-  templates as shipped. Development sweeps with synthetic handles surfaced
+- The catalog contains 12,500 entries and 12,322 unique URL templates; with the
+  legacy `urls.txt` templates loaded alongside it, the platform loader sweeps
+  12,477 unique templates. Development sweeps with synthetic handles surfaced
   false-positive classes that were added to validation and regression tests.
   Results vary by site and date; earlier sweeps are not a guarantee of zero
   false positives on future responses.

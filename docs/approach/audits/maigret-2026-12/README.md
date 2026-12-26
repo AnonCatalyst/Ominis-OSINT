@@ -3,8 +3,15 @@
 Point-in-time audit of the Maigret username database snapshot of 25 December 2026
 (`soxoj/maigret` commit `bb649b9a`, `maigret/resources/data.json`: **30,130** entries;
 29,108 enabled) against Ominis's evidence-first two-handle protocol. Shipped with
-Ominis-OSINT 1.6.6. This folder is self-contained: report, PDF with the full
-30,130-row ledger, raw data, the separate negative dataset, harness and checksums.
+Ominis-OSINT 1.6.7 (study report version 1.1). This folder is
+self-contained: report, PDF with the full 30,130-row ledger, raw data, the
+separate negative dataset, base-catalog backup, merge verification, harness and checksums.
+
+> **What you are shipping:** the Ominis catalog is **12,500 entries** (5,110
+> pre-existing StyxNet-derived entries preserved byte-for-value + 7,390 new
+> evidence-validated Maigret entries), 12,322 unique catalog URL templates. The
+> StyxNet **upstream** platform database is a separate service and is not changed by
+> this repository's catalog merge.
 
 ## Headline numbers (every percentage states its denominator)
 
@@ -46,6 +53,9 @@ Stage results:
 | `data/multiuser-rescue-summary.json`, `data/multiuser-rescue-accepted-new.json` | Rescue outcomes and accepted rescue templates |
 | `data/audit-summary.json`, `data/hard-summary.json`, `data/hard-accepted-new.json` | Audit/receipt pass and hard-phase summaries |
 | `data/merge-summary.json`, `data/dedup-stats.json`, `data/untestable-entries.json` | Merge result, dedup stats, untestable manifest |
+| `data/platform_catalog-base-5110.json` | **Backup of the pre-merge 5,110-entry catalog** (SHA-256 `6a752d78214a18f9ce2b787fe6a58ae46e30fe868060e341e506f3ca19680a37`); restore by copying it over `ominis_src/platform_catalog.json` |
+| `data/merge-integrity-167.json` | Merge integrity verification result (base preserved, added entries schema/unique/disjoint, loader counts) |
+| `data/merge-live-smoke-167.json` | Live re-check of 30 newly merged templates (28 confirmed with claimed `profile_match` + control `not_found`; 2 unverified DNS/connection errors) |
 | `negative-dataset/maigret_negative.sqlite`, `NEGATIVE_DATASET.csv`, `NEGATIVE_DATASET.jsonl`, `negative_summary.json`, `README.md` | Separate community negative dataset (22,201 rows) |
 | `SHA256SUMS.txt` | SHA-256 checksums; paths are relative to the repository root |
 | `../../../tools/maigret_study/` (`tools/maigret_study/` in the repo) | Published harness, README with reproduction order |
@@ -66,7 +76,35 @@ Get-Content docs/approach/audits/maigret-2026-12/SHA256SUMS.txt | ForEach-Object
 ```
 
 Run `python -m pytest -q tests/test_maigret_study.py` for the automated consistency
-checks (closure, accepted split, receipts, merge counts, negative dataset, checksums).
+checks (closure, accepted split, receipts, merge counts and merge integrity, negative
+dataset, checksums).
+
+## Base catalog backup and merge integrity
+
+The catalog merge was verified against a backup of the pre-merge catalog taken from
+commit `ad4ccdb` (`data/platform_catalog-base-5110.json`, 5,110 entries, SHA-256
+`6a752d78214a18f9ce2b787fe6a58ae46e30fe868060e341e506f3ca19680a37`):
+
+- **Base preserved:** the first 5,110 entries of `ominis_src/platform_catalog.json` are
+  byte-for-value identical to the backup (43 pre-existing duplicate names in the base
+  are unchanged; added names are unique and disjoint from base names).
+- **Added entries:** 7,390 new entries, all schema-valid
+  (`name`, `url`, `category`, `search_url`, `group`, `reliable`), HTTP(S) URL with
+  `{u}` placeholder, unique URLs, disjoint from base URLs; every one of the
+  7,390 accepted merge-input templates is present.
+- **Totals:** 12,500 catalog entries, 12,322 unique URL
+  templates. `username.load_platforms()` returns 12,477 templates
+  (12,322 catalog + 155 legacy `urls.txt` templates).
+- **Integrity result:** `ok = True` (`data/merge-integrity-167.json`); reproduce with
+  `python tools/maigret_study/maigret_verify_merge.py`.
+- **Live smoke:** 30 newly merged templates were re-checked live
+  ({'engine:Discourse': 2, 'engine:DiscourseJson': 2, 'engine:XenForo': 2, 'engine:Gitea': 2, 'engine:phpBB/Search': 2, 'engine:direct': 2, 'engine:bbPress': 2, 'engine:Discuz': 2, 'engine:MediaWikiJson': 2, 'engine:Flarum': 2, 'engine:DLE': 2, 'engine:SMF': 2, 'rescue': 2, 'hard_phase': 2, 'primary_sample': 2}): 28 confirmed (claimed
+  `profile_match` + control `not_found`), 2 not confirmed
+  (error/unverified site-side DNS or connection failures — see the JSON for details).
+  This is a point-in-time smoke sample, not a re-run of the full audit.
+- **Restore:** if the merged catalog ever needs to be rolled back, copy
+  `data/platform_catalog-base-5110.json` over `ominis_src/platform_catalog.json`
+  (and re-run `python -m pytest -q tests/test_username_pipeline.py`).
 
 ## Reading rules and caveats
 

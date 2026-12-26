@@ -13,6 +13,54 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.7 - 2026-12-26
+
+### Documentation corrections and catalog merge verification
+
+- **Corrected Maigret 2026-12 study (report version 1.1).** Regenerated
+  `docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md` and
+  `MAIGRET-VALIDATION-STUDY.pdf` with:
+  - Section 3.7 merge table label corrected to **Primary accepted (post-audit,
+    7,559)** (pre-audit 7,541; +18 net after audit reconciliation, Section 7.3);
+  - Section 10.4 retry arithmetic fixed: 4,247 blocked_unverified + 3,458
+    error_unverified = **7,705** stayed unverified at the retry stage; after the
+    audit re-check the final unverified totals are 4,427 blocked_unverified +
+    3,133 error_unverified = **7,560** (the retry table now carries the same
+    "retry stage vs final taxonomy" footnote);
+  - added a **"Reading the detail tables"** findings summary: login wall/form
+    pages are the #1 failure mode at 7,830 of 29,484 (26.6%) vs 483 explicit
+    HTTP 404 (1.6%); structured engine checks survive (DiscourseJson 79.4%,
+    Discourse 74.6%, Gitea 69.4%) while generic forum templates collapse
+    (phpBB/Search 0.8%, Invision 0.5%, SMF 2.0%, uCoz 1.8%); check-type nuance
+    (status_code 38.3% vs message 21.0%, with 1,582 blocked + 859 error
+    unverified on status_code); rescue 14,217 → 266 (1.9%);
+  - confirmed manifest values: `data.json` SHA-256 `a7045b14…1ceca` and the
+    synthetic Pass 2 handle `usr_x7k2m9q4z8v1` are consistent across PDF,
+    Markdown, CSV and receipt manifest.
+- **Base catalog backup and merge integrity.** Added
+  `docs/approach/audits/maigret-2026-12/data/platform_catalog-base-5110.json`, a
+  backup of the pre-merge 5,110-entry catalog from commit `ad4ccdb` (SHA-256
+  `6a752d78…80a37`). Added `tools/maigret_study/maigret_verify_merge.py`
+  (`data/merge-integrity-167.json`): the first 5,110 entries of the shipped
+  catalog are byte-for-value identical to the backup; the 7,390 added entries
+  are schema-valid, unique, disjoint from base URLs and all accepted
+  merge-input templates are present; 12,500 entries / 12,322 unique URL
+  templates (loader: +155 legacy `urls.txt` templates = 12,477). To roll back,
+  copy the backup over `ominis_src/platform_catalog.json`.
+- **Live smoke of newly merged platforms.** Added
+  `tools/maigret_study/maigret_smoke_merged.py`
+  (`data/merge-live-smoke-167.json`): 30 newly merged templates across 12
+  engines plus rescue and hard-phase picks re-checked live with the same
+  two-handle rule — 28 confirmed (claimed
+  `profile_match` + control `not_found`), 2 not confirmed (site-side DNS/connection
+  errors, unverified).
+- **Tests and CI carry-over.** `tests/test_maigret_study.py` now also asserts
+  the base backup hash, base preservation, added-entry schema/uniqueness and
+  loader counts/merge integrity/live-smoke records. The 1.6.6 follow-up commit
+  `dd49d35` (LF-normalized study checksums, changelog relative link, gitleaks
+  allowlist for captured telemetry, sdist test skip) is included in this
+  release.
+
 ## 1.6.6 - 2026-12-25
 
 ### Security and verification hardening

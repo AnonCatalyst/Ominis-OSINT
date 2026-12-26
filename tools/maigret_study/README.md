@@ -52,6 +52,22 @@ Run from the repository root with the project virtual environment
 | 12. Merge | `python maigret_study/maigret_merge.py --write` | merges accepted, new, non-upstream-disabled entries into `ominis_src/platform_catalog.json`; writes `maigret_merge_summary.json` | offline |
 | 13. Negative dataset | `python maigret_study/maigret_build_negative_db.py` | writes `docs/approach/audits/maigret-2026-12/negative-dataset/{maigret_negative.sqlite,NEGATIVE_DATASET.csv,NEGATIVE_DATASET.jsonl,negative_summary.json}` | offline |
 | 14. Report / PDF | `python maigret_study/maigret_report.py` | writes `MAIGRET-VALIDATION-STUDY.md` + `.pdf` (main report + Appendix A ledger with receipts); asserts closure and the receipt gate | offline (Chrome + reportlab + pypdf) |
+| 15. Merge integrity | `python maigret_study/maigret_verify_merge.py --write` | verifies the merged catalog against the recorded pre-merge base backup (`docs/approach/audits/maigret-2026-12/data/platform_catalog-base-5110.json`): base entries preserved, added entries schema-valid/unique/disjoint, loader counts; writes `merge-integrity-167.json` | offline |
+| 16. Live smoke of merged templates | `python maigret_study/maigret_smoke_merged.py` | re-checks a stratified sample of newly merged templates (2 per top engine + rescue + hard-phase picks) with the same two-handle rule; writes `merge-live-smoke-167.json` | 8 workers, 15 s timeout, 1 retry, + 2 retry rounds for error/blocked picks |
+
+## Base catalog backup and restore
+
+The pre-merge 5,110-entry catalog is preserved at
+`docs/approach/audits/maigret-2026-12/data/platform_catalog-base-5110.json`
+(SHA-256 `6a752d78214a18f9ce2b787fe6a58ae46e30fe868060e341e506f3ca19680a37`,
+taken from commit `ad4ccdb`). The merged `ominis_src/platform_catalog.json` keeps
+those 5,110 entries byte-for-value at the head of `platforms` and appends 7,390
+new validated entries (12,500 entries; 12,322 unique URL templates). To roll
+back, copy the backup over `ominis_src/platform_catalog.json` and run
+`python -m pytest -q tests/test_username_pipeline.py`. Note that
+`username.load_platforms()` also appends the legacy `ominis_src/urls.txt`
+templates not already in the catalog (155), so it returns 12,477 templates
+merged and 5,087 with the base-only catalog.
 
 Notes:
 

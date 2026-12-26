@@ -1,8 +1,8 @@
 # Falsification Study: HTTP 200 vs. Identity Verification
 
-**Official validation study — Ominis-OSINT 1.6.6 · 2026-12-25 · report version 1.0**
+**Official validation study — Ominis-OSINT 1.6.7 · 2026-12-25 · report version 1.1**
 
-A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT 1.6.6.
+A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT 1.6.7.
 
 > **Scope note.** This study audits the **2026-12-25** Maigret snapshot (`soxoj/maigret` commit `bb649b9a`, `maigret/resources/data.json`): **30,130** entries / **29,108** enabled; **29,484** testable and **646** untestable. The 22 December 2026 snapshot (28,767 entries / 27,739 enabled / 41.52% weak-signal / 29.63% status-code-only) is retained in the timeline (Section 10.1). No allegation is made about intent; the measurements stand on their own.
 
@@ -90,7 +90,7 @@ Unverified sub-reasons (observed):
 | error_unverified | 3,133 | 286 | 286 | 0 | 0 |
 | All testable | 29,484 | 8,365 | 8,365 | 7,825 | 7,825 |
 
-**Merge (Ominis 1.6.6):**
+**Merge (Ominis 1.6.7):**
 
 | Merge metric | Value |
 | --- | --- |
@@ -102,14 +102,17 @@ Unverified sub-reasons (observed):
 | Merge-eligible new entries fed to merge | 7,390 |
 | Added to shipped catalog after merge dedupe | 7,390 |
 | Skipped at merge (duplicate/invalid) | 0 |
-| Catalog entries after merge (Ominis 1.6.6) | 12,500 |
+| Catalog entries after merge (Ominis 1.6.7) | 12,500 |
 | Unique URL templates after merge | 12,322 |
 
 | Accepted group | Accepted | Merge-eligible | Not merged | Exclusive reason (upstream-disabled > overlap) |
 | --- | --- | --- | --- | --- |
-| Primary accepted (7,541) | 7,559 | 7,086 | 473 | overlap: 437; upstream_disabled: 36 |
+| Primary accepted (post-audit, 7,559) | 7,559 | 7,086 | 473 | overlap: 437; upstream_disabled: 36 |
 | Rescue accepted (266) | 266 | 206 | 60 | overlap: 54; upstream_disabled: 6 |
-| Hard-phase accepted | 104 | 98 | 6 | overlap / upstream-disabled (hard-phase accepted, not new) |
+| Hard-phase accepted (104) | 104 | 98 | 6 | overlap / upstream-disabled (hard-phase accepted, not new) |
+
+Primary accepted is shown **post-audit reconciliation (7,559)**; the pre-audit primary count was 7,541 (+18 net; Section 7.3).
+
 
 **By Maigret check type:**
 
@@ -118,6 +121,17 @@ Unverified sub-reasons (observed):
 | message | 19,919 | 67.6% | 4,589 | 4,184 | 21.0% | 2,819 | 2,263 |
 | status_code | 9,473 | 32.1% | 3,761 | 3,626 | 38.3% | 1,582 | 859 |
 | response_url | 92 | 0.3% | 15 | 15 | 16.3% | 26 | 11 |
+
+**Reading the detail tables — the strongest findings:**
+
+| Finding | Measured result |
+| --- | --- |
+| #1 failure mode: login wall/form page (not HTTP 404) | 7,830 of 29,484 testable (26.6%) vs HTTP 404 on claimed handle 483 (1.6%) — the "HTTP 200 != profile" thesis in one number |
+| Engine quality varies sharply — structured JSON/API checks survive | DiscourseJson 79.4% (1,024 of 1,289); Discourse 74.6% (2,556 of 3,426); Gitea 69.4% (514 of 741) |
+| Generic forum templates collapse | phpBB/Search 0.8% (41 of 5,030); Invision 0.5% (7 of 1,353); SMF 2.0% (32 of 1,591); uCoz 1.8% (13 of 709) |
+| In-between engines | direct 33.0% (2,167 of 6,571); XenForo 33.6% (614 of 1,830) |
+| Check-type nuance (status_code vs message) | status_code accepts 38.3% (3,626 of 9,473) vs message 21.0% (4,184 of 19,919); status_code outcomes include 1,582 blocked_unverified + 859 error_unverified (unresolved, excluded from the acceptance rate) |
+| Multi-username rescue was bounded | 14,217 targets tested -> 266 accepted (1.9%); alternate handles did not rescue the bulk of rejected sources |
 
 **Top reason buckets (non-accepted testable rows; % of 29,484 testable):**
 
@@ -160,6 +174,9 @@ Unverified sub-reasons (observed):
 | error_unverified | rejected_unclaimed_weak_mention | 3 | 0.0% |
 
 Retry summary: retried 17,246; moved to accepted 2,819; moved to rejected 6,722; stayed blocked_unverified 4,247; stayed error_unverified 3,458.
+
+
+**Retry stage vs final taxonomy:** the retry figures above are before the audit/receipt reconciliation. The 4,247 blocked_unverified + 3,458 error_unverified = 7,705 stayed unverified at the retry stage; after the audit re-check the final unverified totals are **4,427 blocked_unverified + 3,133 error_unverified = 7,560** (Sections 3.1 and 7.3).
 
 
 ## 5. Controls and synthetic-handle sweeps
@@ -366,7 +383,7 @@ Two random guaranteed-nonexistent handles (`void_9f8a7b6c5d4e2a1b`, `usr_x7k2m9q
 ### 10.4 Results and reading
 
 - **Scale vs evidence:** 30,130 raw → 29,484 testable → **7,825** accepted (26.5% of testable; 7,559 primary + 266 rescue) → **7,390** new merge-eligible → **12,500** catalog entries after merge.
-- **Retry:** 17,246 transient entries → 2,819 accepted, 6,722 rejected, 4,2473,458 still unverified.
+- **Retry:** 17,246 transient entries → 2,819 accepted, 6,722 rejected, 7,705 still unverified at the retry stage (4,247 blocked + 3,458 error = 7,705; after audit reconciliation the final unverified totals are 4,427 blocked_unverified + 3,133 error_unverified = 7,560).
 - **Controls:** among 8,365 final rows whose claimed handle matched, 16 unclaimed controls ALSO matched, 7 returned weak_mention, 517 were blocked or errored, 7,825 returned not_found (accepted). Pre-audit primary pass: 7,971 claimed matches, 15 control matches, 6 control weak mentions.
 - **Rescue:** 266 accepted via alternate claimed handle + two clean controls (206 new merge-eligible).
 - **Synthetic falsification:** Pass 1 CLAIMED 56 of 18,389 definitive Pass 1 responses (0.3%); Pass 2 CLAIMED 59 of 18,904 definitive Pass 2 responses (0.3%); persistent both-pass FPs 52 of 17,615 definitive-in-both (0.3%).

@@ -17,7 +17,8 @@ OUTDIR = ROOT / 'docs' / 'approach' / 'audits' / 'maigret-2026-12'
 NEGDIR = OUTDIR / 'negative-dataset'
 BUILD = BASE / 'maigret_report_build'
 CHROME = Path(r'C:\Program Files\Google\Chrome\Application\chrome.exe')
-VER = '1.6.6'
+VER = '1.6.7'
+REPORT_VERSION = '1.1'
 REPORT_DATE = '2026-12-25'
 SNAPSHOT_COMMIT = 'bb649b9a'
 SNAPSHOT_DATE = '2026-12-25'
@@ -383,16 +384,46 @@ merge_rows = [
     ('Merge-eligible new entries fed to merge', fmt(accepted_for_merge_total)),
     ('Added to shipped catalog after merge dedupe', fmt(added)),
     ('Skipped at merge (duplicate/invalid)', fmt(skipped_merge)),
-    ('Catalog entries after merge (Ominis 1.6.6)', fmt(merged_total)),
+    (f'Catalog entries after merge (Ominis {VER})', fmt(merged_total)),
     ('Unique URL templates after merge', fmt(unique_merged)),
 ]
 not_merge_rows = [
-    ('Primary accepted (7,541)', fmt(len(acc_primary_rows)), fmt(len(acc_merge_primary)), fmt(len(acc_primary_rows) - len(acc_merge_primary)),
+    (f'Primary accepted (post-audit, {fmt(len(acc_primary_rows))})', fmt(len(acc_primary_rows)), fmt(len(acc_merge_primary)), fmt(len(acc_primary_rows) - len(acc_merge_primary)),
      '; '.join(f'{k}: {fmt(v)}' for k, v in sorted(nm_primary.items())) or '-'),
-    ('Rescue accepted (266)', fmt(len(acc_rescue_rows)), fmt(len(acc_merge_rescue)), fmt(len(acc_rescue_rows) - len(acc_merge_rescue)),
+    (f'Rescue accepted ({fmt(len(acc_rescue_rows))})', fmt(len(acc_rescue_rows)), fmt(len(acc_merge_rescue)), fmt(len(acc_rescue_rows) - len(acc_merge_rescue)),
      '; '.join(f'{k}: {fmt(v)}' for k, v in sorted(nm_rescue.items())) or '-'),
-    ('Hard-phase accepted', fmt(len(hard_accepted_rows)), fmt(len(acc_merge_hard)), fmt(len(hard_accepted_rows) - len(acc_merge_hard)),
+    (f'Hard-phase accepted ({fmt(len(hard_accepted_rows))})', fmt(len(hard_accepted_rows)), fmt(len(acc_merge_hard)), fmt(len(hard_accepted_rows) - len(acc_merge_hard)),
      'overlap / upstream-disabled (hard-phase accepted, not new)'),
+]
+PRE_AUDIT_PRIMARY_ACCEPTED = 7541
+login_wall_n = reason_counts.get('Login wall / login form (rejected non-profile page)', 0)
+http404_n = reason_counts.get('HTTP 404 on claimed handle', 0)
+
+
+def eng_rate_line(name):
+    c = eng_stats.get(name)
+    if not c:
+        return f'{name} n/a'
+    return f'{name} {pct(c["accepted"], c["total"])} ({fmt(c["accepted"])} of {fmt(c["total"])})'
+
+
+_ts_status = type_stats.get('status_code', collections.Counter())
+_ts_message = type_stats.get('message', collections.Counter())
+detail_findings_rows = [
+    ('#1 failure mode: login wall/form page (not HTTP 404)',
+     f'{fmt(login_wall_n)} of {fmt(TESTABLE)} testable ({pct(login_wall_n, TESTABLE)}) vs HTTP 404 on claimed handle {fmt(http404_n)} ({pct(http404_n, TESTABLE)}) — the "HTTP 200 != profile" thesis in one number'),
+    ('Engine quality varies sharply — structured JSON/API checks survive',
+     '; '.join(eng_rate_line(e) for e in ('DiscourseJson', 'Discourse', 'Gitea'))),
+    ('Generic forum templates collapse',
+     '; '.join(eng_rate_line(e) for e in ('phpBB/Search', 'Invision', 'SMF', 'uCoz'))),
+    ('In-between engines',
+     '; '.join(eng_rate_line(e) for e in ('direct', 'XenForo'))),
+    ('Check-type nuance (status_code vs message)',
+     f'status_code accepts {pct(_ts_status.get("accepted", 0), _ts_status.get("total", 0))} ({fmt(_ts_status.get("accepted", 0))} of {fmt(_ts_status.get("total", 0))}) '
+     f'vs message {pct(_ts_message.get("accepted", 0), _ts_message.get("total", 0))} ({fmt(_ts_message.get("accepted", 0))} of {fmt(_ts_message.get("total", 0))}); '
+     f'status_code outcomes include {fmt(_ts_status.get("blocked", 0))} blocked_unverified + {fmt(_ts_status.get("error", 0))} error_unverified (unresolved, excluded from the acceptance rate)'),
+    ('Multi-username rescue was bounded',
+     f'{fmt(MU.get("targets", 0))} targets tested -> {fmt(MU.get("accepted_total_after_rescue", 0))} accepted ({pct(MU.get("accepted_total_after_rescue", 0), MU.get("targets", 0))}); alternate handles did not rescue the bulk of rejected sources'),
 ]
 checktype_rows = []
 for t, c in sorted(type_stats.items(), key=lambda kv: (-kv[1]['total'], kv[0])):
@@ -771,7 +802,7 @@ def build_main_html():
   <div class="box"><div class="num">{fmt(TOTAL)}</div><div class="lbl">snapshot entries audited (29,484 testable + 646 untestable)</div></div>
   <div class="box"><div class="num">{fmt(accepted_total)}</div><div class="lbl">accepted of 29,484 testable ({pct(accepted_total, TESTABLE)}): {fmt(accepted_primary)} primary + {fmt(accepted_rescue)} rescue</div></div>
   <div class="box"><div class="num">{fmt(accepted_for_merge_total)}</div><div class="lbl">new validated entries merged</div></div>
-  <div class="box"><div class="num">{fmt(merged_total)}</div><div class="lbl">Ominis 1.6.6 catalog after merge</div></div>
+  <div class="box"><div class="num">{fmt(merged_total)}</div><div class="lbl">Ominis {VER} catalog after merge</div></div>
 </div>"""
 
     toc = """
@@ -795,12 +826,12 @@ def build_main_html():
 
     A(f"""
 <div class="cover">
-  <div class="kicker">Ominis-OSINT · Official Validation Study · Version 1.0</div>
+  <div class="kicker">Ominis-OSINT · Official Validation Study · Version {REPORT_VERSION}</div>
   <div class="rule"></div>
   <h1>Falsification Study:<br>HTTP 200 vs. Identity Verification</h1>
-  <div class="sub">A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT 1.6.6.</div>
+  <div class="sub">A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT {VER}.</div>
   <div class="meta">
-    <p><b>Date:</b> {REPORT_DATE} &nbsp;·&nbsp; <b>Report version:</b> 1.0 &nbsp;·&nbsp; <b>Ominis-OSINT release:</b> {VER}</p>
+    <p><b>Date:</b> {REPORT_DATE} &nbsp;·&nbsp; <b>Report version:</b> {REPORT_VERSION} &nbsp;·&nbsp; <b>Ominis-OSINT release:</b> {VER}</p>
     <p><b>Study snapshot:</b> soxoj/maigret commit <code>{SNAPSHOT_COMMIT}</code> ({SNAPSHOT_DATE}), <code>maigret/resources/data.json</code> (30,130 site keys, 36 engines) and <code>sites.md</code>.</p>
     <p><b>Scope:</b> all <b>{fmt(TOTAL)}</b> entries in the snapshot (29,108 enabled): <b>{fmt(TESTABLE)}</b> testable entries received the full protocol; <b>{fmt(UNTESTABLE)}</b> untestable entries are documented individually and 645 of them were attempted in the hard phase.</p>
     <p><b>Publisher:</b> AnonCatalyst / WinterGate Intelligence Collective</p>
@@ -903,11 +934,18 @@ def build_main_html():
 
 <h3>3.6 Results by engine (top 16 engines by testable entries)</h3>
 {simple_table(['Engine (or direct)', 'Testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked', 'Error'], engine_rows)}
+<div class="callout"><b>Reading the detail tables — the strongest findings.</b>
+<ul>
+<li><b>Login walls are the #1 failure mode, not 404s:</b> {fmt(login_wall_n)} of {fmt(TESTABLE)} testable entries ({pct(login_wall_n, TESTABLE)}) failed on a login wall/form page versus only {fmt(http404_n)} ({pct(http404_n, TESTABLE)}) explicit HTTP 404 on the claimed handle — the "HTTP 200 vs. profile" thesis in one number.</li>
+<li><b>Engine quality varies sharply:</b> structured JSON/API checks survive — {eng_rate_line('DiscourseJson')}, {eng_rate_line('Discourse')}, {eng_rate_line('Gitea')} — while generic forum templates collapse — {eng_rate_line('phpBB/Search')}, {eng_rate_line('Invision')}, {eng_rate_line('SMF')}, {eng_rate_line('uCoz')}; {eng_rate_line('direct')} and {eng_rate_line('XenForo')} sit in between.</li>
+<li><b>Check-type nuance (expect pushback):</b> status_code checks accept at {pct(_ts_status.get('accepted', 0), _ts_status.get('total', 0))} ({fmt(_ts_status.get('accepted', 0))} of {fmt(_ts_status.get('total', 0))}) while message checks accept at {pct(_ts_message.get('accepted', 0), _ts_message.get('total', 0))} ({fmt(_ts_message.get('accepted', 0))} of {fmt(_ts_message.get('total', 0))}). Acceptance is not "status_code bad": message/soft-404/echo detection catches far more non-profile HTTP 200 pages, and status_code outcomes include {fmt(_ts_status.get('blocked', 0))} blocked_unverified + {fmt(_ts_status.get('error', 0))} error_unverified (unresolved, excluded from the acceptance rate).</li>
+<li><b>Rescue was bounded:</b> {fmt(MU.get('targets', 0))} targets tested → {fmt(MU.get('accepted_total_after_rescue', 0))} accepted ({pct(MU.get('accepted_total_after_rescue', 0), MU.get('targets', 0))}); alternate handles did not rescue the bulk of rejected sources.</li>
+</ul></div>
 
 <h3>3.7 Merge result (Ominis-OSINT {VER})</h3>
 {simple_table(['Merge metric', 'Value'], merge_rows)}
 {simple_table(['Accepted group', 'Accepted', 'Merge-eligible', 'Not merged', 'Exclusive reason (upstream-disabled &gt; overlap)'], not_merge_rows)}
-<p class="small">Only accepted, new, non-upstream-disabled entries were merged; accepted entries that already overlap the base catalog ({fmt(base_catalog)} entries) or are upstream-disabled are counted as accepted but not merged. The merge added {fmt(added)} entries after its own template dedupe and produced a shipped catalog of <b>{fmt(merged_total)}</b> entries ({fmt(unique_merged)} unique URL templates), categorised across {len(MERGE.get('added_categories', {}))} categories and {len(MERGE.get('added_engines', {}))} engine families. Without validation the raw snapshot would have suggested {fmt(TOTAL)} entries; the evidence-first catalog is {fmt(merged_total)}.</p>
+<p class="small">Primary accepted is shown <b>post-audit reconciliation ({fmt(len(acc_primary_rows))})</b>; the pre-audit primary count was {fmt(PRE_AUDIT_PRIMARY_ACCEPTED)} (+{fmt(len(acc_primary_rows) - PRE_AUDIT_PRIMARY_ACCEPTED)} net; Section 7.3). Only accepted, new, non-upstream-disabled entries were merged; accepted entries that already overlap the base catalog ({fmt(base_catalog)} entries) or are upstream-disabled are counted as accepted but not merged. The merge added {fmt(added)} entries after its own template dedupe and produced a shipped catalog of <b>{fmt(merged_total)}</b> entries ({fmt(unique_merged)} unique URL templates), categorised across {len(MERGE.get('added_categories', {}))} categories and {len(MERGE.get('added_engines', {}))} engine families. Without validation the raw snapshot would have suggested {fmt(TOTAL)} entries; the evidence-first catalog is {fmt(merged_total)}.</p>
 
 <h3>3.8 Representative discarded entries (observed)</h3>
 {simple_table(['Why discarded (bucket)', 'Site', 'Probe template', 'Claimed signal/status', 'Observed detail (truncated)'], discard_examples)}
@@ -931,6 +969,7 @@ def build_main_html():
     ('Stayed error_unverified', fmt(RS.get('stayed_error_unverified', 0))),
 ])}
 <p class="small">Retry was run before multi-username rescue; the {fmt(accepted_rescue)} rescue acceptances (Section 5.2) are separate from the retry delta. Combined final accepted = {fmt(accepted_primary)} primary/retry acceptances + {fmt(accepted_rescue)} rescue acceptances = {fmt(accepted_total)}.</p>
+<p class="small"><b>Retry stage vs final taxonomy:</b> the retry figures above are before the audit/receipt reconciliation. The {fmt(RS.get('stayed_blocked_unverified', 0))} blocked_unverified + {fmt(RS.get('stayed_error_unverified', 0))} error_unverified = <b>{fmt(RS.get('stayed_blocked_unverified', 0) + RS.get('stayed_error_unverified', 0))}</b> stayed unverified at the retry stage; after the audit re-check the final unverified totals are <b>{fmt(len(blocked_rows))} blocked_unverified + {fmt(len(error_rows))} error_unverified = {fmt(len(blocked_rows) + len(error_rows))}</b> (Sections 3.1 and 7.3).</p>
 """)
 
     A(f"""
@@ -1048,7 +1087,7 @@ def build_main_html():
 <h3>10.4 Results and reading</h3>
 <ul>
 <li><b>Database scale vs validated evidence:</b> {fmt(TOTAL)} raw entries → {fmt(TESTABLE)} testable → <b>{fmt(accepted_total)}</b> accepted ({pct(accepted_total, TESTABLE)} of testable; {fmt(accepted_primary)} primary + {fmt(accepted_rescue)} rescue) → <b>{fmt(accepted_for_merge_total)}</b> new merge-eligible → <b>{fmt(merged_total)}</b> shipped catalog entries after merge.</li>
-<li><b>Retry mattered:</b> of {fmt(RS.get('retried', 0))} transient outcomes, retry rescued {fmt(RS.get('moved_to_accepted', 0))} to accepted and {fmt(RS.get('moved_to_rejected', 0))} to rejected, while {fmt(RS.get('stayed_blocked_unverified', 0)) + fmt(RS.get('stayed_error_unverified', 0))} stayed unverified. Reporting transient failures as rejected would have mislabelled them.</li>
+<li><b>Retry mattered:</b> of {fmt(RS.get('retried', 0))} transient outcomes, retry rescued {fmt(RS.get('moved_to_accepted', 0))} to accepted and {fmt(RS.get('moved_to_rejected', 0))} to rejected, while {fmt(RS.get('stayed_blocked_unverified', 0) + RS.get('stayed_error_unverified', 0))} stayed unverified at the retry stage ({fmt(RS.get('stayed_blocked_unverified', 0))} blocked_unverified + {fmt(RS.get('stayed_error_unverified', 0))} error_unverified = {fmt(RS.get('stayed_blocked_unverified', 0) + RS.get('stayed_error_unverified', 0))}; after audit reconciliation the final unverified totals are {fmt(len(blocked_rows))} blocked_unverified + {fmt(len(error_rows))} error_unverified = {fmt(len(blocked_rows) + len(error_rows))}). Reporting transient failures as rejected would have mislabelled them.</li>
 <li><b>Controls confirm the echo pattern:</b> of {fmt(claimed_pm_total)} final rows whose claimed handle matched, {fmt(unclaimed_outcomes.get('profile_match', 0))} had an unclaimed control that ALSO matched, {fmt(unclaimed_outcomes.get('weak_mention', 0))} returned weak_mention on the control, and {fmt(unclaimed_outcomes.get('blocked', 0) + unclaimed_outcomes.get('error', 0))} controls were blocked or errored; {fmt(unclaimed_outcomes.get('not_found', 0))} controls returned not_found (accepted). (Pre-audit primary pass: {fmt(CC.get('claimed_profile_match_total', 0))} claimed matches, {fmt(CC.get('unclaimed_outcomes_among_claimed_profile_match', {}).get('profile_match', 0))} control matches, {fmt(CC.get('unclaimed_outcomes_among_claimed_profile_match', {}).get('weak_mention', 0))} control weak mentions, {fmt(CC.get('unclaimed_outcomes_among_claimed_profile_match', {}).get('blocked', 0) + CC.get('unclaimed_outcomes_among_claimed_profile_match', {}).get('error', 0))} blocked/errored controls.) The unclaimed control is what separates a real profile from a template that answers 200 for any handle.</li>
 <li><b>Rescue limits false negatives from one bad example handle:</b> {fmt(MU.get('accepted_total_after_rescue', 0))} sources accepted through an alternate real handle plus two clean controls ({fmt(MU.get('accepted_new_merge_eligible', 0))} new merge-eligible templates).</li>
 <li><b>Synthetic falsification:</b> under Maigret's own rules, impossible handles were CLAIMED on {syn1_txt} and {syn2_txt}; {fmt(SYN_CP.get('claimed_both_passes', 0))} of {fmt(SYN_CP.get('definitive_both_passes', 0))} definitive-in-both sites claimed the impossible handle in both passes. That is the direct evidence that HTTP 200/2xx is obsolete as proof of an account.</li>
@@ -1089,8 +1128,8 @@ def build_markdown():
     L = []
     A = L.append
     A('# Falsification Study: HTTP 200 vs. Identity Verification\n')
-    A(f'**Official validation study — Ominis-OSINT {VER} · {REPORT_DATE} · report version 1.0**\n')
-    A('A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT 1.6.6.\n')
+    A(f'**Official validation study — Ominis-OSINT {VER} · {REPORT_DATE} · report version {REPORT_VERSION}**\n')
+    A(f'A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT {VER}.\n')
     A(f'> **Scope note.** This study audits the **{SNAPSHOT_DATE}** Maigret snapshot (`soxoj/maigret` commit `{SNAPSHOT_COMMIT}`, `maigret/resources/data.json`): **30,130** entries / **29,108** enabled; **29,484** testable and **646** untestable. The 22 December 2026 snapshot (28,767 entries / 27,739 enabled / 41.52% weak-signal / 29.63% status-code-only) is retained in the timeline (Section 10.1). No allegation is made about intent; the measurements stand on their own.\n')
     A('**Official PDF:** [`MAIGRET-VALIDATION-STUDY.pdf`](MAIGRET-VALIDATION-STUDY.pdf) — includes Appendix A with all 30,130 per-source rows and receipts. Data: [`data/`](data/) · Negative dataset: [`negative-dataset/`](negative-dataset/) · Harness: `tools/maigret_study/`.\n')
 
@@ -1115,17 +1154,21 @@ def build_markdown():
     A(md_table(['Unverified bucket', 'Observed reason', 'Entries', '% of bucket'], unv_reason_rows))
     A('\n**Accepted split columns (rows):**\n')
     A(md_table(['Bucket', 'Entries', 'claimed_profile_match = Y', 'unclaimed_control_ran = Y', 'unclaimed_not_found = Y', 'accepted_both_checks = Y'], split_rows))
-    A('\n**Merge (Ominis 1.6.6):**\n')
+    A(f'\n**Merge (Ominis {VER}):**\n')
     A(md_table(['Merge metric', 'Value'], merge_rows))
     A('\n' + md_table(['Accepted group', 'Accepted', 'Merge-eligible', 'Not merged', 'Exclusive reason (upstream-disabled > overlap)'], not_merge_rows))
+    A(f'\nPrimary accepted is shown **post-audit reconciliation ({fmt(len(acc_primary_rows))})**; the pre-audit primary count was {fmt(PRE_AUDIT_PRIMARY_ACCEPTED)} (+{fmt(len(acc_primary_rows) - PRE_AUDIT_PRIMARY_ACCEPTED)} net; Section 7.3).\n')
     A('\n**By Maigret check type:**\n')
     A(md_table(['Effective Maigret check type', 'Testable', '% of testable', 'Claimed profile_match', 'Accepted', 'Acceptance rate', 'Blocked (unverified)', 'Error (unverified)'], checktype_rows))
+    A('\n**Reading the detail tables — the strongest findings:**\n')
+    A(md_table(['Finding', 'Measured result'], detail_findings_rows))
     A('\n**Top reason buckets (non-accepted testable rows; % of 29,484 testable):**\n')
     A(md_table(['Reason bucket', 'Entries', '% of 29,484 testable'], reason_rows))
 
     A('\n## 4. Retry delta\n')
     A(md_table(['Pre-retry bucket', 'Post-retry bucket', 'Entries', '% of 17,246 retried'], retry_rows))
     A(f'\nRetry summary: retried {fmt(RS.get("retried", 0))}; moved to accepted {fmt(RS.get("moved_to_accepted", 0))}; moved to rejected {fmt(RS.get("moved_to_rejected", 0))}; stayed blocked_unverified {fmt(RS.get("stayed_blocked_unverified", 0))}; stayed error_unverified {fmt(RS.get("stayed_error_unverified", 0))}.\n')
+    A(f'\n**Retry stage vs final taxonomy:** the retry figures above are before the audit/receipt reconciliation. The {fmt(RS.get("stayed_blocked_unverified", 0))} blocked_unverified + {fmt(RS.get("stayed_error_unverified", 0))} error_unverified = {fmt(RS.get("stayed_blocked_unverified", 0) + RS.get("stayed_error_unverified", 0))} stayed unverified at the retry stage; after the audit re-check the final unverified totals are **{fmt(len(blocked_rows))} blocked_unverified + {fmt(len(error_rows))} error_unverified = {fmt(len(blocked_rows) + len(error_rows))}** (Sections 3.1 and 7.3).\n')
 
     A('\n## 5. Controls and synthetic-handle sweeps\n')
     A('**Unclaimed-control coverage disclosure:**\n')
@@ -1181,7 +1224,7 @@ def build_markdown():
     A('Two random guaranteed-nonexistent handles (`void_9f8a7b6c5d4e2a1b`, `usr_x7k2m9q4z8v1`) swept 28,471 enabled testable entries each using Maigret\'s probe rule and decision logic; Maigret\'s error-page detector classified bot/CAPTCHA/login/HTTP errors as UNKNOWN. Definitive = claimed + available; skipped/regex, unknown and transport errors reported separately.\n')
     A('\n### 10.4 Results and reading\n')
     A(f'- **Scale vs evidence:** {fmt(TOTAL)} raw → {fmt(TESTABLE)} testable → **{fmt(accepted_total)}** accepted ({pct(accepted_total, TESTABLE)} of testable; {fmt(accepted_primary)} primary + {fmt(accepted_rescue)} rescue) → **{fmt(accepted_for_merge_total)}** new merge-eligible → **{fmt(merged_total)}** catalog entries after merge.')
-    A(f'- **Retry:** {fmt(RS.get("retried", 0))} transient entries → {fmt(RS.get("moved_to_accepted", 0))} accepted, {fmt(RS.get("moved_to_rejected", 0))} rejected, {fmt(RS.get("stayed_blocked_unverified", 0)) + fmt(RS.get("stayed_error_unverified", 0))} still unverified.')
+    A(f'- **Retry:** {fmt(RS.get("retried", 0))} transient entries → {fmt(RS.get("moved_to_accepted", 0))} accepted, {fmt(RS.get("moved_to_rejected", 0))} rejected, {fmt(RS.get("stayed_blocked_unverified", 0) + RS.get("stayed_error_unverified", 0))} still unverified at the retry stage ({fmt(RS.get("stayed_blocked_unverified", 0))} blocked + {fmt(RS.get("stayed_error_unverified", 0))} error = {fmt(RS.get("stayed_blocked_unverified", 0) + RS.get("stayed_error_unverified", 0))}; after audit reconciliation the final unverified totals are {fmt(len(blocked_rows))} blocked_unverified + {fmt(len(error_rows))} error_unverified = {fmt(len(blocked_rows) + len(error_rows))}).')
     A(f'- **Controls:** among {fmt(claimed_pm_total)} final rows whose claimed handle matched, {fmt(unclaimed_outcomes.get("profile_match", 0))} unclaimed controls ALSO matched, {fmt(unclaimed_outcomes.get("weak_mention", 0))} returned weak_mention, {fmt(unclaimed_outcomes.get("blocked", 0) + unclaimed_outcomes.get("error", 0))} were blocked or errored, {fmt(unclaimed_outcomes.get("not_found", 0))} returned not_found (accepted). Pre-audit primary pass: {fmt(CC.get("claimed_profile_match_total", 0))} claimed matches, {fmt(CC.get("unclaimed_outcomes_among_claimed_profile_match", {}).get("profile_match", 0))} control matches, {fmt(CC.get("unclaimed_outcomes_among_claimed_profile_match", {}).get("weak_mention", 0))} control weak mentions.')
     A(f'- **Rescue:** {fmt(MU.get("accepted_total_after_rescue", 0))} accepted via alternate claimed handle + two clean controls ({fmt(MU.get("accepted_new_merge_eligible", 0))} new merge-eligible).')
     A(f'- **Synthetic falsification:** Pass 1 CLAIMED {syn1_txt}; Pass 2 CLAIMED {syn2_txt}; persistent both-pass FPs {fmt(SYN_CP.get("claimed_both_passes", 0))} of {fmt(SYN_CP.get("definitive_both_passes", 0))} definitive-in-both ({pct(SYN_CP.get("claimed_both_passes", 0), SYN_CP.get("definitive_both_passes", 0))}).')

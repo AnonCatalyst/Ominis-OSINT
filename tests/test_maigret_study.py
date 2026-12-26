@@ -86,6 +86,40 @@ def test_catalog_matches_merge_summary():
         assert p["url"].startswith(("http://", "https://"))
 
 
+def test_merge_integrity_and_base_backup():
+    """The pre-merge 5,110-catalog backup is intact and every merged entry passes schema/dedupe checks."""
+    backup_path = DATA / "platform_catalog-base-5110.json"
+    base = json.loads(backup_path.read_text(encoding="utf-8"))
+    catalog = json.loads((ROOT / "ominis_src" / "platform_catalog.json").read_text(encoding="utf-8"))
+    assert base["count"] == len(base["platforms"]) == 5110
+    assert hashlib.sha256(backup_path.read_bytes()).hexdigest() == \
+        "6a752d78214a18f9ce2b787fe6a58ae46e30fe868060e341e506f3ca19680a37"
+    base_plats = base["platforms"]
+    merged = catalog["platforms"]
+    assert merged[:5110] == base_plats  # base entries are byte-for-value preserved at the head
+    added = merged[5110:]
+    assert len(added) == 7390 and catalog["count"] == len(merged) == 12500
+    keys = {"name", "url", "category", "search_url", "group", "reliable"}
+    assert all(set(p) == keys for p in added)
+    assert all(p["url"].startswith(("http://", "https://")) and "{u}" in p["url"] for p in added)
+    added_urls = [p["url"].lower() for p in added]
+    assert len(set(added_urls)) == len(added) == 7390
+    assert not (set(added_urls) & {p["url"].lower() for p in base_plats})
+    assert len({p["url"].lower() for p in merged}) == 12322
+    assert len({p["name"].casefold() for p in added}) == len(added)
+    assert not ({p["name"].casefold() for p in added} & {p["name"].casefold() for p in base_plats})
+    # loader: catalog + 155 legacy urls.txt templates not in the catalog
+    assert username.catalog_count() == 12500
+    assert len(username.load_platforms()) == 12477
+    integrity = json.loads((DATA / "merge-integrity-167.json").read_text(encoding="utf-8"))
+    assert integrity["ok"] is True and integrity["failed_checks"] == []
+    smoke = json.loads((DATA / "merge-live-smoke-167.json").read_text(encoding="utf-8"))
+    assert smoke["sample_size"] >= 24
+    assert smoke["accepted_input_templates_in_catalog"] == 7390
+    assert smoke["confirmed"] >= 25
+    assert (DATA / "merge-live-smoke-167.json").stat().st_size > 1000
+
+
 def test_negative_dataset_is_separate_and_unverified_safe():
     s = _summary()
     neg = json.loads((NEG / "negative_summary.json").read_text(encoding="utf-8"))

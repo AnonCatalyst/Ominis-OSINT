@@ -54,4 +54,4 @@ Overrides work on any platform:
 
 The raw screenshots above were rendered from the `ominis --help`,
 `ominis help search` and `OMINIS_PLAIN_HELP=1 ominis --help` output at version
-1.6.5; the help layout is unchanged in 1.6.6. See [`COMMANDS.md`](COMMANDS.md) for the command and option reference.
+1.6.5; the help layout is unchanged in 1.6.7. See [`COMMANDS.md`](COMMANDS.md) for the command and option reference.
