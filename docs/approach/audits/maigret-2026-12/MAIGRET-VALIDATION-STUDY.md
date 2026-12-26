@@ -1,6 +1,6 @@
 # Falsification Study: HTTP 200 vs. Identity Verification
 
-**Official validation study — Ominis-OSINT 1.6.7 · 2026-12-25 · report version 1.1**
+**Official validation study — Ominis-OSINT 1.6.7 · 2026-12-25 · report version 1.2**
 
 A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT 1.6.7.
 

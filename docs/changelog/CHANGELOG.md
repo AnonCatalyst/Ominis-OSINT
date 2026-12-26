@@ -17,7 +17,7 @@ The full list of older releases and their assets is on the
 
 ### Documentation corrections and catalog merge verification
 
-- **Corrected Maigret 2026-12 study (report version 1.1).** Regenerated
+- **Corrected Maigret 2026-12 study (report version 1.2).** Regenerated
   `docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md` and
   `MAIGRET-VALIDATION-STUDY.pdf` with:
   - Section 3.7 merge table label corrected to **Primary accepted (post-audit,
@@ -37,6 +37,16 @@ The full list of older releases and their assets is on the
   - confirmed manifest values: `data.json` SHA-256 `a7045b14…1ceca` and the
     synthetic Pass 2 handle `usr_x7k2m9q4z8v1` are consistent across PDF,
     Markdown, CSV and receipt manifest.
+- **Study PDF presentation refresh (report version 1.2).** Re-themed the
+  official PDF in a dark palette (dark page background, high-contrast tables
+  and cards, readable footer) and branded it for **AnonCatalyst** and the
+  **WinterGate Intelligence Collective (WIC)** while keeping the
+  **Ominis-OSINT** identity (cover emblem, header strip). Added a “Document
+  map — how to read and explore this report” page with a “Find it fast”
+  question index, a key-terms glossary, a clickable contents list, an Appendix
+  A usage guide, and PDF bookmarks for every section and appendix part. The
+  GitHub Release v1.6.7 PDF asset was replaced with the refreshed build
+  (content and report version 1.2; wheel/sdist unchanged).
 - **Base catalog backup and merge integrity.** Added
   `docs/approach/audits/maigret-2026-12/data/platform_catalog-base-5110.json`, a
   backup of the pre-merge 5,110-entry catalog from commit `ad4ccdb` (SHA-256

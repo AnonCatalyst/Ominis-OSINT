@@ -6,7 +6,7 @@ root) and OMINIS_REPO (Ominis repository root; default repository of this file).
 See tools/maigret_study/README.md for the reproduction order.
 """
 import os
-import collections, csv, html, json, re, subprocess, sys
+import base64, collections, csv, html, json, re, subprocess, sys
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -18,10 +18,14 @@ NEGDIR = OUTDIR / 'negative-dataset'
 BUILD = BASE / 'maigret_report_build'
 CHROME = Path(r'C:\Program Files\Google\Chrome\Application\chrome.exe')
 VER = '1.6.7'
-REPORT_VERSION = '1.1'
+REPORT_VERSION = '1.2'
 REPORT_DATE = '2026-12-25'
 SNAPSHOT_COMMIT = 'bb649b9a'
 SNAPSHOT_DATE = '2026-12-25'
+ICON_PATH = ROOT / 'docs' / 'screenshots' / 'ominis-osint-icon.png'
+ICON_URI = ('data:image/png;base64,' + base64.b64encode(ICON_PATH.read_bytes()).decode('ascii')) if ICON_PATH.exists() else ''
+BRAND_ORG = 'WinterGate Intelligence Collective (WIC)'
+BRAND_AUTHOR = 'AnonCatalyst'
 
 
 def esc(x):
@@ -578,61 +582,91 @@ audit_conflict_head = audit_conflict_rows[:10]
 # ===========================================================================
 CSS = r"""
 @page { size: A4; margin: 15mm 13mm 17mm 13mm; }
-* { box-sizing: border-box; }
-body { font-family: 'Segoe UI', 'Calibri', Arial, sans-serif; color: #1b1a24; font-size: 9.6pt; line-height: 1.47; margin: 0; }
-h1, h2, h3, h4 { color: #2b1a5e; line-height: 1.22; }
-h1 { font-size: 22pt; margin: 0 0 6mm; }
-h2 { font-size: 14.6pt; margin: 8mm 0 3mm; padding-bottom: 1.6mm; border-bottom: 2.2pt solid #ff7a3d; page-break-after: avoid; }
-h3 { font-size: 11.4pt; margin: 5.5mm 0 2mm; page-break-after: avoid; }
-h4 { font-size: 10pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html { background: #0b0915 !important; }
+body { font-family: 'Segoe UI', 'Calibri', Arial, sans-serif; color: #ded9f2; background: #0b0915 !important; font-size: 9.6pt; line-height: 1.47; margin: 0; }
+h1, h2, h3, h4 { line-height: 1.22; }
+h1 { color: #ffffff; font-size: 22pt; margin: 0 0 6mm; }
+h2 { font-size: 14.6pt; margin: 8mm 0 3mm; padding-bottom: 1.6mm; border-bottom: 2.2pt solid #ff7a3d; color: #ffffff; page-break-after: avoid; }
+h3 { font-size: 11.4pt; margin: 5.5mm 0 2mm; color: #c9b8ff; page-break-after: avoid; }
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm; color: #a5f3ea; page-break-after: avoid; }
 p { margin: 0 0 2.8mm; }
 ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; }
 li { margin-bottom: 1.2mm; }
-code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; background: #f2eff8; padding: 0 1mm; border-radius: 2px; }
-.cover { height: 262mm; page-break-after: always; padding-top: 26mm; position: relative; background: linear-gradient(160deg, #1b1235 0%, #2d1b5e 55%, #0b0915 100%); color: #f5f2ff; margin: -8mm -9mm 0 -9mm; padding-left: 18mm; padding-right: 18mm; }
+a { color: #5eead4; }
+code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; background: #1d1936; color: #f3eaff; padding: 0 1mm; border-radius: 2px; }
+.cover { height: 262mm; page-break-after: always; padding-top: 26mm; position: relative; background: linear-gradient(150deg, #17112e 0%, #251650 48%, #0b0915 100%); color: #f5f2ff; margin: -15mm -13mm 0 -13mm; padding-left: 18mm; padding-right: 18mm; }
 .cover .kicker { color: #ffb066; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 9.5pt; margin-bottom: 8mm; }
 .cover h1 { color: #ffffff; font-size: 30pt; margin-bottom: 5mm; letter-spacing: -0.01em; }
 .cover .sub { font-size: 13.5pt; color: #d9d2f2; margin-bottom: 13mm; line-height: 1.35; }
 .cover .meta { border-top: 1px solid rgba(255,255,255,0.28); padding-top: 5mm; font-size: 9.2pt; color: #c9c0e6; }
 .cover .meta b { color: #fff; }
+.cover .meta code { background: rgba(255,255,255,0.12); color: #ffd9b0; }
 .cover .foot { position: absolute; bottom: 12mm; left: 18mm; right: 18mm; font-size: 8.6pt; color: #a99fc9; border-top: 1px solid rgba(255,255,255,0.18); padding-top: 3mm; }
-.cover .rule { width: 36mm; height: 3pt; background: linear-gradient(90deg,#ff7a3d,#8b5cf6); margin: 0 0 9mm; }
-.callout { border-left: 3.5pt solid #8b5cf6; background: #f5f2fb; padding: 3mm 4mm; margin: 3mm 0 4mm; border-radius: 0 2mm 2mm 0; page-break-inside: avoid; }
-.callout.warn { border-left-color: #ff7a3d; background: #fff6f0; }
-.callout.ok { border-left-color: #0f766e; background: #effaf7; }
-.small { font-size: 8.2pt; color: #5c5670; }
-.tiny { font-size: 7.2pt; color: #6a6480; }
+.cover .rule { width: 36mm; height: 3pt; background: linear-gradient(90deg,#ff7a3d,#8b5cf6,#2dd4bf); margin: 0 0 9mm; }
+.callout { border-left: 3.5pt solid #8b5cf6; background: #17132c; color: #e6e1fa; padding: 3mm 4mm; margin: 3mm 0 4mm; border-radius: 0 2mm 2mm 0; page-break-inside: avoid; border-top: 0.4pt solid #2b2350; border-right: 0.4pt solid #2b2350; border-bottom: 0.4pt solid #2b2350; }
+.callout.warn { border-left-color: #ff7a3d; background: #21161a; }
+.callout.ok { border-left-color: #2dd4bf; background: #0f1f22; }
+.callout code { background: #241f45; }
+.small { font-size: 8.2pt; color: #aaa4c7; }
+.tiny { font-size: 7.2pt; color: #8f89ab; }
 table.study { width: 100%; border-collapse: collapse; margin: 2.5mm 0 5mm; font-size: 8.05pt; page-break-inside: auto; }
-table.study th { background: #2b1a5e; color: #fff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; border: 0.4pt solid #2b1a5e; }
-table.study td { padding: 1.35mm 2mm; border: 0.4pt solid #d9d3e8; vertical-align: top; }
-table.study tbody tr:nth-child(even) td { background: #f8f5fc; }
+table.study th { background: #2a1b55; color: #ffffff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; border: 0.4pt solid #4b3a86; }
+table.study td { padding: 1.35mm 2mm; border: 0.4pt solid #2c2750; vertical-align: top; color: #ddd8f0; }
+table.study tbody tr:nth-child(even) td { background: #121027; }
+table.study tbody tr:nth-child(odd) td { background: #0d0b1d; }
 table.study thead { display: table-header-group; }
 table.study tr { page-break-inside: avoid; }
 .kpi { display: flex; gap: 3mm; margin: 3mm 0 5mm; }
-.kpi .box { flex: 1; border: 0.6pt solid #d7cdee; border-radius: 2mm; padding: 3mm; background: #faf8ff; }
-.kpi .num { font-size: 16pt; font-weight: 800; color: #2b1a5e; line-height: 1.1; }
-.kpi .lbl { font-size: 7.5pt; color: #5d5675; margin-top: 1mm; text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi .box { flex: 1; border: 0.6pt solid #3a3070; border-radius: 2mm; padding: 3mm; background: #141027; }
+.kpi .num { font-size: 16pt; font-weight: 800; color: #7dd3fc; line-height: 1.1; }
+.kpi .lbl { font-size: 7.5pt; color: #aaa3c9; margin-top: 1mm; text-transform: uppercase; letter-spacing: 0.04em; }
 .page-break { page-break-before: always; }
-.toc td { padding: 0.9mm 2mm; border-bottom: 0.4pt dotted #cfc8e2; font-size: 9.4pt; }
-.toc td:last-child { text-align: right; color: #6b6484; }
+.toc td { padding: 0.9mm 2mm; border-bottom: 0.4pt dotted #3a3360; font-size: 9.4pt; color: #ded9f2; }
+.toc td:last-child { text-align: right; color: #9d96bd; }
+
+.brandbar { display:flex; align-items:center; gap:3mm; margin: 0 0 4mm; padding: 2.5mm 3mm; border:0.5pt solid #3a3070; border-radius:2mm; background: linear-gradient(90deg,#15112b,#1c1640); }
+.brandbar img { width:9mm; height:9mm; border-radius:1.6mm; background:#fff; padding:0.4mm; }
+.brandbar .bt { font-size:8.2pt; color:#e9e4ff; letter-spacing:0.06em; text-transform:uppercase; font-weight:700; }
+.brandbar .bs { font-size:7.4pt; color:#a9a2c9; margin-left:auto; text-align:right; }
+.cover .brandrow { display:flex; align-items:center; gap:4mm; margin-bottom:9mm; }
+.cover .brandrow img { width:15mm; height:15mm; border-radius:3mm; background:#fff; padding:0.8mm; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.cover .brandrow .bk { font-size:9pt; color:#ffb066; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; }
+.cover .brandrow .bn { font-size:8pt; color:#b7aed8; margin-top:1mm; }
+.cover .chips { display:flex; flex-wrap:wrap; gap:2mm; margin:0 0 9mm; }
+.cover .chips span { border:0.6pt solid rgba(255,255,255,.26); background: rgba(255,255,255,.07); color:#f2edff; border-radius:6mm; padding:1mm 3mm; font-size:8pt; }
+.dochow { display:grid; grid-template-columns: 1fr 1fr; gap:3mm; margin: 2mm 0 4mm; }
+.dochow .card { border:0.5pt solid #2e2855; border-radius:2mm; padding:2.6mm 3mm; background:#121027; }
+.dochow .card b { color:#7dd3fc; }
+.quickref { width:100%; border-collapse:collapse; margin:1.5mm 0 4mm; }
+.quickref td { padding: 1.1mm 2mm; border-bottom: 0.4pt dotted #3a3360; font-size:8.3pt; vertical-align:top; color:#ded9f2; }
+.quickref td:first-child { color:#ffd9b0; width:40%; }
+.glossary { margin:0 0 3mm 0; }
+.glossary dt { color:#7dd3fc; font-weight:700; font-size:8.5pt; margin-top:1.8mm; }
+.glossary dd { margin:0 0 1mm 0; color:#cfc9e6; font-size:8.4pt; }
+.appbrand { font-size:6.6pt; color:#ffb066; letter-spacing:0.07em; text-transform:uppercase; font-weight:700; margin-bottom:1.2mm; }
+.apphow { font-size:6.6pt; color:#b8b2d4; margin:0 0 1.6mm; }
 """
 
 APPENDIX_CSS = r"""
 @page { size: A4 landscape; margin: 11mm 9mm 13mm 9mm; }
-* { box-sizing: border-box; }
-body { font-family: 'Segoe UI', Arial, sans-serif; color: #1b1a24; font-size: 5.6pt; line-height: 1.22; margin: 0; }
-h1 { color: #2b1a5e; font-size: 15pt; margin: 0 0 2mm; }
-p { margin: 0 0 1.6mm; font-size: 7.2pt; }
-code { font-family: Consolas, 'Courier New', monospace; font-size: 0.95em; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html { background: #08070f !important; }
+body { font-family: 'Segoe UI', Arial, sans-serif; color: #d6d1ea; background: #08070f !important; font-size: 5.6pt; line-height: 1.22; margin: 0; }
+h1 { color: #ffffff; font-size: 15pt; margin: 0 0 2mm; }
+p { margin: 0 0 1.6mm; font-size: 7.2pt; color: #b8b2d4; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: 0.95em; background: #1c1833; color: #f0e9ff; padding: 0 0.6mm; border-radius: 1px; }
 table.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 5.15pt; line-height: 1.2; }
 table.ledger thead { display: table-header-group; }
-table.ledger th { background: #2b1a5e; color: #fff; text-align: left; padding: 0.7mm 0.8mm; font-size: 5.3pt; border: 0.3pt solid #2b1a5e; }
-table.ledger td { padding: 0.42mm 0.8mm; border-bottom: 0.3pt solid #d9d3e8; vertical-align: top; overflow-wrap: anywhere; }
+table.ledger th { background: #241a49; color: #ffffff; text-align: left; padding: 0.7mm 0.8mm; font-size: 5.3pt; border: 0.3pt solid #43357a; }
+table.ledger td { padding: 0.42mm 0.8mm; border-bottom: 0.3pt solid #221e3c; vertical-align: top; overflow-wrap: anywhere; color: #d4cfe8; }
 table.ledger tr { page-break-inside: avoid; }
-table.ledger tbody tr:nth-child(even) td { background: #faf8fd; }
-tr.result-merged td { background: #e8f7ef !important; }
-tr.result-accepted td { background: #f3fbf7 !important; }
-tr.result-blocked td, tr.result-error td, tr.result-untested td { color: #514b65; }
+table.ledger tbody tr:nth-child(even) td { background: #0f0d1e; }
+table.ledger tbody tr:nth-child(odd) td { background: #0a0914; }
+tr.result-merged td { background: #0d2a20 !important; color: #d9f7e8; }
+tr.result-accepted td { background: #0d231f !important; color: #d5f2ea; }
+tr.result-hard_acc td { background: #1a2238 !important; }
+tr.result-blocked td, tr.result-error td, tr.result-untested td { color: #9f99b8; }
 .mono { font-family: Consolas, 'Courier New', monospace; }
 """
 
@@ -775,6 +809,7 @@ def build_appendix_html(rows_sorted=None, start_index=0, part=1, parts=1):
                 '<col style="width:14.4%"><col style="width:12.3%"></colgroup>')
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Appendix A - Full per-source validation ledger</title>'
             f'<style>{APPENDIX_CSS}</style></head><body>'
+            f'<div class="appbrand">Ominis-OSINT · AnonCatalyst / WinterGate Intelligence Collective (WIC) · Appendix A · Full per-source validation ledger</div>'
             f'<h1>Appendix A - Full per-source validation ledger (30,130 entries{part_label})</h1>'
             f'<p>All <b>{fmt(TOTAL)}</b> entries in the 25 December 2026 Maigret snapshot (<code>{SNAPSHOT_COMMIT}</code>, <code>maigret/resources/data.json</code>), '
             f'sorted by result category then site name. <b>Accepted split:</b> <code>PM</code> = claimed handle returned profile_match; '
@@ -788,6 +823,9 @@ def build_appendix_html(rows_sorted=None, start_index=0, part=1, parts=1):
             f'REJECTED - UNCLAIMED CONTROL MATCHED / WEAK = claimed matched but the unclaimed control did not return not_found; BLOCKED - UNVERIFIED = WAF/CAPTCHA/login/401/403/407/429/999 '
             f'after retry (not rejected); ERROR - UNVERIFIED = timeout/TLS/DNS/connection/5xx after retry (not rejected); HARD PHASE - * = explicit attempt for an entry outside the primary '
             f'protocol (see Section 6); UNTESTABLE - NOT ATTEMPTED = no test handles supplied (Byond).</p>'
+            f'<p class="apphow"><b>How to use this ledger:</b> rows are sorted by verification result category then site name — '
+            f'ACCEPTED — MERGED → ACCEPTED — NOT MERGED → HARD PHASE — ACCEPTED → REJECTED → BLOCKED — UNVERIFIED → ERROR — UNVERIFIED → UNTESTABLE. '
+            f'Use PDF search (Ctrl+F) to jump to any site; each part is listed in the PDF bookmarks. Receipts show the first 12 hex of the SHA-256 and the UTC fetch time; full 64-hex digests are in <code>data/validation-results-final.csv</code>.</p>'
             f'<table class="ledger">{colgroup}{head}<tbody>{"".join(trs)}</tbody></table></body></html>')
 
 
@@ -826,20 +864,58 @@ def build_main_html():
 
     A(f"""
 <div class="cover">
-  <div class="kicker">Ominis-OSINT · Official Validation Study · Version {REPORT_VERSION}</div>
+  <div class="brandrow">
+    <img src="{ICON_URI}" alt="Ominis-OSINT emblem">
+    <div><div class="bk">AnonCatalyst · WinterGate Intelligence Collective (WIC)</div><div class="bn">Ominis-OSINT · Identity Verification Engine · Official Validation Study</div></div>
+  </div>
+  <div class="kicker">Official Validation Study · Version {REPORT_VERSION}</div>
   <div class="rule"></div>
   <h1>Falsification Study:<br>HTTP 200 vs. Identity Verification</h1>
   <div class="sub">A complete audit of the 25 December 2026 Maigret username database (30,130 entries): two-handle evidence-first validation of every testable entry, retry delta, multi-username rescue, synthetic-handle falsification sweeps, hard-phase attempts, reproducibility receipts and the evidence-validated merge into Ominis-OSINT {VER}.</div>
+  <div class="chips"><span>Ominis-OSINT {VER}</span><span>{fmt(TOTAL)} entries audited</span><span>{fmt(TESTABLE)} testable</span><span>{fmt(accepted_total)} accepted</span><span>{fmt(merged_total)} catalog entries</span><span>Report v{REPORT_VERSION}</span></div>
   <div class="meta">
     <p><b>Date:</b> {REPORT_DATE} &nbsp;·&nbsp; <b>Report version:</b> {REPORT_VERSION} &nbsp;·&nbsp; <b>Ominis-OSINT release:</b> {VER}</p>
     <p><b>Study snapshot:</b> soxoj/maigret commit <code>{SNAPSHOT_COMMIT}</code> ({SNAPSHOT_DATE}), <code>maigret/resources/data.json</code> (30,130 site keys, 36 engines) and <code>sites.md</code>.</p>
     <p><b>Scope:</b> all <b>{fmt(TOTAL)}</b> entries in the snapshot (29,108 enabled): <b>{fmt(TESTABLE)}</b> testable entries received the full protocol; <b>{fmt(UNTESTABLE)}</b> untestable entries are documented individually and 645 of them were attempted in the hard phase.</p>
-    <p><b>Publisher:</b> AnonCatalyst / WinterGate Intelligence Collective</p>
+    <p><b>Publisher:</b> AnonCatalyst — WinterGate Intelligence Collective (WIC) &nbsp;·&nbsp; <b>Software:</b> Ominis-OSINT {VER}</p>
   </div>
-  <div class="foot">Evidence-first validation report. Point-in-time observations; no allegation is made about the intent of any project or maintainer. Raw per-source data, the negative dataset, the harness and a SHA-256 manifest accompany this report.</div>
+  <div class="foot">Evidence-first validation report · AnonCatalyst / WinterGate Intelligence Collective (WIC) · Ominis-OSINT. Point-in-time observations; no allegation is made about the intent of any project or maintainer. Raw per-source data, the negative dataset, the harness and a SHA-256 manifest accompany this report.</div>
 </div>
-<h2 style="margin-top:2mm">Contents</h2>
+<div class="brandbar"><img src="{ICON_URI}" alt=""><div><div class="bt">Ominis-OSINT · Validation Study · AnonCatalyst</div><div style="font-size:7.4pt;color:#9d96bd">WinterGate Intelligence Collective (WIC)</div></div><div class="bs">{fmt(TOTAL)} entries · {fmt(TESTABLE)} testable · {fmt(accepted_total)} accepted · {fmt(merged_total)} catalog</div></div>
+<h2 style="margin-top:2mm" id="contents">Document map — how to read and explore this report</h2>
+<p>This report is built to be read in layers. Start with the <b>at-a-glance KPIs</b> in Section 1, follow the numbered sections for the evidence and definitions, and use <b>Appendix A</b> as the searchable per-source ledger. Every section title in the contents below is a clickable link, and the PDF bookmarks panel lists every section and appendix part.</p>
+<div class="dochow">
+  <div class="card"><b>1 · Scope &amp; manifest</b><br>Snapshot identity, manifest resolution, dedup, testable vs untestable reasons and the coverage grid of every pass.</div>
+  <div class="card"><b>2 · Methodology</b><br>Two-handle protocol, retry, multi-username rescue, audit reconciliation, hard phase and synthetic sweeps.</div>
+  <div class="card"><b>3 · Final outcomes &amp; accepted split</b><br>Mutually exclusive taxonomy, definitions, check-type and engine tables, “Reading the detail tables” findings and the merge result.</div>
+  <div class="card"><b>4–5 · Retry delta &amp; controls</b><br>Retry-stage transitions, control coverage, rescue outcomes and the impossible-handle sweeps.</div>
+  <div class="card"><b>6–7 · Hard phase &amp; receipts</b><br>645 hard-phase attempts, receipt gate, audit reconciliation, conflicts, dataset package and sample receipts.</div>
+  <div class="card"><b>8–11 · Limits, SPR, case study, conclusion</b><br>Limitations, SPR posture, timeline, Maigret’s own metadata and the verification standard.</div>
+  <div class="card"><b>Appendix A · Full ledger</b><br>All 30,130 entries sorted by verification result then site name, with claimed/unclaimed signals and receipts.</div>
+  <div class="card"><b>Data &amp; negative dataset</b><br><code>data/validation-results-final.csv</code>, synthetic telemetry, <code>negative-dataset/</code> (SQLite + CSV + JSONL) and <code>tools/maigret_study/</code>.</div>
+</div>
+<h3 style="margin-top:4mm">Contents</h3>
 {toc}
+<h3>Find it fast</h3>
+<table class="quickref"><tbody>
+<tr><td>Was site X accepted, and why?</td><td>Search the site name in <b>Appendix A</b> → “Verification result” + “Why / detail”; exact numbers in <code>data/validation-results-final.csv</code>.</td></tr>
+<tr><td>What does blocked_unverified or error_unverified mean?</td><td>§3.1–3.2 (definitions + observed sub-reasons): unverified is unusable for coverage, never counted as rejected, and not proof of a dead account.</td></tr>
+<tr><td>Which engines / check types perform best?</td><td>§3.5–3.6, including “Reading the detail tables — the strongest findings”.</td></tr>
+<tr><td>How many entries were retried, rescued or re-checked?</td><td>§4 (retry delta), §5.1–5.2 (controls, rescue), §7.3 (audit reconciliation).</td></tr>
+<tr><td>What happened to the 646 untestable entries?</td><td>§6 (hard phase); Appendix A rows marked HARD PHASE / UNTESTABLE.</td></tr>
+<tr><td>How do I verify a content hash or timestamp?</td><td>§7.1–7.2 (receipt fields and coverage); receipts are printed in Appendix A and full hashes are in the CSV.</td></tr>
+<tr><td>Where is the negative dataset?</td><td>§7.4 and §10.5; files in <code>docs/approach/audits/maigret-2026-12/negative-dataset/</code> (22,201 rows).</td></tr>
+<tr><td>What is the catalog after merge?</td><td>§3.7: 5,110 base + 7,390 new validated = 12,500 entries (12,322 unique templates).</td></tr>
+</tbody></table>
+<h3>Key terms at a glance</h3>
+<dl class="glossary">
+<dt>profile_match · weak_mention · not_found · blocked · error</dt><dd>The five Ominis response states. Only <code>profile_match</code> counts as positive evidence; metadata-only or incidental mentions are <code>weak_mention</code>.</dd>
+<dt>unclaimed control</dt><dd>A second, known-nonexistent handle run on the same template. Acceptance requires claimed <code>profile_match</code> <b>and</b> control <code>not_found</code>.</dd>
+<dt>blocked_unverified / error_unverified</dt><dd>The check could not complete (WAF/CAPTCHA/403/429 or timeout/TLS/DNS/connection/5xx after retry). Unusable for coverage; never counted as rejected; not proof of a dead account.</dd>
+<dt>accepted_after_multiuser_rescue</dt><dd>Accepted via an alternate real claimed handle plus two clean controls — tracked as its own bucket, never mixed into primary accepted.</dd>
+<dt>audit reconciliation</dt><dd>Latest observation wins: 15,400 rows re-checked with fresh receipts; 1,043 differences disclosed; 198 prior acceptances not re-confirmed, 216 added to primary accepted (+4 rescue).</dd>
+<dt>receipt</dt><dd><code>fetched_at</code> (UTC) + <code>content_sha256</code> of the fetched response — shown as the first 12 hex chars in Appendix A, full 64-hex in the CSV.</dd>
+</dl>
 """)
 
     A(f"""
@@ -1270,11 +1346,14 @@ def stamp_footer(pdf_in, pdf_out, label, landscape=False):
     reader = PdfReader(str(pdf_in))
     n = len(reader.pages)
     overlay_path = pdf_in.with_suffix('.overlay.pdf')
+    bg = (0.031, 0.027, 0.059) if landscape else (0.043, 0.035, 0.082)  # #08070f appendix / #0b0915 main
     c = canvas.Canvas(str(overlay_path), pagesize=size)
     for i in range(1, n + 1):
-        c.setFont('Helvetica', 7.2)
-        c.setFillColorRGB(0.42, 0.39, 0.52)
-        c.drawString(28, 16, f'Ominis-OSINT {VER} · Falsification Study: HTTP 200 vs. Identity Verification · {REPORT_DATE}')
+        c.setFillColorRGB(*bg)
+        c.rect(0, 0, size[0], size[1], fill=1, stroke=0)
+        c.setFont('Helvetica', 6.8)
+        c.setFillColorRGB(0.78, 0.74, 0.92)
+        c.drawString(28, 16, f'Ominis-OSINT {VER} · AnonCatalyst / WIC · Falsification Study: HTTP 200 vs. Identity Verification · {REPORT_DATE}')
         c.drawRightString(size[0] - 28, 16, f'{label} · Page {i} of {n}')
         c.showPage()
     c.save()
@@ -1282,7 +1361,7 @@ def stamp_footer(pdf_in, pdf_out, label, landscape=False):
     ovw = PdfWriter(clone_from=str(overlay_path))
     for i in range(n):
         pg = writer.pages[i]
-        pg.merge_page(ovw.pages[i])
+        pg.merge_page(ovw.pages[i], over=False)
         pg.compress_content_streams()
     with open(pdf_out, 'wb') as fh:
         writer.write(fh)
@@ -1309,6 +1388,8 @@ def main():
     chunks = [app_rows[i:i + CHUNK] for i in range(0, len(app_rows), CHUNK)]
     from pypdf import PdfReader, PdfWriter
     app_writer = PdfWriter()
+    chunk_ranges = []
+    pages_so_far = 0
     for idx, ch in enumerate(chunks, 1):
         part_html = build_appendix_html(ch, start_index=(idx - 1) * CHUNK, part=idx, parts=len(chunks))
         p_html = BUILD / f'appendix_part{idx}.html'
@@ -1318,8 +1399,11 @@ def main():
         print(f'appendix part {idx}/{len(chunks)} rows={len(ch)} ok={okp} size={p_raw.stat().st_size if okp else 0}')
         if not okp:
             raise SystemExit(f'appendix Chrome PDF failed on part {idx}')
-        for page in PdfReader(str(p_raw)).pages:
+        part_pages = PdfReader(str(p_raw)).pages
+        chunk_ranges.append((idx, pages_so_far, len(ch)))
+        for page in part_pages:
             app_writer.add_page(page)
+        pages_so_far += len(part_pages)
     app_raw = BUILD / 'appendix_raw.pdf'
     with open(app_raw, 'wb') as fh:
         app_writer.write(fh)
@@ -1327,7 +1411,7 @@ def main():
     main_stamped = BUILD / 'main_stamped.pdf'
     app_stamped = BUILD / 'appendix_stamped.pdf'
     stamp_footer(main_raw, main_stamped, 'Main report', landscape=False)
-    stamp_footer(app_raw, app_stamped, 'Appendix A · Full per-source ledger · receipts (SHA-256 first 12 hex + UTC fetch time; full digests in CSV)', landscape=True)
+    stamp_footer(app_raw, app_stamped, 'Appendix A · Full per-source ledger + receipts', landscape=True)
     from pypdf import PdfWriter, PdfReader
     w = PdfWriter()
     for p in PdfReader(str(main_stamped)).pages:
@@ -1335,8 +1419,35 @@ def main():
     n_main = len(w.pages)
     for p in PdfReader(str(app_stamped)).pages:
         w.add_page(p)
+    # PDF bookmarks / outline for navigation (sections + Appendix A parts)
+    try:
+        main_reader = PdfReader(str(main_stamped))
+        texts = [(main_reader.pages[i].extract_text() or '') for i in range(len(main_reader.pages))]
+        w.add_outline_item(title='Cover', page_number=0)
+        sec_titles = [('Document map — how to read and explore this report', 'Document map'),
+                      ('1. Scope and manifest', '1. Scope and manifest'),
+                      ('2. Methodology', '2. Methodology'),
+                      ('3. Final outcome table and accepted split', '3. Final outcome table'),
+                      ('4. Retry delta', '4. Retry delta'),
+                      ('5. Control results and synthetic-handle sweeps', '5. Control results'),
+                      ('6. Hard-phase results', '6. Hard-phase results'),
+                      ('7. Sampling and reproducibility receipts', '7. Sampling and reproducibility receipts'),
+                      ('8. Limitations', '8. Limitations'),
+                      ('9. SPR posture', '9. SPR posture'),
+                      ('10. Case study', '10. Case study'),
+                      ('11. Conclusion and standard', '11. Conclusion and standard')]
+        for title, needle in sec_titles:
+            for i in range(2, len(texts)):
+                if needle in texts[i]:
+                    w.add_outline_item(title=title, page_number=i)
+                    break
+        app_parent = w.add_outline_item(title='Appendix A — Full per-source ledger (30,130 entries)', page_number=n_main)
+        for idx, start_pg, cnt in chunk_ranges:
+            w.add_outline_item(title=f'Appendix A · part {idx} of {len(chunks)} (rows {(idx - 1) * CHUNK + 1:,}–{(idx - 1) * CHUNK + cnt:,})', page_number=n_main + start_pg, parent=app_parent)
+    except Exception as _oe:
+        print('outline warning:', _oe)
     w.add_metadata({'/Title': 'Falsification Study: HTTP 200 vs. Identity Verification',
-                    '/Author': 'Ominis-OSINT / AnonCatalyst / WinterGate Intelligence Collective',
+                    '/Author': 'AnonCatalyst / WinterGate Intelligence Collective (WIC) / Ominis-OSINT',
                     '/Subject': 'Audit of the 30,130-entry Maigret 2026-12-25 snapshot: evidence-first two-handle validation, retry delta, rescue, synthetic sweeps, hard phase, receipts and merge',
                     '/Keywords': 'OSINT, HTTP 200, false positives, profile verification, Maigret, Ominis-OSINT'})
     final_pdf = OUTDIR / 'MAIGRET-VALIDATION-STUDY.pdf'
