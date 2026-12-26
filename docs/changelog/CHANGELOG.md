@@ -13,6 +13,68 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.6 - 2026-12-25
+
+### Security and verification hardening
+
+- **Full falsification audit of Maigret's username database.** Audited all
+  **30,130** entries in the 25 December 2026 Maigret snapshot
+  (`soxoj/maigret` commit `bb649b9a`): **29,484** testable entries were run
+  through Ominis's two-handle evidence-first protocol and **646**
+  untestable entries are documented individually with their reasons (645 attempted
+  in a documented hard phase; Byond supplies no test handles). The study, the
+  official PDF with the full 30,130-row ledger, raw data, the published
+  harness and a separate negative dataset live under
+  [docs/approach/audits/maigret-2026-12/](approach/audits/maigret-2026-12/README.md).
+- **Accepted evidence, not status codes.** **7,825** of 29,484 testable
+  entries (26.5%) were accepted (7,559 primary +
+  266 after multi-username rescue): claimed handle `profile_match`
+  plus unclaimed control `not_found`. Another **4,427** blocked-unverified and
+  **3,133** error-unverified entries are kept separate and are never counted as
+  rejected: "unverified" means the check could not be completed (WAF/CAPTCHA/login/
+  403/429 or timeout/TLS/DNS/5xx after retry), so the link is unusable for
+  verification coverage — not proven dead or fake. **14,099** rejected
+  entries cover the four evidence-failure buckets. **7,390** new validated templates were merged into the
+  shipped catalog, which grows from **5,110** to **12,500** entries
+  (12,322 unique URL templates; 7,390 added, 0 skipped at merge).
+- **Retry, rescue, audit and receipts.** 17,246 transient outcomes were
+  retried (2,819 accepted, 6,722 rejected,
+  7,705 still unverified); 14,217 rejected claimed-not-found/weak
+  sources were retried with up to two alternate real claimed handles and two
+  unclaimed controls (266 accepted,
+  1,726 rescue attempts unverified); a final
+  audit/receipt pass re-checked 15,400 rows lacking receipts
+  (14,357 consistent, 1,043 differences disclosed and reconciled in
+  the report; latest observation wins: 198 previously accepted rows did not re-confirm
+  and are not accepted, 216 previously non-accepted rows were confirmed accepted,
+  plus 4 already rescue-accepted; net primary accepted 7,541 → 7,559,
+  +18). Every accepted row carries claimed and unclaimed `fetched_at` +
+  `content_sha256` receipts; pre-audit outcomes are preserved in the CSV.
+- **Synthetic-handle false-positive evidence.** Two guaranteed-nonexistent
+  handles were swept across the 28,471 enabled testable entries per pass
+  using Maigret's own decision rules and error-page detector: Pass 1 CLAIMED
+  **56 of 18,389 definitive Pass 1 responses (0.3%)**, Pass 2 CLAIMED **59 of 18,904 definitive Pass 2 responses (0.3%)**; **52** of
+  17,615 sites definitive in both passes claimed the impossible
+  handle in both passes (0.3% persistent).
+  Two passes were completed in this release window (not a 24–48 h schedule);
+  raw per-site telemetry is published under `docs/approach/audits/maigret-2026-12/data/`.
+- **Separate community negative dataset.** `docs/approach/audits/maigret-2026-12/negative-dataset/` ships
+  SQLite, CSV and JSONL of **22,201** non-accepted sources with
+  explicit classes (rejected, unclaimed-control, blocked/error unverified,
+  weak/echo, untestable/hard phase), plus `negative_summary.json` and README.
+  Blocked/errored rows stay unverified, never rejected; accepted sources are excluded.
+- **Reproducible harness.** The published scripts and reproduction order are
+  under `tools/maigret_study/`, with checksums in
+  `docs/approach/audits/maigret-2026-12/SHA256SUMS.txt`.
+
+### Documentation
+
+- Added the Maigret 2026-12 study report and official PDF, linked from README,
+  approach notes and the evidence-first methodology. The study is point-in-time
+  and makes no allegation about maintainer intent; it cites Maigret's own
+  `sites.md` statistics and changelog false-positive fixes (0.6.7: up to 318
+  status-only forums fixed; #3814, #3824, #3845).
+
 ## 1.6.5 - 2026-12-25
 
 ### Added

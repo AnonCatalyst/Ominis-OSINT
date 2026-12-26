@@ -7,7 +7,7 @@ Ominis-OSINT CLI or the desktop workstation.
 
 It provides:
 
-- evidence-first username/profile verification against the shipped 5,110-source
+- evidence-first username/profile verification against the shipped 12,500-source
   catalog or your own custom source templates, including PFP validation;
 - email validation/classification and public metadata/registration resolution;
 - local HTML page-evidence validation with no network I/O;

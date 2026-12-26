@@ -1,0 +1,10 @@
+{
+ "raw_lines": 29932,
+ "unique_names": 29484,
+ "duplicates_removed": 448,
+ "duplicates_pct": 1.5,
+ "invalid_lines": 0,
+ "manifest_testable": 29484,
+ "missing_manifest_names": 0,
+ "missing_sample": []
+}

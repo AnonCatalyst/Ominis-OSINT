@@ -217,7 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="ominis",
         description="Ominis OSINT Identity Verification Engine: discover "
                     "online mentions, verify usernames and profiles across "
-                    "5,000+ platform sources, inspect page evidence, and "
+                    "over 12,500 platform sources, inspect page evidence, and "
                     "build investigation cases. Proxies are off unless you "
                     "ask for them.",
         epilog="Start with 'ominis doctor' and 'ominis search \"example\"'. "

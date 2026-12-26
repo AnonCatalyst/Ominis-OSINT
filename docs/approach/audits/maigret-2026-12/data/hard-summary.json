@@ -1,0 +1,58 @@
+{
+ "total_untestable_entries": 646,
+ "by_reason": {
+  "unsupported_identifier_type": 25,
+  "no_username_placeholder": 4,
+  "non_get_request_method": 10,
+  "test_handle_outside_ominis_charset": 595,
+  "regex_check_rejects_test_handle": 4,
+  "relative_url_without_main": 7,
+  "missing_test_usernames": 1
+ },
+ "attempted": 645,
+ "accepted_total": 104,
+ "accepted_new_merge_eligible": 98,
+ "outcomes": {
+  "rejected": 407,
+  "error_unverified": 59,
+  "blocked_unverified": 75,
+  "not_attempted": 1,
+  "accepted": 104
+ },
+ "by_reason_results": {
+  "missing_test_usernames": {
+   "not_attempted": 1
+  },
+  "no_username_placeholder": {
+   "rejected": 2,
+   "blocked_unverified": 2
+  },
+  "non_get_request_method": {
+   "rejected": 6,
+   "blocked_unverified": 3,
+   "accepted": 1
+  },
+  "regex_check_rejects_test_handle": {
+   "rejected": 1,
+   "blocked_unverified": 2,
+   "accepted": 1
+  },
+  "relative_url_without_main": {
+   "error_unverified": 5,
+   "blocked_unverified": 1,
+   "rejected": 1
+  },
+  "test_handle_outside_ominis_charset": {
+   "rejected": 378,
+   "error_unverified": 53,
+   "blocked_unverified": 63,
+   "accepted": 101
+  },
+  "unsupported_identifier_type": {
+   "rejected": 19,
+   "error_unverified": 1,
+   "blocked_unverified": 4,
+   "accepted": 1
+  }
+ }
+}

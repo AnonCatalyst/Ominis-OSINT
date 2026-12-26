@@ -1,0 +1,1557 @@
+{
+ "maigret_total_site_keys": 30130,
+ "testable": 29484,
+ "untestable": 646,
+ "dedup": {
+  "raw_lines": 29932,
+  "unique_names": 29484,
+  "duplicates_removed": 448,
+  "duplicates_pct": 1.5,
+  "invalid_lines": 0,
+  "manifest_testable": 29484,
+  "missing_manifest_names": 0,
+  "missing_sample": []
+ },
+ "untestable_reasons": [
+  [
+   "test_handle_outside_ominis_charset",
+   595
+  ],
+  [
+   "unsupported_identifier_type",
+   25
+  ],
+  [
+   "non_get_request_method",
+   10
+  ],
+  [
+   "relative_url_without_main",
+   7
+  ],
+  [
+   "no_username_placeholder",
+   4
+  ],
+  [
+   "regex_check_rejects_test_handle",
+   4
+  ],
+  [
+   "missing_test_usernames",
+   1
+  ]
+ ],
+ "taxonomy_definitions": [
+  [
+   "accepted",
+   "Claimed handle = profile_match AND unclaimed control = not_found; both checks ran. Acceptance requires both conditions."
+  ],
+  [
+   "rejected_claimed_not_found",
+   "Claimed handle fetch showed no handle-bound profile evidence (non-200/404/soft-404/login/search/app-shell/placeholder or 200 without profile evidence)."
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   "Claimed handle fetch returned HTTP 200 but only a metadata-only or incidental weak_mention (not a profile)."
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   "Claimed handle = profile_match, but the unclaimed control ALSO matched (echo/soft-404 template pattern); rejected."
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   "Claimed handle = profile_match, but the unclaimed control returned weak_mention; unconfirmed and rejected."
+  ],
+  [
+   "blocked_unverified",
+   "Claimed or unclaimed check hit WAF/CAPTCHA/login/401/403/407/429/999 or bot protection after retry; UNVERIFIED, not counted as rejected."
+  ],
+  [
+   "error_unverified",
+   "Claimed or unclaimed check hit timeout/TLS/DNS/connection/5xx after retry; UNVERIFIED, not counted as rejected."
+  ]
+ ],
+ "taxonomy_counts": [
+  [
+   "rejected_claimed_not_found",
+   12187
+  ],
+  [
+   "accepted",
+   7559
+  ],
+  [
+   "blocked_unverified",
+   4427
+  ],
+  [
+   "error_unverified",
+   3133
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   1889
+  ],
+  [
+   "untestable",
+   646
+  ],
+  [
+   "accepted_after_multiuser_rescue",
+   266
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   16
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   7
+  ]
+ ],
+ "taxonomy_subcounts": [
+  [
+   "rejected_claimed_not_found",
+   12260
+  ],
+  [
+   "accepted",
+   7541
+  ],
+  [
+   "blocked_unverified_claimed",
+   4024
+  ],
+  [
+   "error_unverified_claimed",
+   3272
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   1957
+  ],
+  [
+   "blocked_unverified_unclaimed",
+   223
+  ],
+  [
+   "error_unverified_unclaimed",
+   186
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   15
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   6
+  ]
+ ],
+ "outcome_counts": [
+  [
+   "rejected_claimed_not_found",
+   12260
+  ],
+  [
+   "accepted",
+   7541
+  ],
+  [
+   "transient_claimed_blocked",
+   4024
+  ],
+  [
+   "transient_claimed_error",
+   3272
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   1957
+  ],
+  [
+   "transient_unclaimed_blocked",
+   223
+  ],
+  [
+   "transient_unclaimed_error",
+   186
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   15
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   6
+  ]
+ ],
+ "initial_outcomes": [
+  [
+   "transient_claimed_error",
+   13388
+  ],
+  [
+   "rejected_claimed_not_found",
+   6039
+  ],
+  [
+   "accepted",
+   4722
+  ],
+  [
+   "transient_claimed_blocked",
+   3229
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   1469
+  ],
+  [
+   "transient_unclaimed_error",
+   516
+  ],
+  [
+   "transient_unclaimed_blocked",
+   113
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   5
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   3
+  ]
+ ],
+ "final_reason_buckets": [
+  [
+   "Login wall / login form (rejected non-profile page)",
+   7782
+  ],
+  [
+   "Accepted: claimed profile_match + unclaimed not_found",
+   7067
+  ],
+  [
+   "Blocked: CAPTCHA challenge",
+   2139
+  ],
+  [
+   "HTTP 200 metadata-only echo (weak_mention)",
+   1598
+  ],
+  [
+   "HTTP 200 page with no handle-bound profile evidence",
+   1534
+  ],
+  [
+   "Error: TLS/SSL certificate failure",
+   1350
+  ],
+  [
+   "HTTP 200 soft-404 / missing-page wording",
+   1177
+  ],
+  [
+   "Blocked: bot-protection/JS challenge",
+   941
+  ],
+  [
+   "Error/timeout: request timed out",
+   926
+  ],
+  [
+   "Blocked: HTTP 403 access denied/login/rate limit",
+   905
+  ],
+  [
+   "Not testable: test_handle_outside_ominis_charset",
+   595
+  ],
+  [
+   "HTTP 404 on claimed handle",
+   512
+  ],
+  [
+   "Accepted (not merged): already covered by Ominis catalog",
+   448
+  ],
+  [
+   "Error: DNS resolution failure",
+   404
+  ],
+  [
+   "Error: other network/HTTP failure",
+   401
+  ],
+  [
+   "HTTP 200 incidental visible mention only (weak_mention)",
+   359
+  ],
+  [
+   "Error: connection failure",
+   267
+  ],
+  [
+   "Other rejected non-profile page",
+   247
+  ],
+  [
+   "Blocked: Handle found in page title or og:title.",
+   216
+  ],
+  [
+   "Generic hosted template (no structural evidence)",
+   205
+  ],
+  [
+   "Search results page (rejected non-profile page)",
+   171
+  ],
+  [
+   "JavaScript/app shell without rendered profile content",
+   129
+  ],
+  [
+   "Rate limit/maintenance/error page (rejected non-profile)",
+   119
+  ],
+  [
+   "Error: HTTP 503 service unavailable",
+   110
+  ],
+  [
+   "HTTP 502 on claimed handle",
+   70
+  ],
+  [
+   "HTTP 500 on claimed handle",
+   56
+  ],
+  [
+   "HTTP 202 on claimed handle",
+   55
+  ],
+  [
+   "Placeholder/template page",
+   50
+  ],
+  [
+   "HTTP 410 on claimed handle",
+   39
+  ],
+  [
+   "Other no-profile-evidence response",
+   37
+  ],
+  [
+   "Accepted (not merged): disabled upstream in Maigret",
+   26
+  ],
+  [
+   "Not testable: unsupported_identifier_type",
+   25
+  ],
+  [
+   "Blocked: HTTP 401 access denied/login/rate limit",
+   19
+  ],
+  [
+   "Rejected: unclaimed handle also matched (soft-404/echo pattern)",
+   15
+  ],
+  [
+   "Blocked: HTTP 429 access denied/login/rate limit",
+   10
+  ],
+  [
+   "HTTP 530 on claimed handle",
+   10
+  ],
+  [
+   "Blocked: rate limited",
+   10
+  ],
+  [
+   "Not testable: non_get_request_method",
+   10
+  ],
+  [
+   "HTTP 521 on claimed handle",
+   8
+  ],
+  [
+   "HTTP 418 on claimed handle",
+   7
+  ],
+  [
+   "Blocked: Handle found in visible profile content.",
+   7
+  ],
+  [
+   "Not testable: relative_url_without_main",
+   7
+  ],
+  [
+   "Rejected: unclaimed handle weak_mention",
+   6
+  ],
+  [
+   "HTTP 468 on claimed handle",
+   5
+  ],
+  [
+   "Parked/placeholder domain",
+   5
+  ],
+  [
+   "HTTP 402 on claimed handle",
+   5
+  ],
+  [
+   "HTTP 520 on claimed handle",
+   5
+  ],
+  [
+   "HTTP 526 on claimed handle",
+   4
+  ],
+  [
+   "Not testable: no_username_placeholder",
+   4
+  ],
+  [
+   "Not testable: regex_check_rejects_test_handle",
+   4
+  ],
+  [
+   "HTTP 523 on claimed handle",
+   3
+  ],
+  [
+   "HTTP 509 on claimed handle",
+   3
+  ],
+  [
+   "HTTP 508 on claimed handle",
+   3
+  ],
+  [
+   "HTTP 406 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 525 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 400 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 504 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 423 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 409 on claimed handle",
+   2
+  ],
+  [
+   "HTTP 206 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 567 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 415 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 522 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 405 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 507 on claimed handle",
+   1
+  ],
+  [
+   "HTTP 512 on claimed handle",
+   1
+  ],
+  [
+   "Not testable: missing_test_usernames",
+   1
+  ]
+ ],
+ "retry_delta": [
+  [
+   "error_unverified",
+   "rejected_claimed_not_found",
+   6202
+  ],
+  [
+   "error_unverified",
+   "error_unverified",
+   3421
+  ],
+  [
+   "blocked_unverified",
+   "blocked_unverified",
+   3256
+  ],
+  [
+   "error_unverified",
+   "accepted",
+   2796
+  ],
+  [
+   "error_unverified",
+   "blocked_unverified",
+   991
+  ],
+  [
+   "error_unverified",
+   "rejected_claimed_weak_mention",
+   481
+  ],
+  [
+   "blocked_unverified",
+   "error_unverified",
+   37
+  ],
+  [
+   "blocked_unverified",
+   "accepted",
+   23
+  ],
+  [
+   "blocked_unverified",
+   "rejected_claimed_not_found",
+   19
+  ],
+  [
+   "error_unverified",
+   "rejected_unclaimed_profile_match",
+   10
+  ],
+  [
+   "blocked_unverified",
+   "rejected_claimed_weak_mention",
+   7
+  ],
+  [
+   "error_unverified",
+   "rejected_unclaimed_weak_mention",
+   3
+  ]
+ ],
+ "retry_summary": {
+  "retried": 17246,
+  "initial_buckets_of_retried": {
+   "blocked_unverified": 3342,
+   "error_unverified": 13904
+  },
+  "final_buckets_of_retried": {
+   "blocked_unverified": 4247,
+   "accepted": 2819,
+   "error_unverified": 3458,
+   "rejected_claimed_not_found": 6221,
+   "rejected_claimed_weak_mention": 488,
+   "rejected_unclaimed_weak_mention": 3,
+   "rejected_unclaimed_profile_match": 10
+  },
+  "moved_to_accepted": 2819,
+  "moved_to_rejected": 6722,
+  "stayed_blocked_unverified": 4247,
+  "stayed_error_unverified": 3458
+ },
+ "control_coverage": {
+  "testable_total": 29484,
+  "claimed_profile_match_total": 7971,
+  "claimed_profile_match_pct_testable": 0.27035002035002037,
+  "unclaimed_control_ran": 7971,
+  "unclaimed_control_not_run": 21513,
+  "unclaimed_control_coverage_pct_testable": 0.27035002035002037,
+  "unclaimed_outcomes_among_claimed_profile_match": {
+   "not_found": 7541,
+   "blocked": 223,
+   "profile_match": 15,
+   "error": 186,
+   "weak_mention": 6
+  },
+  "accepted_both_checks": 7541
+ },
+ "accepted_total": 7825,
+ "accepted_overlap": 448,
+ "accepted_upstream_disabled": 36,
+ "accepted_new_merge_eligible": 7390,
+ "accepted_new_by_engine": [
+  [
+   "Discourse",
+   2629
+  ],
+  [
+   "direct",
+   1512
+  ],
+  [
+   "DiscourseJson",
+   960
+  ],
+  [
+   "XenForo",
+   547
+  ],
+  [
+   "Gitea",
+   513
+  ],
+  [
+   "bbPress",
+   196
+  ],
+  [
+   "Discuz",
+   143
+  ],
+  [
+   "MediaWikiJson",
+   129
+  ],
+  [
+   "Flarum",
+   83
+  ],
+  [
+   "MediaWikiJson/w",
+   48
+  ],
+  [
+   "NodeBB",
+   48
+  ],
+  [
+   "BuddyPress",
+   47
+  ],
+  [
+   "phpBB/Search",
+   40
+  ],
+  [
+   "DLE",
+   40
+  ],
+  [
+   "SMF",
+   31
+  ],
+  [
+   "Vanilla",
+   15
+  ],
+  [
+   "Chevereto",
+   14
+  ],
+  [
+   "MyBB",
+   11
+  ],
+  [
+   "MediaWikiJson/wiki",
+   10
+  ],
+  [
+   "MediaWiki",
+   10
+  ],
+  [
+   "phpBB",
+   9
+  ],
+  [
+   "vBulletin",
+   8
+  ],
+  [
+   "uCoz",
+   7
+  ],
+  [
+   "Lemmy",
+   6
+  ],
+  [
+   "Invision",
+   4
+  ],
+  [
+   "Mastodon",
+   3
+  ],
+  [
+   "MediaWikiJson/mediawiki",
+   3
+  ],
+  [
+   "PeerTube",
+   1
+  ]
+ ],
+ "accepted_new_by_check_type": [
+  [
+   "message",
+   3957
+  ],
+  [
+   "status_code",
+   3110
+  ]
+ ],
+ "accepted_new_unique_hosts": 7067,
+ "upstream_disabled_testable": 1013,
+ "upstream_disabled_untestable": 9,
+ "overlap_testable": [
+  [
+   "new",
+   27077
+  ],
+  [
+   "overlap_template",
+   1864
+  ],
+  [
+   "overlap_host",
+   543
+  ]
+ ],
+ "merge_eligible_offline": 26543,
+ "retried": 17246,
+ "retry_rescued": 2819,
+ "closure": {
+  "testable_plus_untestable": 30130,
+  "taxonomy_sum_testable": 29484,
+  "untestable": 646,
+  "hard_phase_attempted": 645,
+  "structurally_untestable": 1,
+  "closed": true
+ },
+ "results_csv": "C:\\Users\\zerop\\AppData\\Local\\Temp\\opencode\\maigret_validation_results.csv",
+ "accepted_json": "C:\\Users\\zerop\\AppData\\Local\\Temp\\opencode\\maigret_accepted_new.json",
+ "accepted_primary": 7559,
+ "accepted_after_multiuser_rescue": 266,
+ "accepted_for_merge_total": 7390,
+ "accepted_for_merge_breakdown": {
+  "primary_accepted_new": 7086,
+  "multiuser_rescue_new": 206,
+  "hard_phase_new": 98,
+  "input_lists": {
+   "primary": 7067,
+   "multiuser_rescue": 206,
+   "hard_phase": 98
+  }
+ },
+ "stability_conflicts": 0,
+ "acceptance_split": {
+  "testable_total": 29484,
+  "claimed_profile_match_total": 8365,
+  "claimed_profile_match_accepted_primary": 7559,
+  "claimed_profile_match_rescue_winning_handle": 266,
+  "unclaimed_control_ran_total": 8365,
+  "unclaimed_not_found_total_testable": 7825,
+  "accepted_both_checks_total": 7825,
+  "accepted_primary_both_checks": 7559,
+  "accepted_rescue_both_checks": 266,
+  "unclaimed_control_not_run": 21119,
+  "unclaimed_outcomes_among_claimed_profile_match": {
+   "not_found": 7825,
+   "blocked": 231,
+   "error": 286,
+   "profile_match": 16,
+   "weak_mention": 7
+  },
+  "hard_phase_accepted_both_checks": 104
+ },
+ "audit_reconciliation": {
+  "policy": "latest observation wins: for the rows re-checked in the audit/receipt pass, the audit result (fresh receipts) is the recorded final observation; the pre-audit bucket and evidence are preserved in original_taxonomy_bucket / pre_audit_* and audit_* columns; every difference is counted here",
+  "targets": 15400,
+  "tested": 15400,
+  "consistent": 14357,
+  "conflicts": 1043,
+  "pre_audit_taxonomy_counts": {
+   "rejected_claimed_weak_mention": 1870,
+   "blocked_unverified": 4247,
+   "rejected_claimed_not_found": 12081,
+   "accepted": 7541,
+   "accepted_after_multiuser_rescue": 266,
+   "error_unverified": 3458,
+   "rejected_unclaimed_profile_match": 15,
+   "rejected_unclaimed_weak_mention": 6
+  },
+  "final_taxonomy_counts": {
+   "rejected_claimed_weak_mention": 1889,
+   "blocked_unverified": 4427,
+   "rejected_claimed_not_found": 12187,
+   "accepted": 7559,
+   "accepted_after_multiuser_rescue": 266,
+   "error_unverified": 3133,
+   "rejected_unclaimed_profile_match": 16,
+   "rejected_unclaimed_weak_mention": 7,
+   "untestable": 646
+  },
+  "gained_accepted_primary": 216,
+  "gained_accepted_rescue_precedence": 4,
+  "lost_accepted": 198,
+  "net_primary_accepted": 18,
+  "transitions": [
+   {
+    "from": "error_unverified",
+    "to": "rejected_claimed_not_found",
+    "rows": 252
+   },
+   {
+    "from": "error_unverified",
+    "to": "accepted",
+    "rows": 208
+   },
+   {
+    "from": "accepted",
+    "to": "error_unverified",
+    "rows": 184
+   },
+   {
+    "from": "error_unverified",
+    "to": "blocked_unverified",
+    "rows": 153
+   },
+   {
+    "from": "rejected_claimed_not_found",
+    "to": "error_unverified",
+    "rows": 133
+   },
+   {
+    "from": "error_unverified",
+    "to": "rejected_claimed_weak_mention",
+    "rows": 42
+   },
+   {
+    "from": "rejected_claimed_weak_mention",
+    "to": "error_unverified",
+    "rows": 18
+   },
+   {
+    "from": "rejected_claimed_not_found",
+    "to": "blocked_unverified",
+    "rows": 18
+   },
+   {
+    "from": "rejected_claimed_not_found",
+    "to": "accepted",
+    "rows": 11
+   },
+   {
+    "from": "accepted",
+    "to": "rejected_claimed_not_found",
+    "rows": 7
+   },
+   {
+    "from": "accepted",
+    "to": "blocked_unverified",
+    "rows": 6
+   },
+   {
+    "from": "rejected_claimed_weak_mention",
+    "to": "rejected_claimed_not_found",
+    "rows": 4
+   },
+   {
+    "from": "rejected_claimed_weak_mention",
+    "to": "blocked_unverified",
+    "rows": 3
+   },
+   {
+    "from": "rejected_claimed_weak_mention",
+    "to": "accepted",
+    "rows": 1
+   },
+   {
+    "from": "accepted",
+    "to": "rejected_claimed_weak_mention",
+    "rows": 1
+   },
+   {
+    "from": "error_unverified",
+    "to": "rejected_unclaimed_weak_mention",
+    "rows": 1
+   },
+   {
+    "from": "error_unverified",
+    "to": "rejected_unclaimed_profile_match",
+    "rows": 1
+   }
+  ],
+  "receipt_gate": {
+   "missing_claim_receipt": 0,
+   "accepted_missing_receipt": 0,
+   "bad_split": 0
+  }
+ },
+ "combined_accepted_input": 7390,
+ "multiuser_summary": {
+  "targets": 14217,
+  "tested": 14217,
+  "outcomes": {
+   "no_alternate_match": 12204,
+   "rescue_blocked_or_error": 1726,
+   "accepted_after_multiuser_rescue": 266,
+   "unconfirmed_control_blocked_or_error": 20,
+   "rejected_control_fired": 1
+  },
+  "accepted_total_after_rescue": 266,
+  "accepted_new_merge_eligible": 206,
+  "alternatives_tried_histogram": {
+   "0": 2,
+   "2": 12933,
+   "1": 1282
+  },
+  "controls_coverage": {
+   "2": 287
+  },
+  "accepted_examples": [
+   {
+    "name": "GitHubGist",
+    "handle": "adam",
+    "template": "https://gist.github.com/{u}"
+   },
+   {
+    "name": "Pinterest",
+    "handle": "alex",
+    "template": "https://www.pinterest.com/{u}/"
+   },
+   {
+    "name": "HabrCareer",
+    "handle": "admin",
+    "template": "https://career.habr.com/{u}"
+   },
+   {
+    "name": "Dribbble",
+    "handle": "alex",
+    "template": "https://dribbble.com/{u}"
+   },
+   {
+    "name": "TradingView",
+    "handle": "admin",
+    "template": "https://www.tradingview.com/u/{u}"
+   },
+   {
+    "name": "WikimapiaSearch",
+    "handle": "admin",
+    "template": "https://wikimapia.org/user/tools/users_rating/?username={u}"
+   },
+   {
+    "name": "cyber.harvard.edu",
+    "handle": "alex",
+    "template": "https://cyber.harvard.edu/people/{u}"
+   },
+   {
+    "name": "LiveInternet",
+    "handle": "admin",
+    "template": "https://www.liveinternet.ru/users/{u}/profile"
+   },
+   {
+    "name": "DailyKos",
+    "handle": "alex",
+    "template": "https://www.dailykos.com/user/{u}"
+   },
+   {
+    "name": "F-droid",
+    "handle": "alex",
+    "template": "https://forum.f-droid.org/u/{u}"
+   },
+   {
+    "name": "Kompasiana",
+    "handle": "admin",
+    "template": "https://www.kompasiana.com/{u}"
+   },
+   {
+    "name": "Tweakers",
+    "handle": "alex",
+    "template": "https://tweakers.net/gallery/{u}/"
+   },
+   {
+    "name": "Clubhouse",
+    "handle": "alex",
+    "template": "https://www.clubhouse.com/@{u}"
+   },
+   {
+    "name": "Codechef",
+    "handle": "admin",
+    "template": "https://www.codechef.com/users/{u}"
+   },
+   {
+    "name": "Hot UKdeals",
+    "handle": "admin",
+    "template": "https://www.hotukdeals.com/profile/{u}"
+   },
+   {
+    "name": "Hoobly",
+    "handle": "admin",
+    "template": "https://www.hoobly.com/u/{u}"
+   },
+   {
+    "name": "Rappad",
+    "handle": "alex",
+    "template": "https://www.rappad.co/users/{u}"
+   },
+   {
+    "name": "Skyblock",
+    "handle": "adam",
+    "template": "https://skyblock.net/members/?username={u}"
+   },
+   {
+    "name": "freelance.ru",
+    "handle": "admin",
+    "template": "https://freelance.ru/{u}/"
+   },
+   {
+    "name": "lightstalking.com",
+    "handle": "admin",
+    "template": "https://www.lightstalking.com/author/{u}/"
+   }
+  ]
+ },
+ "audit_summary": {
+  "targets": 15400,
+  "tested": 15400,
+  "consistent": 14357,
+  "conflicts": 1043,
+  "audit_taxonomy_counts": {
+   "rejected_claimed_not_found": 6140,
+   "error_unverified": 2840,
+   "accepted": 4744,
+   "rejected_claimed_weak_mention": 1486,
+   "blocked_unverified": 180,
+   "rejected_unclaimed_profile_match": 6,
+   "rejected_unclaimed_weak_mention": 4
+  },
+  "original_taxonomy_counts": {
+   "rejected_claimed_not_found": 6039,
+   "error_unverified": 3162,
+   "accepted": 4722,
+   "rejected_claimed_weak_mention": 1469,
+   "rejected_unclaimed_profile_match": 5,
+   "rejected_unclaimed_weak_mention": 3
+  },
+  "conflicts_to_accepted": [
+   "TradingView",
+   "Shazoo",
+   "mql5.com",
+   "friendica.myportal.social",
+   "forum.pyth.network",
+   "git.bitmessage.org",
+   "git.2ki.xyz",
+   "social.rjp.is",
+   "dev.tildefriends.net",
+   "community.tari.com",
+   "nightly.fedibird.com",
+   "forums.furiosa.ai",
+   "git.afpy.org",
+   "git.cons.io",
+   "git.ardour.org",
+   "ask.taosdata.com",
+   "git.batsense.net",
+   "animebathscenewiki.com",
+   "www.setegalo.com.br",
+   "mercedesgls.com",
+   "mercedesbenzslc.com",
+   "coinciforum.com",
+   "forgejo.it",
+   "pixelmagicforum.com",
+   "matricepilots.com",
+   "8cubes.com",
+   "gunesforum.com",
+   "timdaily.vn",
+   "thedigitaltheater.com/forums",
+   "bbarlock.com/index.php",
+   "imgs.asia",
+   "git-eng.ukwms.ac.id",
+   "git.ritchiecunningham.co.uk",
+   "drupal.it",
+   "kolodischi.by",
+   "myhorse.pl",
+   "forum.neverlose.cc",
+   "caosvima.vip",
+   "es.gtainside.com",
+   "noorgram.ir",
+   "deadlockskins.gg",
+   "bkk.social",
+   "btrack.org",
+   "oj.codedream.edu.vn",
+   "s6.vkurse.info",
+   "schlechtewitze.com",
+   "sadomaso.com",
+   "xmrbazaar.com",
+   "pelletkachelforum.nl",
+   "forum.spyhub.tv",
+   "wildkittys.com",
+   "18comix.org",
+   "harpy.chat",
+   "101weiqi.com",
+   "genealog.cl",
+   "cardmine.io",
+   "mxb-mods.com",
+   "pesarotrekking.it/forum-sentieri",
+   "community.seotoolsforexcel.com",
+   "discuss.coinpanda.io",
+   "discuss.clausebase.com",
+   "crucible.hubbe.net",
+   "forum.liquidinstruments.com",
+   "forum.musesframework.io",
+   "forum.spyshelter.com",
+   "forum.mucizebebek.app",
+   "forum.woosmap.com",
+   "forum.wadenaham.org",
+   "itosm.com",
+   "forum.spirecta.se",
+   "forum.hamalert.org",
+   "forum.hamedsaghafi.com",
+   "forum.orgones.co.uk",
+   "forum.arrlstx.org",
+   "forum.miralouaero.com",
+   "forum.emperorservers.com",
+   "forum.rose.org",
+   "gamezerlegends.com/forum",
+   "forum.allnet.vn",
+   "forum.b-mart.vn",
+   "gnz.is",
+   "fuckseo.biz",
+   "hayagan.net",
+   "kamaz-forum.ru",
+   "neosmart.net/forums",
+   "sphynxlair.com/community",
+   "thovui.net",
+   "wm9.net",
+   "uaz-off-road.ru",
+   "virusphoto.com/forum-photo",
+   "validmarket.io",
+   "ford-kuga-2.ru",
+   "windows-forum.com/forum",
+   "nexus-rp.ru",
+   "tokenforum.ru",
+   "urologforum.ru",
+   "vietdam.one",
+   "skydiverforum.com",
+   "theaterforum.com",
+   "foundersclick.com",
+   "mafia-game.ru/forum",
+   "mojpieknyogrod.pl",
+   "lxs.net",
+   "playtopia.fr",
+   "twojaoferta.com.pl",
+   "bredest.com",
+   "lixow.com",
+   "modtale.net",
+   "naebula.app",
+   "uwagiszkolne.pl",
+   "fikran.com",
+   "my.desktopnexus.com",
+   "perfectstock.ru",
+   "roguedepot.com",
+   "parentplaza.nl",
+   "lifelineon.com",
+   "onglitch.com",
+   "gabumbi.com",
+   "skipper18.com",
+   "magma.com",
+   "doodleaddicts.com",
+   "nightmistlegacy.com",
+   "mymentor.life",
+   "onlinepianoteachers.com",
+   "hamotte.com",
+   "dietpi.com",
+   "funsubstance.com",
+   "fleeped.com",
+   "nasoloda.club",
+   "lesla.com",
+   "theomnibuzz.com",
+   "adsfare.com",
+   "msoms.net",
+   "members.foothub.events",
+   "community.hardairmagazine.com",
+   "scifi.sk",
+   "cityliferp.net",
+   "egopvp.com",
+   "somporka.com",
+   "just2craft.fr",
+   "connect.symfony.com",
+   "erdos.sdslabs.co",
+   "scoreboss.io",
+   "yavendras.com",
+   "morethanfanz.com",
+   "airguns-srbija.com",
+   "community.h.ki",
+   "xcp-ng.org",
+   "audiotool.com",
+   "faceparty.com",
+   "clawdboard.ai",
+   "cosmicjs.com",
+   "dreamchimney.com",
+   "mifaz.de",
+   "muslate.com",
+   "citymania.org",
+   "coaster.cloud",
+   "buziak.de",
+   "xe360.com",
+   "colosseum.com",
+   "campercontact.com",
+   "foroseguros.net",
+   "otzaria.org",
+   "canadianbookclubs.com",
+   "genoqs.net",
+   "transformers.kyiv.ua",
+   "ideologist.eu",
+   "giants365.com",
+   "logical-invest.com",
+   "challengeallideas.com",
+   "tabletopforum.com",
+   "filmschool.org",
+   "b2011.drupalcamp.ro",
+   "forums.bwzone.eu",
+   "pocketearth.com",
+   "readmultiplex.com",
+   "cyber.comolho.com",
+   "silentselene.net",
+   "Luma",
+   "forum.ircam.fr",
+   "minipozyczka.com.pl",
+   "compmatphys.org",
+   "hyperfinecourse.org",
+   "hebrewcatholic.net",
+   "rockclass101.com",
+   "urbanherbology.org",
+   "warriorscentral.com",
+   "propertyinvesting.com",
+   "kissandtellmagazine.com",
+   "wperp.com",
+   "njudge.hu",
+   "fontplanet.com",
+   "causemoteur.com",
+   "Hypothesis",
+   "egun.de",
+   "ixbir.net",
+   "nokenny.co",
+   "olx.ba",
+   "omnis.net",
+   "ourairports.com",
+   "pathology.thinky.gg",
+   "pavon.kz",
+   "platinumessays.com",
+   "crestlinesoaring.org",
+   "playmit.com",
+   "support.quizandsurveymaster.com",
+   "llvm-gcc-renesas.com",
+   "crashteamranking.com",
+   "myskymap.com",
+   "pt.essays.club",
+   "uradmonitor.com",
+   "evgezmesi.com",
+   "nycdh.org",
+   "picgrin.com",
+   "gaytalk.net",
+   "inibudi.org",
+   "pawbly.com",
+   "puredhamma.net",
+   "optiwelt.com",
+   "daily.dev"
+  ],
+  "accepted_conflicts_away": [
+   "Discuss.Elastic.co",
+   "Pikabu",
+   "forum.entropiauniverse.com",
+   "ttrpbc.com",
+   "f1-forum.fi",
+   "startrek.website",
+   "pokepedia.fr",
+   "fr.nvcwiki.com",
+   "aw-wiki.de",
+   "haritonov.wiki",
+   "discuss.huggingface.co",
+   "forumosa-12829.kxcdn.com",
+   "social.woefdram.nl",
+   "zalicz.net",
+   "foundsf.org",
+   "farga.exo.cat",
+   "gitlab.uema.br",
+   "indieweb.org",
+   "git.dragonchain.com",
+   "developer-forum.veeqo.com",
+   "devforum.kaia.io",
+   "discuss.villagekit.com",
+   "capa9.net",
+   "danskeakvarier.dk",
+   "community.stationpc.com",
+   "community.uxer.ai",
+   "comunidad.civio.es",
+   "community.rejoined.de",
+   "community.serento.app",
+   "delphinqa.ling.washington.edu",
+   "discuss.mobilint.com",
+   "enhancednation.co",
+   "discuss.mirack.app",
+   "discourse.getcockpit.com",
+   "discourse.kroko.jp",
+   "consultdomain.de",
+   "cogonline.net",
+   "community.swedron.se",
+   "delft.city",
+   "discourse.caos-international.org",
+   "community.rubikpi.ai",
+   "etabyazilim.com",
+   "efsanecuma.net",
+   "discuss.panzerdragoonlegacy.com",
+   "fccsw-forum.web.cern.ch",
+   "fairtechforum.com",
+   "discourse.jabref.org",
+   "governance.omniacsdao.xyz",
+   "luanti.forum.cosoc.cn",
+   "geely-coolray-club.ru",
+   "tom.moe",
+   "miku66ccff.freeflarum.com",
+   "lowendai.com",
+   "laguaridaretro.com",
+   "guncelsaglikhaber.com",
+   "warthunder.tr",
+   "tokenae.com",
+   "swi-prolog.discourse.group",
+   "guildai.org",
+   "fusionauth.io/community/forum",
+   "hisardepolama.com",
+   "golfgtiforum.nl/portal",
+   "osarena.org",
+   "lilypond.community",
+   "gorod-spb.wixom.ru",
+   "openhealthhub.org",
+   "arba-amot.ovh",
+   "support.sweetpproductions.com",
+   "community.swimstandards.com",
+   "hamusicay.com",
+   "forum.easy-english-study.com",
+   "platforma.slovensko.digital",
+   "actisense.com",
+   "xpeng-fahrer.de",
+   "winraid.level1techs.com",
+   "efelsefe.com",
+   "hhportal.net",
+   "cocoaoc.org/members",
+   "bimuni.com",
+   "berezenki.ru",
+   "metadaten.community",
+   "git.eeqj.de",
+   "git.zhangdeman.cn",
+   "wiki.mamedev.org",
+   "urbanbixi.com",
+   "moottoripyora.org",
+   "newmitbbs.com",
+   "forum.espuino.de",
+   "catholique.god.pub",
+   "discuss.practitest.com",
+   "forum.openathletics.net",
+   "discourse.project-emerse.org",
+   "forum.neuefische.de",
+   "forum.johnnydecimal.com",
+   "forum.nime.org",
+   "forum.immigrantinvestor.tw",
+   "forum.paramate.trinckle.com",
+   "forum.olinfo.it",
+   "forum.leapslabs.com",
+   "forum.karfekr.ir",
+   "forum.longplay.games",
+   "forum.mybotshop.de",
+   "forum.everlook.org",
+   "forum.exbackpermanently.com",
+   "feuniverse.us",
+   "dungeondive.quest",
+   "discourse.pcgerente.com",
+   "forum.mappily.info",
+   "forum.macel.ch",
+   "forum.makes-hacks-hip.de",
+   "discourse.opengeosys.org",
+   "forum.mittelalter.digital",
+   "forum.mavichelp.com",
+   "discuss.legacysurvey.org",
+   "forum.meshat.se",
+   "forum.needle.tools",
+   "discourse.karaokes.moe",
+   "discourse.voss.earth",
+   "forum.polyversemusic.com",
+   "forum.poeledemasse.org",
+   "forum.fivefilters.org",
+   "forum.kodecrush.com",
+   "discourse.pumas.ai",
+   "discourse.orthanc-server.org",
+   "discourse.openmixerproject.de",
+   "forum.retipster.com",
+   "forum.aspose.app",
+   "forum.reflexion-rfx.com",
+   "forum.redbee.se",
+   "forum.readonlyrest.com",
+   "forum.queerpoint.net",
+   "forum.coastsider.com",
+   "forum.chameleoncloud.org",
+   "forum.rmvr.com",
+   "forum.ro",
+   "forum.rftw.us",
+   "forum.communecarte.org",
+   "forum.dimagi.com",
+   "forum.docgb.org",
+   "forum.eolevent.eu",
+   "forum.creamontblanc.org",
+   "elabtalk.com",
+   "forum.owlofsogang.com",
+   "discussion.ambridgereporter.org.uk",
+   "forum.nourity.org",
+   "evolver.bio",
+   "discuss.gnomad.broadinstitute.org",
+   "forum.novacura.com",
+   "forum.dmx.berlin",
+   "forum.rhino3d.com.cn",
+   "forum-ru.crossout.net",
+   "forum.4specs.com",
+   "forum.aitv.gg",
+   "japan-forum.nl",
+   "discourse.cmake.org",
+   "discourse.itk.org",
+   "asienforum.com",
+   "dissocial.duckdns.org",
+   "fezanur.com",
+   "leakimedia.com",
+   "heroscapers.com",
+   "anscenter.ddns.net",
+   "forum.deutsche-alzheimer.de",
+   "thesimscc.ru",
+   "communities.from-below.net",
+   "nghiencuuquocte.org/forums",
+   "avforum.no/forum",
+   "bishopwilkins.co.uk",
+   "themelogi.com/tickets",
+   "missiondna.org",
+   "mishkatwp.com",
+   "eventualidades.net/forums",
+   "wissen-digital.de",
+   "emc.wiki",
+   "bbs.romman.com",
+   "jzq5.cn",
+   "ysxy.myubbs.com",
+   "freehot.net",
+   "lockimage.com",
+   "dev.develicious.de",
+   "demcra.com",
+   "inkppl.com",
+   "adventofchess.com",
+   "theracingforum.co.uk",
+   "anilibria.fun",
+   "nocteller.com",
+   "hunterfashioncommission.com",
+   "cartoonpornvids.com",
+   "simplerockets.com",
+   "shareae.org",
+   "gamecax.com",
+   "ggtradegame.com",
+   "dungeonfog.com",
+   "uachan.top",
+   "archiv.manjaro-forum.de",
+   "fistful-of-leone.com/forums",
+   "startrek.44thfleet.com",
+   "tfcnet.alloforum.com"
+  ]
+ },
+ "hard_phase_summary": {
+  "total_untestable": 646,
+  "hard_phase_eligible": 645,
+  "attempted": 645,
+  "structurally_untestable": 1,
+  "structurally_untestable_names": [
+   "Byond"
+  ],
+  "accepted_total": 104,
+  "accepted_new_merge_eligible": 98,
+  "outcomes": {
+   "error_unverified": 59,
+   "rejected": 407,
+   "blocked_unverified": 75,
+   "accepted": 104
+  },
+  "summary_file": {
+   "total_untestable_entries": 646,
+   "by_reason": {
+    "unsupported_identifier_type": 25,
+    "no_username_placeholder": 4,
+    "non_get_request_method": 10,
+    "test_handle_outside_ominis_charset": 595,
+    "regex_check_rejects_test_handle": 4,
+    "relative_url_without_main": 7,
+    "missing_test_usernames": 1
+   },
+   "attempted": 645,
+   "accepted_total": 104,
+   "accepted_new_merge_eligible": 98,
+   "outcomes": {
+    "rejected": 407,
+    "error_unverified": 59,
+    "blocked_unverified": 75,
+    "not_attempted": 1,
+    "accepted": 104
+   },
+   "by_reason_results": {
+    "missing_test_usernames": {
+     "not_attempted": 1
+    },
+    "no_username_placeholder": {
+     "rejected": 2,
+     "blocked_unverified": 2
+    },
+    "non_get_request_method": {
+     "rejected": 6,
+     "blocked_unverified": 3,
+     "accepted": 1
+    },
+    "regex_check_rejects_test_handle": {
+     "rejected": 1,
+     "blocked_unverified": 2,
+     "accepted": 1
+    },
+    "relative_url_without_main": {
+     "error_unverified": 5,
+     "blocked_unverified": 1,
+     "rejected": 1
+    },
+    "test_handle_outside_ominis_charset": {
+     "rejected": 378,
+     "error_unverified": 53,
+     "blocked_unverified": 63,
+     "accepted": 101
+    },
+    "unsupported_identifier_type": {
+     "rejected": 19,
+     "error_unverified": 1,
+     "blocked_unverified": 4,
+     "accepted": 1
+    }
+   }
+  }
+ },
+ "validation_results_final_csv": "C:\\Users\\zerop\\AppData\\Local\\Temp\\opencode\\maigret_validation_results_final.csv",
+ "accepted_final_input_json": "C:\\Users\\zerop\\AppData\\Local\\Temp\\opencode\\maigret_accepted_final_input.json"
+}

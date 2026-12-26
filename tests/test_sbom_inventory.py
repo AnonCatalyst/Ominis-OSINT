@@ -53,7 +53,7 @@ def test_manifest_sbom_counts_are_reproducible_and_match_docs():
 
 
 def test_help_menu_document_has_real_screenshots():
-    assert __version__ == "1.6.5"
+    assert __version__ == "1.6.6"
     doc = (ROOT / "docs" / "HELP_MENU.md").read_text(encoding="utf-8")
     for name in ("help-menu-1.6.5.png", "help-menu-search-1.6.5.png",
                  "help-menu-plain-1.6.5.png", "help-menu-styled.png",

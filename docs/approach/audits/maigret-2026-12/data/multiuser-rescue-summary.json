@@ -1,0 +1,123 @@
+{
+ "targets": 14217,
+ "tested": 14217,
+ "outcomes": {
+  "no_alternate_match": 12204,
+  "rescue_blocked_or_error": 1726,
+  "accepted_after_multiuser_rescue": 266,
+  "unconfirmed_control_blocked_or_error": 20,
+  "rejected_control_fired": 1
+ },
+ "accepted_total_after_rescue": 266,
+ "accepted_new_merge_eligible": 206,
+ "alternatives_tried_histogram": {
+  "0": 2,
+  "2": 12933,
+  "1": 1282
+ },
+ "controls_coverage": {
+  "2": 287
+ },
+ "accepted_examples": [
+  {
+   "name": "GitHubGist",
+   "handle": "adam",
+   "template": "https://gist.github.com/{u}"
+  },
+  {
+   "name": "Pinterest",
+   "handle": "alex",
+   "template": "https://www.pinterest.com/{u}/"
+  },
+  {
+   "name": "HabrCareer",
+   "handle": "admin",
+   "template": "https://career.habr.com/{u}"
+  },
+  {
+   "name": "Dribbble",
+   "handle": "alex",
+   "template": "https://dribbble.com/{u}"
+  },
+  {
+   "name": "TradingView",
+   "handle": "admin",
+   "template": "https://www.tradingview.com/u/{u}"
+  },
+  {
+   "name": "WikimapiaSearch",
+   "handle": "admin",
+   "template": "https://wikimapia.org/user/tools/users_rating/?username={u}"
+  },
+  {
+   "name": "cyber.harvard.edu",
+   "handle": "alex",
+   "template": "https://cyber.harvard.edu/people/{u}"
+  },
+  {
+   "name": "LiveInternet",
+   "handle": "admin",
+   "template": "https://www.liveinternet.ru/users/{u}/profile"
+  },
+  {
+   "name": "DailyKos",
+   "handle": "alex",
+   "template": "https://www.dailykos.com/user/{u}"
+  },
+  {
+   "name": "F-droid",
+   "handle": "alex",
+   "template": "https://forum.f-droid.org/u/{u}"
+  },
+  {
+   "name": "Kompasiana",
+   "handle": "admin",
+   "template": "https://www.kompasiana.com/{u}"
+  },
+  {
+   "name": "Tweakers",
+   "handle": "alex",
+   "template": "https://tweakers.net/gallery/{u}/"
+  },
+  {
+   "name": "Clubhouse",
+   "handle": "alex",
+   "template": "https://www.clubhouse.com/@{u}"
+  },
+  {
+   "name": "Codechef",
+   "handle": "admin",
+   "template": "https://www.codechef.com/users/{u}"
+  },
+  {
+   "name": "Hot UKdeals",
+   "handle": "admin",
+   "template": "https://www.hotukdeals.com/profile/{u}"
+  },
+  {
+   "name": "Hoobly",
+   "handle": "admin",
+   "template": "https://www.hoobly.com/u/{u}"
+  },
+  {
+   "name": "Rappad",
+   "handle": "alex",
+   "template": "https://www.rappad.co/users/{u}"
+  },
+  {
+   "name": "Skyblock",
+   "handle": "adam",
+   "template": "https://skyblock.net/members/?username={u}"
+  },
+  {
+   "name": "freelance.ru",
+   "handle": "admin",
+   "template": "https://freelance.ru/{u}/"
+  },
+  {
+   "name": "lightstalking.com",
+   "handle": "admin",
+   "template": "https://www.lightstalking.com/author/{u}/"
+  }
+ ]
+}

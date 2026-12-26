@@ -6,7 +6,7 @@ not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
 - Workstation version: **1.1.0**
-- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.5** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
+- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.6** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -42,7 +42,7 @@ SHA-256 digests for every release asset are published with the release.
 | Mode | What it does |
 |---|---|
 | **Web search** | Scrapes DuckDuckGo and Bing locally, or calls SerpBase when a key is set. Results are canonicalised, and profiles are detected from URLs plus the page evidence collected by the inspection pass. |
-| **Username** | Live identity-verification pipeline: checks 5,110 platform sources over HTTPS (with optional reliable-only/platform/category filters), queries DuckDuckGo+Bing concurrently, deduplicates URLs, inspects the top result pages, extracts full profile metadata (display name, bio, avatar, user ID, followers/following, join date, location, links, emails) and rejects soft-404s, login/search/placeholder/app-shell false positives. |
+| **Username** | Live identity-verification pipeline: checks 12,500 platform sources over HTTPS (with optional reliable-only/platform/category filters), queries DuckDuckGo+Bing concurrently, deduplicates URLs, inspects the top result pages, extracts full profile metadata (display name, bio, avatar, user ID, followers/following, join date, location, links, emails) and rejects soft-404s, login/search/placeholder/app-shell false positives. |
 | **StyxNet** | Sends one request to WinterGate's engine pool. Organic results and candidate profiles come back together. Candidate confidence is capped until you open the profile. |
 
 StyxNet replaces the local engines for that run and falls back to them if the
@@ -143,7 +143,7 @@ the client are reported as errors, not matches.
 The **Username check** panel exposes the live identity-verification pipeline:
 
 - **Reliable curated sources only** limits the check to the curated reliable
-  platform set for faster runs; leave unchecked to sweep the full 5,110-source
+  platform set for faster runs; leave unchecked to sweep the full 12,500-source
   catalog.
 - **Platform filter** (comma-separated names or hosts, e.g. `github, x.com`)
   and **Category filter** (e.g. `dev, social`) narrow the catalog.

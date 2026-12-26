@@ -24,7 +24,7 @@ simple checkers can stop at capture and mistake a raw observation
 is already a conclusion.
 
 Ominis-OSINT makes signal identification a first-class layer shared by both
-username lanes - the 5,110-source platform catalog check and the live
+username lanes - the 12,500-source platform catalog check and the live
 dual-engine search pipeline with page-evidence inspection.
 
 ## 2. The two signal layers in Ominis-OSINT

@@ -175,7 +175,7 @@ class CasePanel(QFrame):
         self.username_reliable.setChecked(False)
         self.username_reliable.setToolTip(
             "Check only the curated reliable platform set instead of the "
-            "full 5,000+ source catalog.")
+            "full 12,500 source catalog.")
         username_layout.addWidget(self.username_reliable)
         self.username_platforms = QLineEdit()
         self.username_platforms.setPlaceholderText("e.g. github, x.com")
@@ -301,7 +301,7 @@ class CasePanel(QFrame):
             widget.setEnabled(not is_username and self.date_toggle.isChecked())
         if is_username:
             self.engine_note.setText(
-                "Identity verification: 5,110 platform sources plus live "
+                "Identity verification: 12,500 platform sources plus live "
                 "search and page-evidence inspection.")
         elif is_styxnet:
             self.engine_note.setText("One request to the WinterGate pool.")
@@ -934,7 +934,7 @@ class AboutDialog(QDialog):
             "A native Windows investigation desk for the Ominis OSINT "
             "Identity Verification Engine. This is a real Qt window "
             "application, not a browser page. Search the public web, verify "
-            "usernames across 5,110 platform sources with live page-evidence "
+            "usernames across 12,500 platform sources with live page-evidence "
             "inspection and profile metadata, or query WinterGate's StyxNet "
             "pool without leaving one window.")
         body.setWordWrap(True)

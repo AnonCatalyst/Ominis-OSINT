@@ -1,13 +1,13 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.5)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.6)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
 
 **Ominis-OSINT has evolved from its original "Web Hunter" form into a full
 Identity Verification Engine.** It started as a helper for finding online
-mentions of a query. Today it verifies usernames and profiles across 5,000+
+mentions of a query. Today it verifies usernames and profiles across 12,500+
 sources, inspects the pages themselves as evidence, extracts structured profile
 metadata, cross-checks results through a dual-engine live-search pipeline,
 correlates findings in investigation cases, and integrates with StyxNet. It
@@ -30,10 +30,20 @@ blocked or errored. Third-party sites change their markup, access controls and
 anti-bot behaviour frequently; signals describe the inspected response at
 fetch time and are not a guarantee about an account or a person.
 
-- **Platform catalog:** the shipped catalog lists 5,110 sources. Availability,
+- **Platform catalog:** the shipped catalog lists 12,500 sources:
+  5,110 from the StyxNet-derived catalog plus 7,390 entries that passed the
+  evidence-first validation of the 25 December 2026 Maigret database
+  ([study](docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md), [PDF](docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.pdf),
+  [data and negative dataset](docs/approach/audits/maigret-2026-12/README.md)). Availability,
   markup and validation outcomes vary by site and change over time. Validation
   rules and regression tests are development checks, not a warranty of zero
   false positives.
+- **Coverage is not verification.** The same audit ran every testable entry of
+  the 30,130-entry Maigret snapshot through the two-handle evidence-first
+  protocol: 7,825 of 29,484 testable entries were accepted
+  (26.5%; 7,559 primary + 266 after
+  multi-username rescue), 7,390 new templates were merged, and the rest are
+  published with their discard reasons plus a separate negative dataset.
 - **Five result states:** `profile_match`, `weak_mention`, `not_found`,
   `blocked`, `error`, each with a detail explaining why.
 - **Page checks:** soft-404s, embedded missing state, login/search walls,
@@ -119,7 +129,7 @@ and the plain-text transcript are in
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.5 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.8.1 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token`.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.6 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.8.1 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token`.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
@@ -142,9 +152,9 @@ How each capture was produced: [`docs/captures/README.md`](docs/captures/README.
 A separate desktop product for Windows: a native **Qt window application**, not
 a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
-across 5,110 sources, profile metadata inspection, and StyxNet.
+across 12,500 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.5**
+- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.6**
 - Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
@@ -248,6 +258,7 @@ back to local engines on failure. Full details and troubleshooting:
 - Community/support: <https://discord.gg/Rh2mzmMjMp>
 - Issues: <https://github.com/AnonCatalyst/Ominis-OSINT/issues>
 - Changelog: [docs/changelog/CHANGELOG.md](docs/changelog/CHANGELOG.md)
+- Maigret 2026-12 validation study: [report](docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md) | [PDF](docs/approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.pdf) | [data + negative dataset](docs/approach/audits/maigret-2026-12/README.md)
 
 ## Try it from GitHub Actions
 
@@ -293,7 +304,7 @@ directory a report is written to.
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
 - [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
-  counts (87 packages + 41 action refs = 128 at 1.6.5) and the 24/25/128 history.
+  counts (87 packages + 41 action refs = 128 at 1.6.5–1.6.6) and the 24/25/128 history.
 - [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
   upstream licence metadata for every package component and workflow action
   reference, with classifier-only or missing PyPI fields recorded explicitly
@@ -348,7 +359,7 @@ ominis_src/
   config.py            settings, environment, proxy files
   engines.py           DuckDuckGo, Bing, SerpBase, parsers
   search.py            orchestration, de-duplication, reports
-  username.py          identity verification lane + 5,110-source catalog
+  username.py          identity verification lane + 12,500-source catalog
   validation.py        shared false-positive validation brain
   pfp.py               profile-picture classification/verification
   email_intel.py       email validation/classification/metadata
@@ -358,7 +369,7 @@ ominis_src/
   correlate.py         identity clusters and pivot extraction
   report.py            safe file names and writers
   report_writer.py     structured pipeline reports
-  platform_catalog.json  5,110-source platform catalog
+  platform_catalog.json  12,500-source platform catalog
   proxy_handler.py     opt-in harvesting and validation
   wizard.py            guided first run
   tools_handler.py     legacy scraping API (kept for compatibility)

@@ -1,0 +1,1897 @@
+[
+ {
+  "name": "dragon-quest.org",
+  "template": "https://dragon-quest.org/wiki/User:{u}",
+  "host": "dragon-quest.org",
+  "engine": "MediaWikiJson/w",
+  "check_type": "message",
+  "claimed": "Follower of Light",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "community.invvest.co",
+  "template": "https://community.invvest.co/u/{u}",
+  "host": "community.invvest.co",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "Sébastien_Koubar",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "finance",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "bbs.aosc.io",
+  "template": "https://bbs.aosc.io/u/{u}",
+  "host": "bbs.aosc.io",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "白铭骢",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forums.learnnatively.com",
+  "template": "https://forums.learnnatively.com/u/{u}",
+  "host": "forums.learnnatively.com",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "暁のルナ",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "zapf.wiki",
+  "template": "https://zapf.wiki/User:{u}",
+  "host": "zapf.wiki",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "FabianKandler (ZaPF-Auth)",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "wiki-brest.net",
+  "template": "http://www.wiki-brest.net/index.php/User:{u}",
+  "host": "www.wiki-brest.net",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "Kérébel",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "absurdopedia.wiki",
+  "template": "https://absurdopedia.wiki/User:{u}",
+  "host": "absurdopedia.wiki",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "Тэйтанка-птекила",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "wiki.mininuniver.ru",
+  "template": "https://wiki.mininuniver.ru/index.php/User:{u}",
+  "host": "wiki.mininuniver.ru",
+  "engine": "MediaWiki",
+  "check_type": "message",
+  "claimed": "Фатима",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "ru",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "da.scoutwiki.org",
+  "template": "https://da.scoutwiki.org/User:{u}",
+  "host": "da.scoutwiki.org",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "Jørgen",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "hobby",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "albailassan.com",
+  "template": "https://albailassan.com/members/?username={u}",
+  "host": "albailassan.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "آلبتول",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "zh.kcwiki.cn",
+  "template": "https://zh.kcwiki.cn/wiki/User:{u}",
+  "host": "zh.kcwiki.cn",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "天極虛玄",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "gaming",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "eincyclopedia.org",
+  "template": "https://eincyclopedia.org/wiki/User:{u}",
+  "host": "eincyclopedia.org",
+  "engine": "MediaWikiJson/w",
+  "check_type": "message",
+  "claimed": "קקון",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "il",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "carpfishing.ru",
+  "template": "https://carpfishing.ru:443/forum/members/?username={u}",
+  "host": "carpfishing.ru",
+  "engine": "",
+  "check_type": "message",
+  "claimed": "Наум3",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "hobby",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.tinyrack.net",
+  "template": "https://forum.tinyrack.net/u/{u}/summary",
+  "host": "forum.tinyrack.net",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "타이니랙",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "kr",
+   "tech"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "reactor.cc",
+  "template": "https://reactor.cc/user/{u}",
+  "host": "reactor.cc",
+  "engine": "",
+  "check_type": "message",
+  "claimed": "Пышь",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "links",
+   "social"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.yucts.com",
+  "template": "https://forum.yucts.com/members/?username={u}",
+  "host": "forum.yucts.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "叫舉璇Shisenn",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "discussion",
+   "forum",
+   "travel"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "bbs.sufe.me",
+  "template": "https://bbs.sufe.me/u/{u}/summary",
+  "host": "bbs.sufe.me",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "林青枫",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "discussion",
+   "education",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "stendustriforum.com",
+  "template": "https://stendustriforum.com/members/?username={u}",
+  "host": "stendustriforum.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Moderatör",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "professional",
+   "tr"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "privorot.club",
+  "template": "https://privorot.club/members/?username={u}",
+  "host": "privorot.club",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Синильга",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "esoteric",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "finsovet.top",
+  "template": "https://finsovet.top/members/?username={u}",
+  "host": "finsovet.top",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Биограф",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "f.prodelali.by",
+  "template": "https://f.prodelali.by/members/?username={u}",
+  "host": "f.prodelali.by",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Дед",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "by",
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "kafemistik.ru",
+  "template": "https://kafemistik.ru/members/?username={u}",
+  "host": "kafemistik.ru",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Леший",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "panelium.com.tr",
+  "template": "https://panelium.com.tr/members/?username={u}",
+  "host": "panelium.com.tr",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "DünyaBot",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "tr"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "tiklaindir.in",
+  "template": "https://tiklaindir.in/members/?username={u}",
+  "host": "tiklaindir.in",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "YerdenYüksek",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "in",
+   "tr"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.esrplan.ru",
+  "template": "https://forum.esrplan.ru/user/{u}",
+  "host": "forum.esrplan.ru",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "молли",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "russiantaste.com/forums",
+  "template": "https://russiantaste.com/forums/members/?username={u}",
+  "host": "russiantaste.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Танька",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "hobby",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "foroact.com",
+  "template": "https://foroact.com/members/?username={u}",
+  "host": "foroact.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Julián",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "es",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "waihui8.biz",
+  "template": "https://waihui8.biz/members/?username={u}",
+  "host": "waihui8.biz",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "茉莉的莉",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "volvocars.club",
+  "template": "https://volvocars.club/members/?username={u}",
+  "host": "volvocars.club",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Алекс37",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum-x.com",
+  "template": "https://forum-x.com/forum/members/?username={u}",
+  "host": "forum-x.com",
+  "engine": "",
+  "check_type": "message",
+  "claimed": "Денис",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "business",
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "spurscommunity.co.uk",
+  "template": "https://spurscommunity.co.uk/members/?username={u}",
+  "host": "spurscommunity.co.uk",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Archibald&Crooks",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "gb"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "dembuon.vn",
+  "template": "https://dembuon.vn/members/?username={u}",
+  "host": "dembuon.vn",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Azura Nguyễn",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "vn"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "massagevua.net",
+  "template": "https://massagevua.net/members/?username={u}",
+  "host": "massagevua.net",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Bé Sol",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "schnullerfamilie.de",
+  "template": "https://schnullerfamilie.de/members/?username={u}",
+  "host": "schnullerfamilie.de",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Schäfchen",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "de",
+   "discussion",
+   "forum",
+   "social"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "foro.autoescala.net",
+  "template": "https://foro.autoescala.net/members/?username={u}",
+  "host": "foro.autoescala.net",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Carlos Martinez",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "docraft.cn",
+  "template": "https://docraft.cn/members/?username={u}",
+  "host": "docraft.cn",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "秋叶原市官方",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "3rabnaar.com",
+  "template": "https://3rabnaar.com/members/?username={u}",
+  "host": "3rabnaar.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "الملكة فاطمه",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "alsh3er.com/vb",
+  "template": "https://alsh3er.com/vb/members/?username={u}",
+  "host": "alsh3er.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "الشاعر",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.sk.forgeofempires.com",
+  "template": "https://forum.sk.forgeofempires.com/members/?username={u}",
+  "host": "forum.sk.forgeofempires.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Big boss cz",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "ausflugstipps-forum.de",
+  "template": "https://ausflugstipps-forum.de/members/?username={u}",
+  "host": "ausflugstipps-forum.de",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Bruder Jonas",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "de",
+   "discussion",
+   "forum",
+   "travel"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.the-west.hu",
+  "template": "https://forum.the-west.hu/members/?username={u}",
+  "host": "forum.the-west.hu",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "-Lótusz-",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "hu"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "tr.forum.tribalwars2.com",
+  "template": "https://tr.forum.tribalwars2.com/members/?username={u}",
+  "host": "tr.forum.tribalwars2.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Atilla Han",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.the-west.it",
+  "template": "https://forum.the-west.it/members/?username={u}",
+  "host": "forum.the-west.it",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "John Perrett",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "it"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "kfzls.com",
+  "template": "https://www.kfzls.com/home.php?mod=space&username={u}",
+  "host": "www.kfzls.com",
+  "engine": "",
+  "check_type": "message",
+  "claimed": "优享康康",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "enciclopediacolchaguina.cl",
+  "template": "https://enciclopediacolchaguina.cl/wiki/User:{u}",
+  "host": "enciclopediacolchaguina.cl",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "Diego Grez",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cl",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "wiki.simland.world",
+  "template": "https://wiki.simland.world/User:{u}",
+  "host": "wiki.simland.world",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "L'EMPERATOR12",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "wiki.lackschuh-power.de",
+  "template": "https://wiki.lackschuh-power.de/index.php?title=User:{u}",
+  "host": "wiki.lackschuh-power.de",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "Ayatollah Choleri",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "de",
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "ejwiki.org",
+  "template": "https://ejwiki.org/index.php/User:{u}",
+  "host": "ejwiki.org",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "Л.Гроервейдл",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "wiki3.railml.org",
+  "template": "https://wiki3.railml.org/wiki/User:{u}",
+  "host": "wiki3.railml.org",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "RailML Coord Documentation",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "community.rosemarydoll.jp",
+  "template": "https://community.rosemarydoll.jp/u/{u}/summary",
+  "host": "community.rosemarydoll.jp",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "パンダマン",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "jp"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "catallaxia.org",
+  "template": "https://catallaxia.org/wiki/User:{u}",
+  "host": "catallaxia.org",
+  "engine": "MediaWikiJson",
+  "check_type": "message",
+  "claimed": "(=S=)",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "wiki"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "club.klerk.ru",
+  "template": "https://club.klerk.ru/u/{u}/summary",
+  "host": "club.klerk.ru",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "Над.К",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "rabota.forum",
+  "template": "https://rabota.forum/u/{u}/summary",
+  "host": "rabota.forum",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "Ева",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "loewenforum.de",
+  "template": "https://loewenforum.de/u/{u}/summary",
+  "host": "loewenforum.de",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "Sehlöwe",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "de",
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "rechavimzelaze.ovh",
+  "template": "https://rechavimzelaze.ovh/user/{u}",
+  "host": "rechavimzelaze.ovh",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "גיל",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.01studio.cc",
+  "template": "https://forum.01studio.cc/u/{u}/summary",
+  "host": "forum.01studio.cc",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "杰克船长",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "midageclub.com",
+  "template": "https://midageclub.com/user/{u}",
+  "host": "midageclub.com",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "浪子食家",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "yuan.sjtuguoxue.space",
+  "template": "https://yuan.sjtuguoxue.space/u/{u}/summary",
+  "host": "yuan.sjtuguoxue.space",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "昈旿昤昽",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.walnutpi.com",
+  "template": "https://forum.walnutpi.com/u/{u}/summary",
+  "host": "forum.walnutpi.com",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "杰克船长",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.benakel.org",
+  "template": "https://forum.benakel.org/user/{u}",
+  "host": "forum.benakel.org",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "צמיחה",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "dakotaforums.com/forum",
+  "template": "https://dakotaforums.com/forum/members/?username={u}",
+  "host": "dakotaforums.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "HolyToledo!",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "tbeeb.net",
+  "template": "https://tbeeb.net/members/?username={u}",
+  "host": "tbeeb.net",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Dr Hebaallah Ismail",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "qa.airiot.tech",
+  "template": "https://qa.airiot.tech/user/{u}",
+  "host": "qa.airiot.tech",
+  "engine": "",
+  "check_type": "status_code",
+  "claimed": "核桃酥",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "buxclab.ru",
+  "template": "https://buxclab.ru/members/?username={u}",
+  "host": "buxclab.ru",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Родион",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "bbs.gakuen.ac",
+  "template": "https://bbs.gakuen.ac/u/{u}/summary",
+  "host": "bbs.gakuen.ac",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "柚屿nick",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "churinsuki.com",
+  "template": "https://churinsuki.com/u/{u}/summary",
+  "host": "churinsuki.com",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "IPC普通员工",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "bbs.bweetech.com",
+  "template": "https://bbs.bweetech.com/u/{u}",
+  "host": "bbs.bweetech.com",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "帅哥的帅",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forumarti.com",
+  "template": "https://forumarti.com/members/?username={u}",
+  "host": "forumarti.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Gülümse",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "xn--80abfub3as6c.xn--22-flcmz.xn--p1acf",
+  "template": "https://xn--80abfub3as6c.xn--22-flcmz.xn--p1acf/u/{u}/summary",
+  "host": "xn--80abfub3as6c.xn--22-flcmz.xn--p1acf",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "джон",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "moe-soxx.cc",
+  "template": "https://moe-soxx.cc/home.php?mod=space&username={u}",
+  "host": "moe-soxx.cc",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "MC小冷",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "porn"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "gztown.org",
+  "template": "https://gztown.org/home.php?mod=space&username={u}",
+  "host": "gztown.org",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "老顽童",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "znds.com",
+  "template": "https://www.znds.com/home.php?mod=space&username={u}",
+  "host": "www.znds.com",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "大白菜",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "changjob.com",
+  "template": "https://changjob.com/home.php?mod=space&username={u}",
+  "host": "changjob.com",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "Z5|knight",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "sog.tw",
+  "template": "https://sog.tw/home.php?mod=space&username={u}",
+  "host": "sog.tw",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "SOG學園長",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "classified",
+   "erotic",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "sogclub.com",
+  "template": "https://sogclub.com/home.php?mod=space&username={u}",
+  "host": "sogclub.com",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "SOG學園長",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "tw"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "gxfxwh.com",
+  "template": "https://gxfxwh.com/home.php?mod=space&username={u}",
+  "host": "gxfxwh.com",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "国学在线",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "cc2088.cn",
+  "template": "https://cc2088.cn/home.php?mod=space&username={u}",
+  "host": "cc2088.cn",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "楚楚丶风云",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "starwarschina.com",
+  "template": "http://starwarschina.com/home.php?mod=space&username={u}",
+  "host": "starwarschina.com",
+  "engine": "",
+  "check_type": "message",
+  "claimed": "南方战士",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "forum",
+   "movies"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "agregatka.ru/forums",
+  "template": "https://agregatka.ru/forums/search.php?author={u}",
+  "host": "agregatka.ru",
+  "engine": "phpBB/Search",
+  "check_type": "message",
+  "claimed": "Шурпа_Коробкин",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "auto",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "bbs2.mowo.cn",
+  "template": "https://bbs2.mowo.cn/home.php?mod=space&username={u}",
+  "host": "bbs2.mowo.cn",
+  "engine": "Discuz",
+  "check_type": "message",
+  "claimed": "青岛麦田",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "ulpokupki73.ru",
+  "template": "https://ulpokupki73.ru/search.php?author={u}",
+  "host": "ulpokupki73.ru",
+  "engine": "phpBB/Search",
+  "check_type": "message",
+  "claimed": "Ёлк@",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "dielyrik-wiese.de/lyrik-wiese",
+  "template": "http://www.dielyrik-wiese.de/lyrik-wiese/index.php?action=profile;user={u}",
+  "host": "www.dielyrik-wiese.de",
+  "engine": "SMF",
+  "check_type": "message",
+  "claimed": "Grüngold",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "de",
+   "forum",
+   "gaming"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.med-click.ru",
+  "template": "https://forum.med-click.ru/index.php?action=profile;user={u}",
+  "host": "forum.med-click.ru",
+  "engine": "SMF",
+  "check_type": "message",
+  "claimed": "Екатерина",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "medicine",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.motss.cc",
+  "template": "https://forum.motss.cc/u/{u}/summary",
+  "host": "forum.motss.cc",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "烟玉暖阳",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "community.veryfico.it",
+  "template": "https://community.veryfico.it/u/{u}/summary",
+  "host": "community.veryfico.it",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "VERIFǃCO",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "it"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.banana-pi.org.cn",
+  "template": "https://forum.banana-pi.org.cn/u/{u}/summary",
+  "host": "forum.banana-pi.org.cn",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "炫Q七号",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "sidetmedord.mentalhelse.no",
+  "template": "https://sidetmedord.mentalhelse.no/u/{u}",
+  "host": "sidetmedord.mentalhelse.no",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "Heipådei12332",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "medicine",
+   "no"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.3344.today",
+  "template": "https://forum.3344.today/u/{u}/summary",
+  "host": "forum.3344.today",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "蔡孟秩",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "tw"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "netpcforum.org",
+  "template": "https://netpcforum.org/u/{u}/summary",
+  "host": "netpcforum.org",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "凤_凰",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "tech"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.beginner.center",
+  "template": "https://forum.beginner.center/u/{u}/summary",
+  "host": "forum.beginner.center",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "王白水",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "medicine"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "pinkdarker.com",
+  "template": "https://pinkdarker.com/u/{u}/summary",
+  "host": "pinkdarker.com",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "名前無し",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "jp"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.qgis.pl",
+  "template": "https://forum.qgis.pl/u/{u}/summary",
+  "host": "forum.qgis.pl",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "JarosławSadowski",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "pl"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "forum.iranian.fi",
+  "template": "https://forum.iranian.fi/u/{u}/summary",
+  "host": "forum.iranian.fi",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "علیرضا",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "forum",
+   "ir"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "tartali.club",
+  "template": "https://tartali.club/u/{u}",
+  "host": "tartali.club",
+  "engine": "DiscourseJson",
+  "check_type": "status_code",
+  "claimed": "鸣广陌",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "gaz69.ru",
+  "template": "https://gaz69.ru/u/{u}/summary",
+  "host": "gaz69.ru",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "Федот68",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "auto",
+   "forum",
+   "ru"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "rcbbs.top",
+  "template": "https://rcbbs.top/u/{u}/summary",
+  "host": "rcbbs.top",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "行黎",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "alghaform.com",
+  "template": "https://alghaform.com/members/?username={u}",
+  "host": "alghaform.com",
+  "engine": "XenForo",
+  "check_type": "message",
+  "claimed": "Enes dogan",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "discussion",
+   "forum"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ },
+ {
+  "name": "community.uniplore.com",
+  "template": "https://community.uniplore.com/u/{u}/summary",
+  "host": "community.uniplore.com",
+  "engine": "Discourse",
+  "check_type": "message",
+  "claimed": "菜菜鸡互啄",
+  "unclaimed": "noonewouldeverusethis7",
+  "tags": [
+   "cn",
+   "forum",
+   "gaming"
+  ],
+  "protection": [],
+  "upstream_disabled": false,
+  "overlap": "new",
+  "merge_eligible": true,
+  "hard_phase_reason": "claimed profile_match; unclaimed not_found",
+  "hard_phase_attempt": "test_handle_outside_ominis_charset"
+ }
+]

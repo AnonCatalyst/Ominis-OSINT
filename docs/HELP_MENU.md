@@ -1,6 +1,6 @@
 # Ominis help menu
 
-Ominis-OSINT 1.6.5 prints a branded help header above every `-h` / `--help`
+Ominis-OSINT prints a branded help header above every `-h` / `--help`
 screen and `ominis help <command>`: original pure-ASCII wordmark, author
 (AnonCatalyst / WinterGate Intelligence Collective), version, motto, project
 and support links, followed by normal argparse usage and options and an
@@ -52,6 +52,6 @@ Overrides work on any platform:
 - `OMINIS_PLAIN_HELP=1` — force the plain header.
 - `OMINIS_ASCII_ART=1` — force ASCII art when off Arch.
 
-The screenshots above were rendered from the `ominis --help`,
+The raw screenshots above were rendered from the `ominis --help`,
 `ominis help search` and `OMINIS_PLAIN_HELP=1 ominis --help` output at version
-1.6.5. See [`COMMANDS.md`](COMMANDS.md) for the command and option reference.
+1.6.5; the help layout is unchanged in 1.6.6. See [`COMMANDS.md`](COMMANDS.md) for the command and option reference.

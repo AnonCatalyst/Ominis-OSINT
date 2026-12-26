@@ -102,7 +102,7 @@ third-party site will keep the same markup or access behaviour.
 
 ## 3. Coverage and verification
 
-Ominis-OSINT ships a catalog of **5,110 platform entries** and can run live
+Ominis-OSINT ships a catalog of **12,500 platform entries** and can run live
 search across DuckDuckGo/Bing plus up to 10 deduplicated result pages by
 default. Coverage is only useful when results come with observable evidence.
 The project's aim is to explain what happened after a response arrived rather
@@ -140,7 +140,7 @@ implementation of an evidence-first approach, with its own limitations.
 
 ## 6. The Ominis check pipeline in one pass
 
-1. **Catalog sweep** - optional checks against the 5,110-entry catalog with
+1. **Catalog sweep** - optional checks against the 12,500-entry catalog with
    reliable-only, platform and category filters and configurable concurrency.
 2. **Live search** - optional DuckDuckGo and Bing queries, normalized and
    deduplicated per run, with top result pages inspected.
@@ -162,7 +162,7 @@ implementation of an evidence-first approach, with its own limitations.
 
 The project documents its checks and their limits:
 
-- The catalog contains 5,110 entries and merges to roughly 5,087 unique URL
+- The catalog contains 12,500 entries and merges to roughly 12,322 unique URL
   templates as shipped. Development sweeps with synthetic handles surfaced
   false-positive classes that were added to validation and regression tests.
   Results vary by site and date; earlier sweeps are not a guarantee of zero

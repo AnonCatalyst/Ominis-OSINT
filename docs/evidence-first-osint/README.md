@@ -136,7 +136,7 @@ for the next verification cycle, not conclusions.
 
 ### Rule 9 - Breadth serves context
 
-Ominis-OSINT ships a catalog of 5,110 platform entries and can run concurrent
+Ominis-OSINT ships a catalog of 12,500 platform entries and can run concurrent
 live search. Coverage is useful only when paired with page checks; third-party
 availability and markup vary over time.
 
@@ -146,11 +146,13 @@ The engine has been exercised against the catalog with synthetic handles during
 development. False-positive classes observed in those sweeps were added to the
 shared validation layer with regression tests. Third-party sites change, so
 those sweeps are point-in-time development checks, not a warranty of zero false
-positives.
+positives. The 25 December 2026 audit of the Maigret database
+([study](../approach/audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md)) applied the
+two-handle protocol to all 30,130 entries and published the raw data and negative dataset.
 
 ## How the project applies these principles
 
-- **Catalog:** 5,110 platform entries, roughly 5,087 unique URL templates as
+- **Catalog:** 12,500 platform entries, roughly 12,322 unique URL templates as
   shipped. Development sweeps with synthetic handles surfaced false-positive
   classes that were added to validation and tests; later sites or responses can
   still differ.

@@ -147,7 +147,7 @@ class VerificationEngine:
         """Verify one username asynchronously.
 
         Pass ``sources`` to check only your own templates (``Source`` or URL
-        template strings), or omit them to use the shipped 5,110-source catalog
+        template strings), or omit them to use the shipped 12,500-source catalog
         (and, when ``web_search`` is true, the live search pipeline).
         """
         from ominis_src import username as username_mod

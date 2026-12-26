@@ -13,13 +13,19 @@ standard or a guarantee about third-party sites, which change frequently.
 - [Why Ominis-OSINT uses this approach](WHY-EVIDENCE-FIRST.md) -
   comparison notes on template sweeps, false-positive handling and the
   evidence checks Ominis applies.
+- [Falsification study: HTTP 200 vs. identity verification](audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.md)
+  ([PDF](audits/maigret-2026-12/MAIGRET-VALIDATION-STUDY.pdf),
+  [data and negative dataset](audits/maigret-2026-12/README.md)) - full empirical audit of the
+  30,130-entry Maigret database: every testable source checked, per-source
+  discard reasons, synthetic-handle sweeps, 646 untestable entries documented
+  and 12,500-entry validated catalog after merge in Ominis 1.6.6.
 
 ## The short version
 
 | Typical template sweep | Ominis-OSINT |
 | --- | --- |
 | Requests a URL template and treats "not 404" as a hit | Fetches the page and checks the evidence before classifying it |
-| Breadth measured mainly in site count | Stage catalog of 5,110 entries plus optional live page checks |
+| Breadth measured mainly in site count | Stage catalog of 12,500 entries plus optional live page checks |
 | Soft-404s, login walls, SPAs, parked domains and JS shells can look like matches | Shared rules reject or downgrade common soft-404, embedded-404, login/search, app-shell, placeholder, parked-domain and CAPTCHA/rate-limit pages |
 | A snippet or title match may be enough | Positive states require handle-bound evidence in rendered profile content, structured identity data, JSON-LD or metadata with rendered support |
 | No provenance for a finding | Inspected pages can carry `fetched_at` and `content_sha256` fields |
@@ -40,5 +46,5 @@ reproducible checks.
 - [Signal Identification in OSINT](../evidence-first-osint/SIGNAL-IDENTIFICATION.md) -
   how Ominis classifies and explains observed signals.
 
-Ominis-OSINT 1.6.5 follows these project guidelines. They are not an external
+Ominis-OSINT 1.6.6 follows these project guidelines. They are not an external
 certification.

@@ -1,0 +1,217 @@
+{
+ "source_csv": "C:\\Users\\zerop\\AppData\\Local\\Temp\\opencode\\maigret_validation_results_final.csv",
+ "total_source_rows": 30130,
+ "testable": 29484,
+ "untestable": 646,
+ "negative_total": 22201,
+ "positive_excluded_total": 7929,
+ "negative_classes": [
+  [
+   "rejected_claimed_not_found",
+   12187
+  ],
+  [
+   "blocked_unverified",
+   4427
+  ],
+  [
+   "error_unverified",
+   3133
+  ],
+  [
+   "rejected_claimed_weak_mention",
+   1889
+  ],
+  [
+   "hard_phase_rejected",
+   407
+  ],
+  [
+   "hard_phase_unverified",
+   134
+  ],
+  [
+   "rejected_unclaimed_profile_match",
+   16
+  ],
+  [
+   "rejected_unclaimed_weak_mention",
+   7
+  ],
+  [
+   "untestable",
+   1
+  ]
+ ],
+ "negative_reason_buckets_top": [
+  [
+   "Login wall / login form (rejected non-profile page)",
+   7830
+  ],
+  [
+   "Blocked: CAPTCHA challenge",
+   2192
+  ],
+  [
+   "HTTP 200 metadata-only echo (weak_mention)",
+   1552
+  ],
+  [
+   "HTTP 200 page with no handle-bound profile evidence",
+   1459
+  ],
+  [
+   "Error: TLS/SSL certificate failure",
+   1358
+  ],
+  [
+   "HTTP 200 soft-404 / missing-page wording",
+   1184
+  ],
+  [
+   "Blocked: HTTP 403 access denied/login/rate limit",
+   988
+  ],
+  [
+   "Blocked: bot-protection/JS challenge",
+   981
+  ],
+  [
+   "Error/timeout: request timed out",
+   670
+  ],
+  [
+   "Not testable: test_handle_outside_ominis_charset",
+   494
+  ],
+  [
+   "HTTP 404 on claimed handle",
+   483
+  ],
+  [
+   "Error: DNS resolution failure",
+   402
+  ],
+  [
+   "Error: other network/HTTP failure",
+   343
+  ],
+  [
+   "HTTP 200 incidental visible mention only (weak_mention)",
+   337
+  ],
+  [
+   "Error: connection failure",
+   242
+  ],
+  [
+   "Other rejected non-profile page",
+   228
+  ],
+  [
+   "Blocked: Handle found in page title or og:title.",
+   216
+  ],
+  [
+   "Generic hosted template (no structural evidence)",
+   206
+  ],
+  [
+   "Search results page (rejected non-profile page)",
+   186
+  ],
+  [
+   "JavaScript/app shell without rendered profile content",
+   125
+  ],
+  [
+   "Error: HTTP 503 service unavailable",
+   118
+  ],
+  [
+   "Rate limit/maintenance/error page (rejected non-profile)",
+   113
+  ],
+  [
+   "HTTP 502 on claimed handle",
+   66
+  ],
+  [
+   "Placeholder/template page",
+   53
+  ],
+  [
+   "HTTP 202 on claimed handle",
+   52
+  ],
+  [
+   "HTTP 500 on claimed handle",
+   52
+  ],
+  [
+   "HTTP 410 on claimed handle",
+   39
+  ],
+  [
+   "Other no-profile-evidence response",
+   37
+  ],
+  [
+   "Not testable: unsupported_identifier_type",
+   24
+  ],
+  [
+   "Blocked: HTTP 401 access denied/login/rate limit",
+   21
+  ],
+  [
+   "Rejected: unclaimed handle also matched (soft-404/echo pattern)",
+   16
+  ],
+  [
+   "Blocked: HTTP 429 access denied/login/rate limit",
+   12
+  ],
+  [
+   "HTTP 530 on claimed handle",
+   10
+  ],
+  [
+   "Blocked: rate limited",
+   10
+  ],
+  [
+   "Not testable: non_get_request_method",
+   9
+  ],
+  [
+   "HTTP 521 on claimed handle",
+   8
+  ],
+  [
+   "HTTP 418 on claimed handle",
+   7
+  ],
+  [
+   "Blocked: Handle found in visible profile content.",
+   7
+  ],
+  [
+   "Rejected: unclaimed handle weak_mention",
+   7
+  ],
+  [
+   "Not testable: relative_url_without_main",
+   7
+  ]
+ ],
+ "control_coverage_negative": {
+  "unclaimed_control_ran": 540,
+  "unclaimed_control_not_run": 21661
+ },
+ "notes": [
+  "Each row is a non-accepted source. accepted sources (including accepted-but-not-merged overlap/upstream-disabled, and hard-phase accepted) are excluded and remain in the positive/validation dataset.",
+  "blocked_unverified and error_unverified are unverified outcomes, NOT rejected evidence.",
+  "untestable and hard_phase_* rows are kept in their own negative classes."
+ ]
+}
