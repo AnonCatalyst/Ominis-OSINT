@@ -18,3 +18,10 @@ description = "Known historical removed file src/api_key.json at commit 28dacab 
 commits = [
   '''28dacab0eec8848b607058556dda656a7916eb3e''',
 ]
+
+[[allowlists]]
+description = "Maigret 2026-12 study: captured public page telemetry, URL strings and SHA-256 receipts. generic-api-key false positives come from captured third-party URLs carrying api_key= parameters and captured page text (for example PGP key notices); no live secrets are present."
+condition = "OR"
+paths = [
+  '''^docs/approach/audits/maigret-2026-12/.*$''',
+]

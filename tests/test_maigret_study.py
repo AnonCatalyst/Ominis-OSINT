@@ -6,12 +6,19 @@ import json
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from ominis_src import username
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs" / "approach" / "audits" / "maigret-2026-12"
 DATA = AUDIT / "data"
 NEG = AUDIT / "negative-dataset"
+
+pytestmark = pytest.mark.skipif(
+    not (DATA / "validation-summary-final.json").exists(),
+    reason="Maigret 2026-12 study data is not included in source distributions",
+)
 
 
 def _summary():

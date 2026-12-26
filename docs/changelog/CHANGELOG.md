@@ -25,7 +25,7 @@ The full list of older releases and their assets is on the
   in a documented hard phase; Byond supplies no test handles). The study, the
   official PDF with the full 30,130-row ledger, raw data, the published
   harness and a separate negative dataset live under
-  [docs/approach/audits/maigret-2026-12/](approach/audits/maigret-2026-12/README.md).
+  [docs/approach/audits/maigret-2026-12/](../approach/audits/maigret-2026-12/README.md).
 - **Accepted evidence, not status codes.** **7,825** of 29,484 testable
   entries (26.5%) were accepted (7,559 primary +
   266 after multi-username rescue): claimed handle `profile_match`
