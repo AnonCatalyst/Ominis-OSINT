@@ -2,7 +2,7 @@
 
 StyxNet is the WinterGate Intelligence Collective's passive multi-surface OSINT platform and the upstream search/auth API used by Ominis' optional `--styxnet` mode. StyxNet uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results.
 
-## Authentication (upstream v3.8.1)
+## Authentication (upstream v3.9.0)
 
 StyxNet accepts two key forms:
 
@@ -20,6 +20,8 @@ Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>`
 - Author metadata and author links
 - JavaScript state
 - Entity/user activity linked to the handle
+
+StyxNet exposes Ominis two-handle precision verification through `/api/precision/verify`.
 
 ## Result states
 
