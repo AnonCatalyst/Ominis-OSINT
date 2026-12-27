@@ -249,11 +249,57 @@ _PLACEHOLDER_AVATAR_RE = re.compile(
 _IMG_SRC_RE = re.compile(r"""src\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 
+_HIDDEN_STYLE_RE = re.compile(
+    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:;|$)",
+    re.IGNORECASE,
+)
+
+
+def is_hidden_element(tag) -> bool:
+    """True when a parsed HTML element is not rendered as visible page text.
+
+    Covers the ``hidden`` attribute (including ``hidden="until-found"``) and
+    inline ``display:none`` / ``visibility:hidden`` styles.  Frameworks such
+    as GitHub ship hidden error templates ("Something went wrong...") that
+    must not be mistaken for real page text by the error/soft-404 guards.
+    """
+    try:
+        if tag is None or getattr(tag, "decomposed", False):
+            return False
+        if tag.has_attr("hidden"):
+            return True
+        style = str(tag.get("style") or "")
+        if style and _HIDDEN_STYLE_RE.search(style):
+            return True
+    except Exception:
+        return False
+    return False
+
+
+def strip_hidden_nodes(soup) -> None:
+    """Remove hidden (non-visible) elements from a BeautifulSoup tree."""
+    try:
+        for node in list(soup.find_all(True)):
+            if is_hidden_element(node):
+                node.decompose()
+    except Exception:
+        return
+
+
 def _clean_html_text(html: str) -> str:
-    """Strip scripts/styles/tags so wording checks only see page text."""
-    text = _SCRIPT_STYLE_RE.sub(" ", str(html or ""))
-    text = re.sub(r"<meta\b[^>]*>", " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"<[^>]+>", " ", text)
+    """Strip scripts/styles/hidden elements/tags so wording checks only see page text."""
+    raw = str(html or "")
+    try:
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(raw, "html.parser")
+        for node in soup(["script", "style", "noscript", "template", "svg", "iframe"]):
+            node.decompose()
+        strip_hidden_nodes(soup)
+        text = soup.get_text(" ", strip=True)
+    except Exception:
+        text = _SCRIPT_STYLE_RE.sub(" ", raw)
+        text = re.sub(r"<meta\b[^>]*>", " ", text, flags=re.IGNORECASE)
+        text = re.sub(r"<[^>]+>", " ", text)
     return " ".join(text.split())
 
 
@@ -310,14 +356,39 @@ def body_match_strong(text: str, username: str) -> bool:
     return profile_context(text, username)
 
 
-def is_blocked(status: int, body_lower: str, title_lower: str = "") -> bool:
-    """True for HTTP auth/rate blocks or bot-challenge/CAPTCHA pages."""
+_HARD_BLOCK_MARKERS = tuple(
+    marker for marker in BLOCKED_MARKERS if marker != "try again later"
+)
+
+
+def is_blocked(status: int, body_lower: str, title_lower: str = "",
+               visible: str = "", username: str = "") -> bool:
+    """True for HTTP auth/rate blocks or bot-challenge/CAPTCHA pages.
+
+    On an HTTP 200 page, the generic footer phrase "try again later" alone
+    (or hidden error-template text) must not mark a page blocked when the page
+    carries strong handle-bound profile proof (title names the handle plus
+    structural profile signals).  Real challenge/rate-limit/access-denied
+    markers stay strict.
+    """
     code = int(status or 0)
     if code in (401, 403, 407, 429, 999):
         return True
     head = (body_lower or "")[:8000]
     title = (title_lower or "")[:500]
-    return any(marker in head or marker in title for marker in BLOCKED_MARKERS)
+    matched_soft_only = False
+    for marker in BLOCKED_MARKERS:
+        if marker in head or marker in title:
+            if marker == "try again later":
+                matched_soft_only = True
+                continue
+            return True
+    if matched_soft_only:
+        if (code in (0, 200) and visible and username
+                and has_structural_override(body_lower, title, username, visible)):
+            return False
+        return True
+    return False
 
 
 def blocked_kind(status: int, body_lower: str, title_lower: str = "") -> str:

@@ -791,12 +791,16 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     for node in soup(["script", "style", "noscript", "template", "svg",
                       "iframe", "title"]):
         node.decompose()
+    # Hidden elements (e.g. GitHub's hidden include-fragment error templates)
+    # are not visible page text and must not trip the error/soft-404 guards.
+    validation.strip_hidden_nodes(soup)
     body_root = soup.body or soup
     visible = utils.clean_text(body_root.get_text(" ", strip=True))
     title_lower = title.casefold()
 
     # 1. Blocking/bot-challenge pages (even when served as HTTP 200).
-    if validation.is_blocked(status_int, body_lower[:8000], title_lower):
+    if validation.is_blocked(status_int, body_lower[:8000], title_lower,
+                             visible=visible, username=target):
         evidence.signal = "blocked"
         evidence.detail = "Blocked by " + validation.blocked_kind(
             status_int, body_lower[:8000], title_lower) + "."
@@ -810,6 +814,12 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     missing_reason = validation.soft_404_reason(
         status_int, title, visible, embedded_missing,
         raw_head=body_scan[:6000], username=target)
+    # Stray generic error wording in the page head/footer is not a soft 404
+    # when the page has strong handle-bound profile proof.
+    if (missing_reason and "error page wording in the page head" in missing_reason
+            and validation.has_structural_override(body_lower, title_lower,
+                                                    target, visible)):
+        missing_reason = ""
     if missing_reason:
         evidence.signal = "not_found"
         evidence.detail = missing_reason
@@ -826,6 +836,14 @@ def extract_evidence(query: str, url: str, status: int, final_url: str,
     severe = [reason for reason in fp_reasons if reason in (
         "rate limited", "maintenance page", "javascript challenge",
         "error page", "login form", "search results page")]
+    # A stray visible "try again"/"something went wrong" notice (help widget,
+    # footer, toast template) must not reject a page that otherwise carries
+    # strong handle-bound profile proof (title names the handle + structural
+    # profile signals).  Login/search/rate-limit/maintenance/challenge guards
+    # stay strict.
+    if "error page" in severe and validation.has_structural_override(
+            body_lower, title_lower, target, visible):
+        severe = [reason for reason in severe if reason != "error page"]
     if severe:
         evidence.signal = ("blocked" if any(reason in severe for reason in (
             "rate limited", "javascript challenge")) else "not_found")

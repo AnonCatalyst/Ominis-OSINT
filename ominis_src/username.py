@@ -527,6 +527,10 @@ def parse_page_info(body: str) -> PageInfo:
     for node in soup(["script", "style", "noscript", "template", "svg",
                       "iframe", "title"]):
         node.decompose()
+    # Hidden elements (e.g. GitHub's hidden include-fragment error templates)
+    # are not visible page text and must not trip the error/soft-404 guards.
+    from . import validation as _validation
+    _validation.strip_hidden_nodes(soup)
     # Visible text comes from the body, not the document head: a word in
     # <title> must not create a profile-like context for an incidental body
     # mention.
@@ -748,16 +752,25 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     visible = info.visible or ""
     title_lower = (info.title or "").casefold()
     # 1. Bot challenge / CAPTCHA pages that return HTTP 200.
-    if validation.is_blocked(0, body_lower[:8000], title_lower):
+    if validation.is_blocked(status, body_lower[:8000], title_lower,
+                             visible=visible, username=username):
         hit.signal = "blocked"
         hit.detail = "Blocked by " + validation.blocked_kind(
-            0, body_lower[:8000], title_lower) + "."
+            status, body_lower[:8000], title_lower) + "."
         return hit
     # 2. Soft 404 / internal 404 pages that return HTTP 200.  Checked before
     # any metadata or body signal so an echoed handle cannot make it a hit.
     missing_reason = validation.soft_404_reason(
         0, info.title, visible, info.embedded_missing,
         raw_head=body_scan[:6000], username=username)
+    # Stray generic error wording in the page head/footer (e.g. a client-side
+    # error notice) is not a soft 404 when the page has strong handle-bound
+    # profile proof.  Real 404 wording ("user not found", "no such user", ...)
+    # is still handled by the softer checks above and stays rejected.
+    if (missing_reason and "error page wording in the page head" in missing_reason
+            and validation.has_structural_override(body_lower, title_lower,
+                                                    username, visible)):
+        missing_reason = ""
     if missing_reason:
         hit.signal = "not_found"
         hit.detail = missing_reason
@@ -774,6 +787,14 @@ async def check_one(client: httpx.AsyncClient, username: str, base: str,
     severe = [reason for reason in fp_reasons if reason in (
         "rate limited", "maintenance page", "javascript challenge",
         "error page", "login form", "search results page")]
+    # A stray visible "try again"/"something went wrong" notice (help widget,
+    # footer, toast template) must not reject a page that otherwise carries
+    # strong handle-bound profile proof (title names the handle + structural
+    # profile signals).  Login/search/rate-limit/maintenance/challenge guards
+    # stay strict.
+    if "error page" in severe and validation.has_structural_override(
+            body_lower, title_lower, username, visible):
+        severe = [reason for reason in severe if reason != "error page"]
     if severe:
         hit.signal = ("blocked" if any(reason in severe for reason in (
             "rate limited", "javascript challenge")) else "not_found")

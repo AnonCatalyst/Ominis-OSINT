@@ -13,6 +13,35 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.8 - 2026-12-27
+
+### False-negative validation patch (hidden templates and stray error notices)
+
+- **Hidden-template false negatives fixed.** `username.parse_page_info`,
+  `page_inspector.extract_evidence` and `validation._clean_html_text` now strip
+  hidden HTML elements (`hidden` / `hidden="until-found"`, inline
+  `display:none` / `visibility:hidden`) alongside scripts, styles, templates
+  and SVG before extracting visible page text. Frameworks such as GitHub ship
+  hidden error notices ("Something went wrong, please refresh the page to try
+  again") that previously matched the error-page guard and falsely rejected
+  real profiles. GitHub handles such as `octocat`, `torvalds` and `defunkt` now
+  validate as `profile_match`.
+- **Stray generic error notices no longer reject strong profiles.** On HTTP 200
+  pages with strong handle-bound profile proof (title names the handle plus at
+  least two structural profile signals: real avatar, follower/following counts
+  or bio markup), a generic visible "try again later" / "something went wrong"
+  notice no longer triggers the blocked, error-page or soft-404-head gates in
+  `check_one` and `page_inspector`. Login-wall, search-page, CAPTCHA / bot
+  challenge, rate-limit, maintenance and hard block markers remain strict, and
+  weak pages without structural profile proof are still rejected.
+- **Regression coverage.** Added `tests/test_false_negatives_168.py` covering
+  hidden error templates (`hidden`, `hidden="until-found"`, `display:none`,
+  `visibility:hidden`, `<template>`, `<script>`), visible error notices on
+  strong profiles, hidden soft-404 markers, genuine error pages and weak echo
+  pages. Full offline suite: 647 passed.
+- **StyxNet alignment.** The StyxNet host (v3.9.0) runs the same Ominis 1.6.8
+  validation primitives in its vendored copy and two-handle precision layer.
+
 ## 1.6.7 - 2026-12-26
 
 ### Documentation corrections and catalog merge verification
