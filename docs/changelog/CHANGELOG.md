@@ -13,6 +13,33 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.6.9 - 2026-12-27
+
+### CI reliability patch (no-cancel required checks) and 1.6.8 validation carry-over
+
+- **Required CI checks are never cancelled.** `.github/workflows/tests.yml`
+  previously used `concurrency: group: tests-${{ github.ref }}` with
+  `cancel-in-progress: true`. A same-repo pull request plus a push/bot commit on
+  its branch could cancel the in-flight **Workstation (Windows, headless Qt)**
+  check, leaving a commit with a cancelled required status even though the same
+  code passed on the other event. The workflow now groups by
+  `github.workflow + event + ref + sha` and uses `cancel-in-progress: false`, so
+  duplicate runs queue and finish instead of cancelling non-cancellable required
+  checks.
+- **Regression coverage.** Added `tests/test_workflow_safety_169.py` asserting
+  the Tests workflow never cancels in-progress runs, keeps the Windows headless
+  Qt job and offscreen Qt env, and that no workflow YAML uses
+  `cancel-in-progress: true`. Full offline suite: 649 passed.
+- **Carries 1.6.8 validation fixes:** hidden HTML templates (`hidden`,
+  `hidden="until-found"`, inline `display:none` / `visibility:hidden`) are
+  excluded from extracted visible text; GitHub handles such as `octocat`,
+  `torvalds` and `defunkt` validate as `profile_match`; generic stray
+  error/soft-404-head wording no longer rejects strong handle-bound profiles
+  while genuine error/login/search/CAPTCHA/rate-limit/maintenance/weak pages
+  stay strict.
+- **Docs/version:** version 1.6.9 across setup, engine, README, workstation
+  docs, `workstation.iss`, help-menu notes and version assertions.
+
 ## 1.6.8 - 2026-12-27
 
 ### False-negative validation patch (hidden templates and stray error notices)

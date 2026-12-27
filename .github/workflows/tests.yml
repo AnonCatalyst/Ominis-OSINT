@@ -7,9 +7,13 @@ on:
 permissions:
   contents: read
 
+# Never cancel a commit's required checks: a cancelled Windows/Qt check leaves
+# the commit (and a release PR) with a failed/cancelled required status even
+# when the same code passes on another event.  Group per event + ref + commit
+# and queue duplicate runs instead of cancelling them.
 concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   transport:
