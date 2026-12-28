@@ -20,7 +20,7 @@ maintenance does not depend on someone remembering every recurring chore.
 | `gitleaks.yml` | Push, PR, weekly schedule, manual | Full-history Gitleaks v8.30.1 secret scan (official CLI, redacted output) |
 | `pip-audit.yml` | PR on dependency files, weekly schedule, manual | pip-audit 2.10.1 (hash-pinned in `requirements-pip-audit.txt`) over runtime and test requirements |
 | `links.yml` + `.lychee.toml` | Doc changes, weekly schedule, manual | Lychee link checker for Markdown docs/README |
-| `renovate.yml` + `renovate.json` | Weekly schedule, manual | Self-hosted Renovate runs with the dedicated **Ominis Renovate** GitHub App token; uses the `pip-compile` manager (uv) to update `requirements*.in` and regenerate hash-pinned `requirements*.txt` locks with low PR concurrency |
+| `renovate.yml` + `renovate.json` | Weekly schedule, manual | Self-hosted Renovate runs with the dedicated **Ominis Renovate** GitHub App token; uses the `pip-compile` manager (uv) to update `requirements*.in` and regenerate hash-pinned `requirements*.txt` locks with low PR concurrency. The Dependency Dashboard is disabled (`dependencyDashboard: false`) so scheduled updates open PRs without recreating a tracking issue |
 | `osint-inventory.yml` + `tools/sync_osint_inventory.py` | Weekly schedule, manual | Refreshes `docs/osint/UPSTREAM_INVENTORY.*` from public GitHub metadata/README counts for OpenOSINT, OSINT Framework and awesome-osint; opens a PR when changed |
 | Dependabot (`dependabot.yml`) | Weekly Monday | Updates GitHub Actions and Docker dependencies; Python requirements are split to Renovate to avoid duplicate PRs; Dependabot security updates remain enabled |
 | GitHub secret scanning + push protection | Built-in | Enabled at repository level; non-provider/validity checks are requested where plan support allows |
@@ -149,8 +149,11 @@ A second dedicated app, **Ominis Renovate** (id `6388075`, slug
   `renovatebot/github-action` with `renovate.json`. Renovate manages
   `requirements*.txt` updates (grouped non-major, `prConcurrentLimit: 2`),
   while Dependabot keeps GitHub Actions/Docker current and security updates on.
-  Verified: manual dispatch succeeded and Renovate created the Dependency
-  Dashboard issue (#141).
+  The Dependency Dashboard is disabled explicitly (`"dependencyDashboard": false`)
+  because `config:recommended` enables it and Renovate kept reopening issue
+  #141 for an awaiting-schedule pip-compile refresh; scheduled updates still
+  open normal PRs. Verified: manual dispatch succeeded after the dashboard was
+  disabled and did not recreate issue #141.
 
 ### Third-party review and AI apps
 
