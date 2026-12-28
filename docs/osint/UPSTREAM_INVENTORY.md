@@ -6,9 +6,9 @@ observations, not a security review or endorsement.
 
 | Source | Upstream | Licence | Stars | Last push | README bullet items | README unique links |
 | --- | --- | --- | ---: | --- | ---: | ---: |
-| OpenOSINT | [OpenOSINT/OpenOSINT](https://github.com/OpenOSINT/OpenOSINT) | MIT | 2135 | 2026-12-24 | 6 | 77 |
-| OSINT Framework | [lockfale/OSINT-Framework](https://github.com/lockfale/OSINT-Framework) | MIT | 12679 | 2026-10-31 | 2 | 6 |
-| awesome-osint | [jivoi/awesome-osint](https://github.com/jivoi/awesome-osint) | NOASSERTION | 32118 | 2026-12-20 | 1480 | 1389 |
+| OpenOSINT | [OpenOSINT/OpenOSINT](https://github.com/OpenOSINT/OpenOSINT) | MIT | 2154 | 2026-12-25 | 6 | 77 |
+| OSINT Framework | [lockfale/OSINT-Framework](https://github.com/lockfale/OSINT-Framework) | MIT | 12690 | 2026-10-31 | 2 | 6 |
+| awesome-osint | [jivoi/awesome-osint](https://github.com/jivoi/awesome-osint) | NOASSERTION | 32194 | 2026-12-20 | 1480 | 1389 |
 
 ## Notes
 
