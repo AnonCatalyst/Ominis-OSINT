@@ -8,12 +8,12 @@
       "license": "MIT",
       "name": "OpenOSINT",
       "note": "Open-source OSINT agent: 21 public-source tools behind a natural-language chat and MCP server.",
-      "pushed_at": "2026-12-24T05:40:42Z",
+      "pushed_at": "2026-12-25T13:41:27Z",
       "readme_bullet_items": 6,
       "readme_sha256": "d29b935877525f3c899883b10783a4d60f733b0d96108f85760da4ff90868e24",
       "readme_unique_links": 77,
       "repo": "OpenOSINT/OpenOSINT",
-      "stars": 2135,
+      "stars": 2154,
       "url": "https://github.com/OpenOSINT/OpenOSINT"
     },
     {
@@ -27,7 +27,7 @@
       "readme_sha256": "ac66b9ec57334f5d5eec692e358602815d76b6693e0f8d0bdb3ac6215c0cb166",
       "readme_unique_links": 6,
       "repo": "lockfale/OSINT-Framework",
-      "stars": 12679,
+      "stars": 12690,
       "url": "https://github.com/lockfale/OSINT-Framework"
     },
     {
@@ -41,7 +41,7 @@
       "readme_sha256": "94b56a5f2d72d944c640353e7c005eb6061579f5d0c690a675dbdd0d697a4d4b",
       "readme_unique_links": 1389,
       "repo": "jivoi/awesome-osint",
-      "stars": 32118,
+      "stars": 32194,
       "url": "https://github.com/jivoi/awesome-osint"
     }
   ]
