@@ -452,6 +452,9 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform("Squarespace", ("squarespace.com",), r"^/", "blog", 65,
              subdomain=True),
     Platform("Ghost", ("ghost.io",), r"^/", "blog", 70, subdomain=True),
+    Platform("Xbox", ("xbox.com",),
+             r"^/(?:[a-z]{2}-[a-z]{2}/)?play/user/([A-Za-z0-9._-]{1,60})/?$",
+             "gaming", 80),
     Platform("Xbox", ("account.xbox.com",), r"^/profile/?$",
              "gaming", 80, query_param="gamertag"),
     Platform("Nintendo", ("nintendo.com",),
@@ -693,6 +696,16 @@ def host_matches(url: str, domain: str) -> bool:
 
 def _host_ok(host: str, domains: Iterable[str]) -> bool:
     return any(host == domain or host.endswith("." + domain) for domain in domains)
+
+
+def is_known_host(url: str) -> bool:
+    """True when ``url`` belongs to a host covered by the Platform registry."""
+    if not isinstance(url, str):
+        return False
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    return bool(host) and any(_host_ok(host, p.hosts) for p in PLATFORMS)
 
 
 def profile_key(profile: Mapping[str, object]) -> str:

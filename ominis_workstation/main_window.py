@@ -975,6 +975,11 @@ class MainWindow(QMainWindow):
         self.settings = QSettings(ORG_NAME, "OminisWorkstation")
         self.worker: backend.InvestigationWorker | None = None
         self.payload: dict[str, Any] | None = None
+        self._live_records: list[dict[str, Any]] = []
+        self._live_profiles: list[dict[str, Any]] = []
+        self._live_record_keys: set[str] = set()
+        self._live_profile_keys: set[str] = set()
+        self._live_switched = False
 
         self._build_actions()
         self._build_ui()
@@ -1158,8 +1163,9 @@ class MainWindow(QMainWindow):
         self.status_label = QLabel("Ready")
         status.addWidget(self.status_label, 1)
         self.progress = QProgressBar()
-        self.progress.setFixedWidth(220)
-        self.progress.setTextVisible(False)
+        self.progress.setFixedWidth(280)
+        self.progress.setTextVisible(True)
+        self.progress.setFormat("%p%")
         self.progress.setVisible(False)
         status.addPermanentWidget(self.progress)
         self.proxy_pill = Pill("Proxies off")
@@ -1258,8 +1264,11 @@ class MainWindow(QMainWindow):
         self.progress.setVisible(running)
         if running:
             self.progress.setRange(0, 0)
+            self.progress.setFormat("Starting...")
         else:
             self.progress.setRange(0, 100)
+            self.progress.setValue(0)
+            self.progress.setFormat("%p%")
 
     def _build_request(self) -> InvestigationRequest:
         panel = self.case_panel
@@ -1339,6 +1348,13 @@ class MainWindow(QMainWindow):
         self.profiles_caption.setText("No profiles yet.")
         self.inspector.clear()
         self.overview.reset()
+        self._live_records = []
+        self._live_profiles = []
+        self._live_record_keys = set()
+        self._live_profile_keys = set()
+        self._live_switched = False
+        self.tabs.setTabText(1, "Results")
+        self.tabs.setTabText(2, "Profiles")
         self.activity.append_event(f"--- {request.mode}: {request.target} ---")
         self.tabs.setCurrentWidget(self.overview)
         self.status_label.setText("Running...")
@@ -1347,6 +1363,7 @@ class MainWindow(QMainWindow):
         worker = backend.InvestigationWorker(request, self)
         worker.log.connect(self.activity.append_event)
         worker.progress.connect(self._on_progress)
+        worker.update.connect(self._on_live_update)
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
         self.worker = worker
@@ -1360,9 +1377,135 @@ class MainWindow(QMainWindow):
         self.progress.setValue(min(done, total))
         self.status_label.setText(f"Running... {done}/{total}")
 
+    def _on_live_update(self, event: dict[str, Any]) -> None:
+        """Render live StyxNet stream updates while the run is still active."""
+        if not isinstance(event, dict):
+            return
+        kind = str(event.get("type") or "")
+        if kind == "styx_start":
+            total = int(event.get("engines_total") or 0)
+            mode = str(event.get("mode") or "")
+            cached = " | cached" if event.get("cached") else ""
+            if total > 0:
+                self.progress.setRange(0, total)
+                self.progress.setValue(0)
+                self.progress.setFormat("%v/%m engines")
+            else:
+                self.progress.setRange(0, 0)
+                self.progress.setFormat("Live")
+            self.status_label.setText(
+                f"Streaming StyxNet... {total or '?'} engine(s){cached}")
+            self.overview.subtitle.setText(
+                f"StyxNet streaming {total or 0} engine(s)"
+                + (f" - {mode}" if mode else "")
+                + (" - cached result" if event.get("cached") else "")
+                + ". Results appear in the Results and Profiles tabs as they arrive.")
+        elif kind == "styx_phase":
+            message = str(event.get("msg") or event.get("phase") or "").strip()
+            if message:
+                self.overview.subtitle.setText(message)
+                self.status_label.setText(f"StyxNet: {message}")
+        elif kind == "styx_progress":
+            checked = int(event.get("checked") or 0)
+            total = int(event.get("total") or 0)
+            results = int(event.get("results") or 0)
+            eta = str(event.get("eta") or "").strip()
+            if total > 0:
+                self.progress.setRange(0, total)
+                self.progress.setValue(min(checked, total))
+                self.progress.setFormat("%v/%m engines")
+            else:
+                self.progress.setRange(0, 0)
+                self.progress.setFormat("Live")
+            parts = [f"Streaming StyxNet... engines {checked}/{total}"]
+            if results:
+                parts.append(f"{results} result(s)")
+            if eta and eta not in {"-", "--", "n/a"} \
+                    and "estimating" not in eta.lower():
+                parts.append(f"ETA {eta}")
+            self.status_label.setText(" | ".join(parts))
+            if total:
+                self.overview.card_c.set_value(checked)
+            if results:
+                self.overview.card_a.set_value(results)
+        elif kind == "styx_result":
+            record = event.get("record") or {}
+            if not isinstance(record, dict):
+                return
+            url = str(record.get("url") or "")
+            if not url:
+                return
+            key = url.rstrip("/").casefold()
+            if key in self._live_record_keys:
+                return
+            self._live_record_keys.add(key)
+            item = dict(record)
+            item["position"] = len(self._live_records) + 1
+            item.pop("live", None)
+            self._live_records.append(item)
+            profile_map = {
+                str(profile.get("profile_url") or ""): str(
+                    profile.get("platform") or "profile")
+                for profile in self._live_profiles
+                if profile.get("profile_url")
+            }
+            self.results_table.set_signal_mode(False)
+            self.results_table.load(self._live_records, profile_map)
+            self.results_caption.setText(
+                f"Streaming live: {len(self._live_records)} result(s) "
+                "received so far - run still in progress...")
+            self.tabs.setTabText(1, f"Results ({len(self._live_records)})")
+            self.overview.card_a.set_value(len(self._live_records))
+            if not self._live_switched:
+                self.tabs.setCurrentWidget(self.results_tab)
+                self._live_switched = True
+        elif kind == "styx_profile":
+            profile = event.get("profile") or {}
+            if not isinstance(profile, dict):
+                return
+            url = str(profile.get("profile_url") or "")
+            platform = str(profile.get("platform") or "")
+            if not url and not platform:
+                return
+            key = (url.rstrip("/").casefold() + "|" + platform.casefold())
+            if key in self._live_profile_keys:
+                return
+            self._live_profile_keys.add(key)
+            self._live_profiles.append(dict(profile))
+            self.profiles_table.load(self._live_profiles)
+            # Re-render results so newly arrived profiles light up rows.
+            if self._live_records:
+                profile_map = {
+                    str(p.get("profile_url") or ""): str(
+                        p.get("platform") or "profile")
+                    for p in self._live_profiles
+                    if p.get("profile_url")
+                }
+                self.results_table.set_signal_mode(False)
+                self.results_table.load(self._live_records, profile_map)
+            self.profiles_caption.setText(
+                f"Streaming live: {len(self._live_profiles)} candidate "
+                "profile(s) received so far - run still in progress; "
+                "candidates are unverified.")
+            self.tabs.setTabText(2, f"Profiles ({len(self._live_profiles)})")
+            self.overview.card_b.set_value(len(self._live_profiles))
+            if not self._live_switched:
+                self.tabs.setCurrentWidget(self.profiles_tab)
+                self._live_switched = True
+        elif kind == "styx_self":
+            note = str(event.get("note") or "").strip()
+            if note:
+                self.overview.subtitle.setText(note)
+
     def _on_finished(self, payload: dict[str, Any]) -> None:
         self._set_running(False)
         self.worker = None
+        self._live_records = []
+        self._live_profiles = []
+        self._live_record_keys = set()
+        self._live_profile_keys = set()
+        self.tabs.setTabText(1, "Results")
+        self.tabs.setTabText(2, "Profiles")
         self.payload = payload
         self.overview.load(payload)
         mode = payload.get("mode")
@@ -1399,6 +1542,12 @@ class MainWindow(QMainWindow):
     def _on_failed(self, message: str) -> None:
         self._set_running(False)
         self.worker = None
+        self._live_records = []
+        self._live_profiles = []
+        self._live_record_keys = set()
+        self._live_profile_keys = set()
+        self.tabs.setTabText(1, "Results")
+        self.tabs.setTabText(2, "Profiles")
         self.status_label.setText("Stopped." if message.startswith("Stopped") else "Failed.")
         self.activity.append_event(f"error  {message}")
         if message.startswith("Stopped"):

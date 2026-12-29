@@ -204,12 +204,21 @@ def check_output_path(request: InvestigationRequest) -> None:
 
 async def execute_async(request: InvestigationRequest,
                         log: Callable[[str], None],
-                        progress: Callable[[int, int], None]) -> dict[str, Any]:
+                        progress: Callable[[int, int], None],
+                        update: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
     target = str(request.target or "").strip()
     if not target:
         raise ValueError("Enter a target first.")
     check_output_path(request)
     started = time.perf_counter()
+
+    def emit(event: dict[str, Any]) -> None:
+        if update is None:
+            return
+        try:
+            update(event)
+        except Exception:
+            pass
 
     if request.is_username:
         categories = [part.strip() for part in
@@ -273,7 +282,47 @@ async def execute_async(request: InvestigationRequest,
             log("Using the system proxy environment.")
     if settings.scan_pages:
         log(f"Inspecting up to {settings.scan_limit} result page(s) ...")
-    outcome = await search.run(settings, progress=on_result)
+
+    def on_live(event: dict[str, Any]) -> None:
+        if not settings.styxnet:
+            return
+        kind = str(event.get("type") or "")
+        emit(event)
+        if kind == "styx_start":
+            total = int(event.get("engines_total") or 0)
+            mode = str(event.get("mode") or "")
+            cached = " (cached)" if event.get("cached") else ""
+            log(f"StyxNet stream ready: {total} engine(s) planned{cached}"
+                + (f" - {mode}" if mode else ""))
+        elif kind == "styx_phase":
+            message = str(event.get("msg") or event.get("phase") or "").strip()
+            if message:
+                log(f"StyxNet: {message}")
+        elif kind == "styx_progress":
+            checked = int(event.get("checked") or 0)
+            total = int(event.get("total") or 0)
+            results = int(event.get("results") or 0)
+            eta = str(event.get("eta") or "").strip()
+            eta_note = (f" | ETA {eta}"
+                        if eta and eta not in {"-", "--", "n/a"}
+                        and "estimating" not in eta.lower() else "")
+            log(f"StyxNet: engines {checked}/{total} | "
+                f"{results} live result(s){eta_note}")
+        elif kind == "styx_profile":
+            profile = event.get("profile") or {}
+            if isinstance(profile, dict):
+                log(f"profile  {profile.get('platform') or 'Candidate'}  "
+                    f"{profile.get('profile_url') or ''}  [StyxNet candidate]")
+        elif kind == "styx_self":
+            note = str(event.get("note") or "").strip()
+            if note:
+                log(f"StyxNet: {note}")
+        elif kind == "styx_complete":
+            elapsed = int(event.get("elapsed_ms") or 0)
+            log(f"StyxNet: stream complete - {int(event.get('results') or 0)} "
+                f"result(s), {elapsed} ms. Writing reports ...")
+
+    outcome = await search.run(settings, progress=on_result, live=on_live)
     paths = search.write(outcome, settings)
     payload = search_payload(outcome, paths, _elapsed(started))
     for message in outcome.errors:
@@ -313,6 +362,7 @@ class InvestigationWorker(QThread):
 
     log = Signal(str)
     progress = Signal(int, int)
+    update = Signal(dict)
     finished = Signal(dict)
     failed = Signal(str)
 
@@ -330,7 +380,8 @@ class InvestigationWorker(QThread):
         try:
             asyncio.set_event_loop(loop)
             self._task = loop.create_task(
-                execute_async(self.request, self.log.emit, self.progress.emit))
+                execute_async(self.request, self.log.emit,
+                              self.progress.emit, self.update.emit))
             if self._cancelled:
                 self._task.cancel()
             payload = loop.run_until_complete(self._task)

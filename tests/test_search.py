@@ -190,6 +190,57 @@ async def test_styxnet_replaces_the_local_engines(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_styxnet_live_callbacks_emit_progress_results_and_profiles(monkeypatch):
+    def fake_styxnet(query, **kwargs):
+        on_event = kwargs["on_event"]
+        on_result = kwargs["on_result"]
+        on_profile = kwargs["on_profile"]
+        assert kwargs["max_engines"] == 7
+        on_event({"type": "start", "engines_total": 4, "mode": "test",
+                  "cached": False})
+        on_event({"type": "progress", "checked": 1, "total": 4,
+                  "results": 1, "eta": "3s", "engine": "e1"})
+        on_result({"title": "Acme", "url": "https://acme.example/",
+                   "snippet": "official", "engine": "e1"})
+        on_result({"title": "Broken template",
+                   "url": "https://example.org/?q={q}",
+                   "snippet": "acme", "engine": "e1"})
+        on_result({"title": "Unrelated sales page",
+                   "url": "https://unrelated.example/sales",
+                   "snippet": "buy now", "engine": "e1"})
+        on_profile({"platform": "GitHub",
+                    "profile_url": "https://github.com/acme",
+                    "category": "dev", "confidence": 90,
+                    "source": "styxnet"})
+        on_event({"type": "complete", "results": 1, "elapsed_ms": 50})
+        return search.styxnet.StyxNetAnswer(
+            query=query,
+            results=[{"title": "Acme", "url": "https://acme.example/",
+                      "snippet": "official", "engine": "e1"}],
+            profiles=[{"platform": "GitHub",
+                       "profile_url": "https://github.com/acme",
+                       "category": "dev", "confidence": 90,
+                       "source": "styxnet"}],
+            engines_used=4, elapsed_ms=50, archive_id="",
+        )
+
+    monkeypatch.setattr(search.styxnet, "search", fake_styxnet)
+    events = []
+    outcome = await search.run(config.Settings(
+        query="acme", styxnet=True, styxnet_key="sgn_test",
+        styxnet_engines=7, formats=()), live=events.append)
+    kinds = [event["type"] for event in events]
+    assert kinds == ["styx_start", "styx_progress", "styx_result",
+                     "styx_profile", "styx_complete"]
+    live_result = next(e for e in events if e["type"] == "styx_result")
+    assert live_result["record"]["url"] == "https://acme.example/"
+    assert live_result["record"]["position"] == 1
+    assert events[1]["total"] == 4 and events[1]["eta"] == "3s"
+    assert outcome.records[0].url == "https://acme.example/"
+    assert outcome.profiles[0]["platform"] == "GitHub"
+
+
+@pytest.mark.asyncio
 async def test_styxnet_profiles_deduplicate_against_result_detection(monkeypatch):
     def fake_styxnet(query, **kwargs):
         return search.styxnet.StyxNetAnswer(

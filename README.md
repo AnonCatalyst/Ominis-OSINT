@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.6.9)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.0)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
@@ -129,7 +129,7 @@ and the plain-text transcript are in
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.6.9 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`).
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.0 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
@@ -154,9 +154,9 @@ a browser page and not an embedded web view. It wraps the same engine in one
 desk for identity verification, web search, live username verification
 across 12,500 sources, profile metadata inspection, and StyxNet.
 
-- Latest workstation: **1.1.0** (bundles engine 1.5.5) · Current engine: **1.6.9**
-- Installer: [`Ominis-Workstation-1.1.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
-- Portable: [`Ominis-Workstation-1.1.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.1.0)
+- Latest workstation: **1.2.0** (bundles engine 1.7.0) · Current engine: **1.7.0**
+- Installer: [`Ominis-Workstation-1.2.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.2.0)
+- Portable: [`Ominis-Workstation-1.2.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.2.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
 
 | | |
@@ -304,7 +304,7 @@ directory a report is written to.
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
 - [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
-  counts (87 packages + 41 action refs = 128 at 1.6.5–1.6.9) and the 24/25/128 history.
+  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.0) and the 24/25/128 history.
 - [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
   upstream licence metadata for every package component and workflow action
   reference, with classifier-only or missing PyPI fields recorded explicitly

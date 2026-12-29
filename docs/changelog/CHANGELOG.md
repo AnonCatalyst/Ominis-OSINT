@@ -13,6 +13,67 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.7.0 - 2026-12-29
+
+### StyxNet streaming downstream overhaul, live Workstation results and builder/search fixes
+
+- **Ominis StyxNet client now streams live.** `ominis_src/styxnet.py` consumes
+  StyxNet's `POST /api/search/stream` SSE endpoint by default with optional
+  `on_event`, `on_result` and `on_profile` callbacks, parses progress/ETA and
+  `results_batch` / `username_result` events, merges live profiles with the
+  final payload, and falls back to the blocking `/api/search` endpoint on
+  legacy servers or JSON responses. Requests use `Accept-Encoding: identity`
+  so proxies do not gzip-buffer the stream. Client courtesy limits are
+  unchanged.
+- **Faster, cleaner StyxNet results.** The Ominis client no longer sends the
+  blocking request path for normal runs and rejects unexpanded `{q}` URL
+  templates, StackOverflow-style search/filter pages, Hacker News
+  `/submitted` activity pages, Telegram `/s/` dump previews, search-parameter
+  endpoints, GitHub repository/file URLs mislabeled as profiles and loose
+  unknown-platform candidates (fallback tails must match the handle exactly).
+  Xbox's modern `/play/user/<handle>` profile shape is now recognised, and
+  live web previews are filtered to query-relevant rows. `search.run` forwards
+  `styx_start`, `styx_progress`, `styx_result`, `styx_profile` and
+  `styx_complete` live events to callers.
+- **Workstation 1.2.0 live StyxNet integration.** The Workstation shows a
+  determinate progress bar with engine counts and ETA, updates the status
+  line with live result counts and ETA, streams preview results into the
+  Results tab and candidate profiles into the Profiles tab while the run is
+  still active, and updates tab counters. Selecting tabs is optional while
+  results stream; the final ranked set still replaces previews and writes
+  the report. The Workstation build bundles engine 1.7.0.
+- **StyxNet server search/stream fixes.** The server stream emits live
+  `username_result` events, auto-runs the username lane for handle-like
+  queries, emits ranking/finalize phase events, reports true wall-clock
+  `elapsed_ms`, waits for both surface/deep username lanes under one bounded
+  deadline, caps virtual-engine waiting, sends `Cache-Control:
+  no-cache, no-transform`, and caps second-wave/seed/validation work in the
+  blocking path. Caddy was tuned to flush SSE immediately and skip
+  compression for `/styxnet/api/*`.
+- **StyxNet search/inventory fixes.** The wiki search parser now builds links
+  from scheme+host instead of the templated engine URL (fixing malformed
+  Wikidata links), and result post-processing drops any remaining `{q}`
+  template URLs.
+- **PassiveBuilder fixes and enablement.** Fixed `_mine_forums_wikis` and
+  `_discover_engines_via_ddgs` returning `None` (breaking numeric cycle
+  totals), fixed DDGS discovery's invalid `self._infer_scopes` call and
+  marked discovered engines pending under the pool cap, fixed dead-link
+  recovery to load existing `alt_links` and use a parameterized exclusion,
+  bounded store/forum/fallback fetches with `_safe_fetch`, fixed probe
+  metadata initialization, corrected builder sleep-reason reporting and
+  enabled the PassiveBuilder under the existing throttle
+  (`DS_BUILDER_ENABLED=1`, ramp cap 4, 600s restock grace). Onion engine,
+  username source, proxy validator and proxy feed builders remain active.
+- **Tests.** Added streaming/ETA/profile-filter tests to
+  `tests/test_styxnet.py`, live event forwarding tests to
+  `tests/test_search.py` and `tests/test_workstation.py`, plus
+  `tests/test_renovate_config.py` and server-side PassiveBuilder regression
+  tests. Full offline suite: **667 passed**.
+- **Docs/version:** bumped to 1.7.0 across `setup.py`,
+  `ominis_src/__init__.py`, README, `docs/STYXNET_INTEGRATION.md`,
+  workstation docs, `workstation.iss`, help-menu notes, changelog and
+  version assertions. Workstation version bumped to 1.2.0 (engine 1.7.0).
+
 ## 1.6.9 - 2026-12-27
 
 ### CI reliability patch (no-cancel required checks) and 1.6.8 validation carry-over

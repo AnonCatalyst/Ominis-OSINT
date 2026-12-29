@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections import Counter
 from typing import Callable
 
 from . import config, engines, pagescan, platforms, report, styxnet, utils
 
 Progress = Callable[[engines.Result], None]
+LiveEvent = Callable[[dict[str, object]], None]
 
 MAX_PAGES = 10
 
 
 async def run(settings: config.Settings,
-              progress: Progress | None = None) -> report.SearchReport:
+              progress: Progress | None = None,
+              live: LiveEvent | None = None) -> report.SearchReport:
     outcome = report.SearchReport(query=settings.query,
                                   engines=list(settings.engines),
                                   proxies_used=settings.proxy_enabled)
@@ -23,7 +26,7 @@ async def run(settings: config.Settings,
 
     if settings.styxnet:
         styxnet_failed = not await _styxnet_pass(settings, outcome, seen,
-                                                 progress)
+                                                 progress, live)
         if styxnet_failed:
             # A rejected key or a busy service must not lose the local engines.
             outcome.engines = list(settings.engines)
@@ -98,7 +101,71 @@ def _add(outcome: report.SearchReport,
 
 async def _styxnet_pass(settings: config.Settings, outcome: report.SearchReport,
                         seen: dict[str, report.SearchRecord],
-                        progress: Progress | None) -> bool:
+                        progress: Progress | None,
+                        live: LiveEvent | None = None) -> bool:
+    def emit(event: dict[str, object]) -> None:
+        if live is None:
+            return
+        try:
+            live(event)
+        except Exception:
+            pass
+
+    live_count = {"results": 0, "profiles": 0}
+    live_result_urls: set[str] = set()
+    live_profile_keys: set[str] = set()
+    query_terms = [term.casefold() for term in
+                   re.split(r"[^0-9A-Za-z]+", str(settings.query or ""))
+                   if len(term) >= 3]
+
+    def on_event(event: dict[str, object]) -> None:
+        kind = str(event.get("type") or "")
+        if kind == "start":
+            emit({**event, "type": "styx_start"})
+        elif kind == "phase":
+            emit({**event, "type": "styx_phase"})
+        elif kind == "progress":
+            emit({**event, "type": "styx_progress"})
+        elif kind == "self":
+            emit({**event, "type": "styx_self"})
+        elif kind == "complete":
+            emit({**event, "type": "styx_complete"})
+
+    def on_result(item: dict[str, object]) -> None:
+        url = str(item.get("url") or "")
+        if not url or "{q}" in url or engines.is_noise_url(url):
+            return
+        if query_terms:
+            haystack = " ".join(str(item.get(field) or "") for field in
+                                ("title", "url", "snippet")).casefold()
+            if not any(term in haystack for term in query_terms):
+                return
+        key = utils.canonical_url(url) or url
+        if key in live_result_urls:
+            return
+        live_result_urls.add(key)
+        live_count["results"] += 1
+        emit({
+            "type": "styx_result",
+            "record": {
+                "position": live_count["results"],
+                "title": str(item.get("title") or url),
+                "url": url,
+                "engine": "styxnet",
+                "snippet": str(item.get("snippet") or ""),
+                "live": True,
+            },
+        })
+
+    def on_profile(profile: dict[str, object]) -> None:
+        key_profile = platforms.profile_key(profile)
+        if key_profile and key_profile in live_profile_keys:
+            return
+        if key_profile:
+            live_profile_keys.add(key_profile)
+        live_count["profiles"] += 1
+        emit({"type": "styx_profile", "profile": profile})
+
     try:
         answer = await asyncio.to_thread(
             styxnet.search,
@@ -110,6 +177,9 @@ async def _styxnet_pass(settings: config.Settings, outcome: report.SearchReport,
             scopes=settings.styxnet_scopes,
             timeout=max(120.0, settings.timeout),
             use_env_proxy=settings.use_env_proxy,
+            on_event=on_event,
+            on_result=on_result,
+            on_profile=on_profile,
         )
     except styxnet.StyxNetError as exc:
         outcome.errors.append(f"styxnet: {exc}")

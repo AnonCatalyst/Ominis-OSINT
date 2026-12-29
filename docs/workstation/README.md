@@ -5,8 +5,8 @@ window built with PySide6 — **not a browser page, not a local web server, and
 not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, and reports all happen inside one desktop window.
 
-- Workstation version: **1.1.0**
-- Engine in current source tree: **Ominis OSINT Identity Verification Engine 1.6.9** (the released Workstation 1.1.0 installer bundles engine 1.5.5; the engine source tree is backward compatible)
+- Workstation version: **1.2.0**
+- Engine bundled in the 1.2.0 build: **Ominis OSINT Identity Verification Engine 1.7.0**
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -14,12 +14,12 @@ checks, StyxNet runs, and reports all happen inside one desktop window.
 
 ## Download and install
 
-Download `Ominis-Workstation-1.1.0-win64-setup.exe` and run it. The installer is
+Download `Ominis-Workstation-1.2.0-win64-setup.exe` and run it. The installer is
 per-user by default, so it does not need administrator rights. It adds a
 **Desktop** shortcut, a **Start menu** entry, and an entry under **Settings >
 Apps** so the app can be uninstalled normally.
 
-A portable `Ominis-Workstation-1.1.0-win64.zip` is also published. Unpack it and
+A portable `Ominis-Workstation-1.2.0-win64.zip` is also published. Unpack it and
 run `OminisWorkstation.exe` if you do not want an installed copy.
 
 If you use the portable build, or move the folder after installing, run
@@ -43,8 +43,10 @@ SHA-256 digests for every release asset are published with the release.
 |---|---|
 | **Web search** | Scrapes DuckDuckGo and Bing locally, or calls SerpBase when a key is set. Results are canonicalised, and profiles are detected from URLs plus the page evidence collected by the inspection pass. |
 | **Username** | Live identity-verification pipeline: checks 12,500 platform sources over HTTPS (with optional reliable-only/platform/category filters), queries DuckDuckGo+Bing concurrently, deduplicates URLs, inspects the top result pages, extracts full profile metadata (display name, bio, avatar, user ID, followers/following, join date, location, links, emails) and rejects soft-404s, login/search/placeholder/app-shell false positives. |
-| **StyxNet** | Sends one request to WinterGate's engine pool. Organic results and candidate profiles come back together. Candidate confidence is capped until you open the profile. |
+| **StyxNet** | Streams live progress, ETA, organic results and candidate profiles from WinterGate's engine pool. Results and profiles appear in the Results and Profiles tabs while the run is still in progress. Candidate confidence is capped until you open the profile. |
 
+StyxNet uses the `/api/search/stream` SSE endpoint with live status-bar progress
+and ETA, and falls back to the blocking `/api/search` endpoint on older servers.
 StyxNet replaces the local engines for that run and falls back to them if the
 service errors. It is optional and never enabled by default.
 
@@ -234,7 +236,7 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then compile
 ISCC.exe workstation.iss
 ```
 
-The result is `dist\Ominis-Workstation-1.1.0-win64-setup.exe`. The installer is
+The result is `dist\Ominis-Workstation-1.2.0-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
 the same executable as the portable zip plus `README.md`, `LICENSE`,
 `docs/legal/TRADEMARKS.md`, and `docs/legal/CODE_SIGNING.md`.

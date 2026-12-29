@@ -29,7 +29,7 @@ import urllib.parse
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 
@@ -106,6 +106,16 @@ _PROFILE_RESERVED = frozenset({
     "clips", "videos", "followers", "following", "schedule", "store",
     "posts", "media", "reels", "stories", "photos", "playlists",
     "comments", "replies",
+    # Search/filter/list endpoints from broad username-hunting templates.
+    "filter", "filters", "submitted", "submissions", "posted", "searchpage",
+    "find", "browse", "directory", "memberlist", "members", "people",
+})
+
+#: Query-string keys that indicate a search/filter page rather than a profile.
+_SEARCH_QUERY_KEYS = frozenset({
+    "search", "q", "query", "query_string", "keyword", "keywords", "author",
+    "username", "user", "filter", "term", "text", "find", "s", "wd",
+    "searchterm", "name", "member", "u",
 })
 
 _QUERY_SPLIT = re.compile(r"[^A-Za-z0-9_.-]+")
@@ -269,22 +279,25 @@ def _reserved_path(url: str) -> bool:
 
 
 def _tail_mentions_query(url: str, query: str) -> bool:
-    """True when the URL ends with the query, not a subpage such as ``/clips``.
+    """True when the URL's final path segment contains a query word.
 
-    StyxNet's username lane sometimes labels a channel subpage as the channel
-    itself. A real profile URL normally ends with the handle, so the last path
-    segment (or a query value) must contain one of the query's words.
+    StyxNet's username lane sometimes labels a search/filter page or channel
+    subpage as the profile itself. A real profile URL ends with the handle, so
+    only the last path segment is trusted here; known platforms that carry the
+    handle in a query parameter (for example Hacker News ``user?id=``) are
+    already recognised by ``platforms.detect_profiles`` before this fallback.
     """
     parts = urllib.parse.urlsplit(url)
     segments = [part for part in parts.path.split("/") if part]
-    tail = " ".join(segments[-1:] +
-                    [value for _, value in urllib.parse.parse_qsl(parts.query)])
+    tail = segments[-1] if segments else ""
     normalized = re.sub(r"[^a-z0-9]", "", tail.casefold())
     if not normalized:
         return False
     for token in _QUERY_SPLIT.split(str(query)):
         token = re.sub(r"[^a-z0-9]", "", token.casefold())
-        if len(token) >= 3 and token in normalized:
+        # Exact tail match prevents repo/file names such as "octocat.js"
+        # from being mistaken for an unknown platform's profile handle.
+        if len(token) >= 3 and normalized == token:
             return True
     return False
 
@@ -300,6 +313,8 @@ def _credible_profile(item: dict[str, Any], query: str) -> dict[str, Any] | None
     url = _clean_url(item.get("url"))
     if not url:
         return None
+    if "{q}" in url:
+        return None
     if _number(item.get("status")) >= 400:
         return None
     title = _text(item.get("title"))
@@ -308,6 +323,12 @@ def _credible_profile(item: dict[str, Any], query: str) -> dict[str, Any] | None
     if _looks_missing(title, description) or _looks_gated(title, description):
         return None
     if not _mentions_query(f"{title} {description}", query):
+        return None
+
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").casefold()
+    path = parsed.path.casefold()
+    if host in {"t.me", "telegram.me", "www.t.me"} and path.startswith("/s/"):
         return None
 
     detected = platforms.detect_profiles(url)
@@ -324,7 +345,19 @@ def _credible_profile(item: dict[str, Any], query: str) -> dict[str, Any] | None
 
     if _reserved_path(url):
         return None
+    # A registered platform host that did not match that platform's profile
+    # shape is a repo, article or other non-profile page, not a new platform.
+    if platforms.is_known_host(url):
+        return None
+    # Unknown platform shapes: reject search/filter endpoints even when they
+    # echo the handle in a query parameter.
+    query_keys = {key.casefold() for key, _ in
+                  urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)}
+    if query_keys & _SEARCH_QUERY_KEYS:
+        return None
     if not _tail_mentions_query(url, query):
+        return None
+    if not _mentions_query(title, query):
         return None
     confidence = _number(item.get("confidence")) or 40
     return {
@@ -346,7 +379,7 @@ def _normalise_results(payload: Any) -> list[dict[str, Any]]:
         if not isinstance(item, dict):
             continue
         url = _clean_url(item.get("url") or item.get("link"))
-        if not url:
+        if not url or "{q}" in url:
             continue
         title = _text(item.get("title") or item.get("name") or url)
         description = _text(item.get("description") or item.get("snippet") or "")
@@ -608,11 +641,159 @@ def _release_slot(lease_id: str) -> None:
         pass
 
 
+def _safe_call(callback: Callable[[dict[str, Any]], None] | None,
+               event: dict[str, Any]) -> None:
+    """Invoke a UI callback without letting callback errors break a search."""
+    if callback is None:
+        return
+    try:
+        callback(event)
+    except Exception:
+        pass
+
+
+def _parse_eta_seconds(value: Any) -> float | None:
+    """Parse StyxNet ETA strings such as ``16s`` or ``1m 4s``."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return max(0.0, float(value))
+    text = str(value).strip().lower()
+    if not text or "estimating" in text or text in {"-", "--", "n/a"}:
+        return None
+    total = 0.0
+    matched = False
+    for amount, unit in re.findall(
+            r"(\d+(?:\.\d+)?)\s*(ms|seconds?|secs?|s|minutes?|mins?|m)\b",
+            text):
+        matched = True
+        number = float(amount)
+        if unit == "ms":
+            total += number / 1000.0
+        elif unit.startswith("m"):
+            total += number * 60.0
+        else:
+            total += number
+    if matched:
+        return round(total, 1)
+    try:
+        return max(0.0, float(text))
+    except ValueError:
+        return None
+
+
+def _answer_from_payload(payload: dict[str, Any], query: str) -> StyxNetAnswer:
+    engines = payload.get("engines_used") or []
+    if isinstance(engines, list):
+        engines_used = len(engines)
+    else:
+        engines_used = _number(engines)
+    archive = payload.get("archive") or {}
+    return StyxNetAnswer(
+        query=str(payload.get("query") or query),
+        results=_normalise_results(payload.get("results")),
+        profiles=_normalise_profiles(payload.get("username_results"), query),
+        engines_used=engines_used,
+        elapsed_ms=int(payload.get("elapsed_ms") or 0),
+        archive_id=str(archive.get("id") or "") if isinstance(archive, dict) else "",
+    )
+
+
+def _answer_from_json_response(response: httpx.Response,
+                               query: str) -> StyxNetAnswer:
+    if response.status_code == 429:
+        retry_after = _retry_after_seconds(response)
+        raise StyxNetRateLimited(
+            f"StyxNet rate limit reached; wait {retry_after}s and try again",
+            retry_after)
+    if response.status_code in (401, 403):
+        raise StyxNetError(
+            "StyxNet rejected the access key. Check it has not been revoked; "
+            + ACCESS_NOTE)
+    if response.status_code >= 400:
+        raise StyxNetError(f"StyxNet returned HTTP {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError:
+        raise StyxNetError("StyxNet returned a non-JSON response") from None
+    if not isinstance(payload, dict):
+        raise StyxNetError("StyxNet returned an unexpected response")
+    return _answer_from_payload(payload, query)
+
+
+def _merge_profiles(primary: list[dict[str, Any]],
+                    extra: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged = list(primary or [])
+    seen = {platforms.profile_key(profile)
+            for profile in merged if isinstance(profile, dict)}
+    for profile in extra or []:
+        if not isinstance(profile, dict):
+            continue
+        key = platforms.profile_key(profile)
+        if key and key not in seen:
+            seen.add(key)
+            merged.append(profile)
+    merged.sort(key=lambda profile: (
+        -_number(profile.get("confidence")),
+        str(profile.get("platform") or "").casefold(),
+        str(profile.get("profile_url") or "")))
+    return merged
+
+
+def _iter_sse(response: httpx.Response):
+    """Yield ``(event_name, payload)`` pairs from a StyxNet SSE response."""
+    event_name = ""
+    data_lines: list[str] = []
+    started = time.monotonic()
+    for raw in response.iter_lines():
+        if raw is None:
+            continue
+        line = str(raw).rstrip("\r")
+        if line == "":
+            if event_name or data_lines:
+                raw_data = "\n".join(data_lines).strip()
+                payload: Any = {}
+                if raw_data:
+                    try:
+                        payload = json.loads(raw_data)
+                    except ValueError:
+                        payload = {}
+                yield (event_name or "message", payload)
+            event_name = ""
+            data_lines = []
+            continue
+        if line.startswith(":"):
+            yield ("heartbeat", {
+                "elapsed_seconds": round(time.monotonic() - started, 2)})
+        elif line.startswith("event:"):
+            event_name = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].lstrip())
+    if event_name or data_lines:
+        raw_data = "\n".join(data_lines).strip()
+        try:
+            payload = json.loads(raw_data) if raw_data else {}
+        except ValueError:
+            payload = {}
+        yield (event_name or "message", payload)
+
+
 def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
            max_engines: int = 35, res_limit: int = 50,
            scopes: tuple[str, ...] | list[str] = DEFAULT_SCOPES,
-           timeout: float = 120.0, use_env_proxy: bool = False) -> StyxNetAnswer:
-    """Run one StyxNet search and return normalised results and profiles."""
+           timeout: float = 120.0, use_env_proxy: bool = False,
+           on_event: Callable[[dict[str, Any]], None] | None = None,
+           on_result: Callable[[dict[str, Any]], None] | None = None,
+           on_profile: Callable[[dict[str, Any]], None] | None = None,
+           ) -> StyxNetAnswer:
+    """Run one StyxNet search via the live SSE stream.
+
+    ``on_event`` receives progress/phase/start/complete/self dicts;
+    ``on_result`` receives preview result records as engines finish;
+    ``on_profile`` receives validated candidate profiles as the username
+    lane finds them. All callbacks are optional and never break the search.
+    The function still returns the same :class:`StyxNetAnswer` as before.
+    """
     query = str(query or "").strip()
     if not query:
         raise StyxNetError("a StyxNet search needs a query")
@@ -644,7 +825,9 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
     }
     headers = {
         "Authorization": "Bearer " + _check_key(key),
-        "Accept": "application/json",
+        "Accept": "text/event-stream, application/json",
+        # Keep proxies from gzip-buffering the live stream.
+        "Accept-Encoding": "identity",
         "Content-Type": "application/json",
     }
     lease = _reserve_slot(timeout)
@@ -653,43 +836,142 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
                           timeout=timeout, follow_redirects=True,
                           verify=utils.ssl_verify(),
                           trust_env=use_env_proxy) as client:
-            response = _request(client, "POST", "/search", json=body)
+            response = None
+            last_error: Exception | None = None
+            for attempt in range(2):
+                try:
+                    request = client.build_request(
+                        "POST", "/search/stream", json=body)
+                    response = client.send(request, stream=True)
+                except httpx.HTTPError as exc:
+                    last_error = exc
+                    response = None
+                else:
+                    if response.status_code < 500:
+                        break
+                    last_error = StyxNetError(
+                        f"StyxNet returned HTTP {response.status_code}")
+                    response.close()
+                    response = None
+                if attempt == 0:
+                    time.sleep(2)
+            if response is None:
+                raise StyxNetError(
+                    f"StyxNet request failed: {last_error}") from None
+            try:
+                if response.status_code in (404, 405):
+                    # Older StyxNet servers only expose the blocking REST path.
+                    response.close()
+                    response = None
+                    fallback = _request(client, "POST", "/search", json=body)
+                    answer = _answer_from_json_response(fallback, query)
+                    _safe_call(on_event, {
+                        "type": "start", "engines_total": answer.engines_used,
+                        "mode": "json", "cached": False})
+                    for item in answer.results:
+                        _safe_call(on_result, dict(item))
+                    for item in answer.profiles:
+                        _safe_call(on_profile, dict(item))
+                    _safe_call(on_event, {
+                        "type": "complete", "results": len(answer.results),
+                        "elapsed_ms": answer.elapsed_ms})
+                    return answer
+                if response.status_code >= 400:
+                    # Raises the specific rate-limit/auth/status error.
+                    return _answer_from_json_response(response, query)
+
+                content_type = str(
+                    response.headers.get("content-type", "")).lower()
+                if "text/event-stream" not in content_type:
+                    try:
+                        payload = json.loads(response.read())
+                    except ValueError:
+                        raise StyxNetError(
+                            "StyxNet returned a non-JSON response") from None
+                    if not isinstance(payload, dict):
+                        raise StyxNetError(
+                            "StyxNet returned an unexpected response")
+                    answer = _answer_from_payload(payload, query)
+                    _safe_call(on_event, {
+                        "type": "start", "engines_total": answer.engines_used,
+                        "mode": "json", "cached": False})
+                    for item in answer.results:
+                        _safe_call(on_result, dict(item))
+                    for item in answer.profiles:
+                        _safe_call(on_profile, dict(item))
+                    _safe_call(on_event, {
+                        "type": "complete", "results": len(answer.results),
+                        "elapsed_ms": answer.elapsed_ms})
+                    return answer
+
+                preview_keys: set[str] = set()
+                live_profiles: list[dict[str, Any]] = []
+                live_profile_keys: set[str] = set()
+                final_payload: dict[str, Any] | None = None
+                for event_name, data in _iter_sse(response):
+                    if not isinstance(data, dict):
+                        data = {}
+                    if event_name == "heartbeat":
+                        _safe_call(on_event, {"type": "heartbeat", **data})
+                    elif event_name == "start":
+                        _safe_call(on_event, {"type": "start", **data})
+                    elif event_name == "phase":
+                        _safe_call(on_event, {"type": "phase", **data})
+                    elif event_name == "progress":
+                        progress = {"type": "progress", **data}
+                        progress["eta_seconds"] = _parse_eta_seconds(
+                            data.get("eta"))
+                        _safe_call(on_event, progress)
+                    elif event_name == "engine_done":
+                        _safe_call(on_event, {"type": "engine_done", **data})
+                    elif event_name == "results_batch":
+                        for item in _normalise_results(data.get("results")):
+                            key_url = (utils.canonical_url(item["url"])
+                                       or item["url"])
+                            if key_url in preview_keys:
+                                continue
+                            preview_keys.add(key_url)
+                            _safe_call(on_result, dict(item))
+                        _safe_call(on_event, {
+                            "type": "batch",
+                            "engine": str(data.get("engine") or ""),
+                            "count": _number(data.get("count")),
+                            "total_so_far": _number(data.get("total_so_far"))})
+                    elif event_name == "username_result":
+                        for profile in _normalise_profiles([data], query):
+                            key_profile = platforms.profile_key(profile)
+                            if key_profile and key_profile not in live_profile_keys:
+                                live_profile_keys.add(key_profile)
+                                live_profiles.append(profile)
+                                _safe_call(on_profile, dict(profile))
+                    elif event_name == "self":
+                        _safe_call(on_event, {"type": "self", **data})
+                    elif event_name == "error":
+                        raise StyxNetError(str(
+                            data.get("error") or "StyxNet stream failed")[:300])
+                    elif event_name == "complete":
+                        final_payload = data
+                        _safe_call(on_event, {
+                            "type": "complete",
+                            "results": len(data.get("results") or []),
+                            "total": _number(data.get("total")),
+                            "elapsed_ms": _number(data.get("elapsed_ms")),
+                            "username_results": len(
+                                data.get("username_results") or [])})
+                if final_payload is None:
+                    raise StyxNetError(
+                        "StyxNet stream ended before completion")
+                answer = _answer_from_payload(final_payload, query)
+                if live_profiles:
+                    answer.profiles = _merge_profiles(
+                        answer.profiles, live_profiles)
+                return answer
+            finally:
+                if response is not None:
+                    response.close()
     except StyxNetError:
         raise
     except (httpx.HTTPError, ValueError) as exc:
         raise StyxNetError(f"StyxNet request failed: {exc}") from None
     finally:
         _release_slot(lease)
-
-    if response.status_code == 429:
-        retry_after = _retry_after_seconds(response)
-        raise StyxNetRateLimited(
-            f"StyxNet rate limit reached; wait {retry_after}s and try again",
-            retry_after)
-    if response.status_code in (401, 403):
-        raise StyxNetError(
-            "StyxNet rejected the access key. Check it has not been revoked; "
-            + ACCESS_NOTE)
-    if response.status_code >= 400:
-        raise StyxNetError(f"StyxNet returned HTTP {response.status_code}")
-    try:
-        payload = response.json()
-    except ValueError:
-        raise StyxNetError("StyxNet returned a non-JSON response") from None
-    if not isinstance(payload, dict):
-        raise StyxNetError("StyxNet returned an unexpected response")
-
-    engines = payload.get("engines_used") or []
-    archive = payload.get("archive") or {}
-    if isinstance(engines, list):
-        engines_used = len(engines)
-    else:
-        engines_used = _number(engines)
-    return StyxNetAnswer(
-        query=str(payload.get("query") or query),
-        results=_normalise_results(payload.get("results")),
-        profiles=_normalise_profiles(payload.get("username_results"), query),
-        engines_used=engines_used,
-        elapsed_ms=int(payload.get("elapsed_ms") or 0),
-        archive_id=str(archive.get("id") or "") if isinstance(archive, dict) else "",
-    )

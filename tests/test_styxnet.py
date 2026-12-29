@@ -246,14 +246,14 @@ def test_search_normalises_results_and_filters_dead_profiles(monkeypatch):
     # Dead profiles, login walls and search pages are dropped; the channel
     # subpage is canonicalised to the channel; strongest lead first.
     assert [item["platform"] for item in answer.profiles] == [
-        "GitHub", "Reddit", "X (Twitter)", "Twitch", "Gettr", "Xbox"]
+        "GitHub", "Reddit", "X (Twitter)", "Twitch", "Xbox", "Gettr"]
     by_name = {item["platform"]: item for item in answer.profiles}
     assert by_name["Reddit"]["profile_url"] == (
         "https://www.reddit.com/user/acme")
     assert by_name["Twitch"]["profile_url"] == "https://www.twitch.tv/acme"
     assert by_name["Gettr"]["source"] == "styxnet"
     assert by_name["Gettr"]["confidence"] <= 60
-    assert seen["path"].endswith("/search")
+    assert seen["path"].endswith("/search/stream")
     assert seen["key"] == "Bearer sgn_test"
     assert seen["body"]["query"] == "acme"
     assert seen["body"]["scopes"] == ["surface", "onion"]
@@ -392,3 +392,156 @@ def test_search_wraps_client_construction_errors(monkeypatch):
     monkeypatch.setattr(styxnet.httpx, "Client", BrokenClient)
     with pytest.raises(styxnet.StyxNetError, match="request failed"):
         styxnet.search("acme", key="sgn_test")
+
+
+def _sse_response(events):
+    chunks = []
+    for event, data in events:
+        chunks.append(f"event: {event}\ndata: {json.dumps(data)}\n\n")
+    return httpx.Response(
+        200, headers={"content-type": "text/event-stream",
+                      "cache-control": "no-cache, no-transform"},
+        content="".join(chunks).encode("utf-8"))
+
+
+def test_streaming_search_emits_progress_results_and_profiles(monkeypatch):
+    seen = {}
+    events_seen = []
+    results_seen = []
+    profiles_seen = []
+    sse = [
+        ("start", {"engines_total": 3, "mode": "capped broad coverage",
+                   "cached": False}),
+        ("phase", {"phase": "engines", "msg": "Engaging 3 engines"}),
+        ("progress", {"checked": 1, "total": 3, "results": 2,
+                      "eta": "12s", "engine": "e1", "elapsed_ms": 100}),
+        ("results_batch", {
+            "engine": "e1", "count": 2, "total_so_far": 2,
+            "results": [
+                {"title": "Acme", "url": "https://acme.example/",
+                 "snippet": "official", "engine": "e1"},
+                {"title": "Broken template",
+                 "url": "https://example.org/?q={q}",
+                 "snippet": "acme", "engine": "e1"},
+            ]}),
+        ("username_result", {
+            "platform": "GitHub", "url": "https://github.com/acme",
+            "title": "acme on GitHub", "category": "dev",
+            "confidence": 90}),
+        ("heartbeat", {"elapsed_seconds": 1.0}),
+        ("phase", {"phase": "ranking", "msg": "Ranking results"}),
+        ("complete", {
+            "query": "acme",
+            "results": [{"title": "Acme final",
+                         "url": "https://acme.example/",
+                         "snippet": "final", "engine": "e1"}],
+            # No username_results here: the live username_result must survive.
+            "username_results": [],
+            "engines_used": [{"name": "e1"}, {"name": "e2"}],
+            "elapsed_ms": 1234, "archive": {"id": "arc-stream"},
+        }),
+    ]
+
+    def handler(request):
+        seen["path"] = request.url.path
+        seen["accept"] = request.headers.get("Accept")
+        seen["encoding"] = request.headers.get("Accept-Encoding")
+        return _sse_response(sse)
+
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(handler))
+    answer = styxnet.search(
+        "acme", key="sgn_test", max_engines=12, res_limit=25,
+        scopes=("surface", "onion"),
+        on_event=events_seen.append,
+        on_result=results_seen.append,
+        on_profile=profiles_seen.append)
+
+    assert seen["path"].endswith("/search/stream")
+    assert "text/event-stream" in seen["accept"]
+    assert seen["encoding"] == "identity"
+    assert answer.query == "acme"
+    assert answer.engines_used == 2
+    assert answer.elapsed_ms == 1234
+    assert answer.archive_id == "arc-stream"
+    assert [item["url"] for item in answer.results] == [
+        "https://acme.example/"]
+    assert answer.results[0]["snippet"] == "final"
+    # Live preview callback never receives unexpanded URL templates.
+    assert [item["url"] for item in results_seen] == [
+        "https://acme.example/"]
+    assert [p["platform"] for p in profiles_seen] == ["GitHub"]
+    assert answer.profiles[0]["profile_url"] == "https://github.com/acme"
+    kinds = [event.get("type") for event in events_seen]
+    assert kinds[:4] == ["start", "phase", "progress", "results_batch"] or \
+        {"start", "phase", "progress", "batch", "heartbeat",
+         "complete"} <= set(kinds)
+    progress = next(e for e in events_seen if e.get("type") == "progress")
+    assert progress["eta_seconds"] == 12.0
+    assert progress["checked"] == 1 and progress["total"] == 3
+    assert "complete" in kinds
+
+
+def test_streaming_error_and_truncated_stream_raise(monkeypatch):
+    monkeypatch.setattr(styxnet, "MIN_INTERVAL", 0.0)
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(
+        lambda request: _sse_response([("error", {"error": "boom"})])))
+    with pytest.raises(styxnet.StyxNetError, match="boom"):
+        styxnet.search("acme", key="sgn_test")
+
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(
+        lambda request: _sse_response([("start", {"engines_total": 1})])))
+    with pytest.raises(styxnet.StyxNetError, match="before completion"):
+        styxnet.search("acme", key="sgn_test")
+
+
+def test_legacy_stream_404_falls_back_to_blocking_search(monkeypatch):
+    seen_paths = []
+
+    def handler(request):
+        seen_paths.append(request.url.path)
+        if request.url.path.endswith("/search/stream"):
+            return httpx.Response(404, json={"error": "not found"})
+        return httpx.Response(200, json={
+            "engines_used": ["e1"], "elapsed_ms": 7, "results": [
+                {"title": "Acme", "url": "https://acme.example/"}],
+            "username_results": []})
+
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(handler))
+    answer = styxnet.search("acme", key="sgn_test")
+    assert seen_paths == ["/styxnet/api/search/stream",
+                          "/styxnet/api/search"]
+    assert answer.engines_used == 1
+    assert answer.results[0]["url"] == "https://acme.example/"
+
+
+def test_eta_parser_handles_server_formats():
+    assert styxnet._parse_eta_seconds("16s") == 16.0
+    assert styxnet._parse_eta_seconds("1m 4s") == 64.0
+    assert styxnet._parse_eta_seconds("500ms") == 0.5
+    assert styxnet._parse_eta_seconds("—") is None
+    assert styxnet._parse_eta_seconds("estimating…") is None
+    assert styxnet._parse_eta_seconds(None) is None
+
+
+@pytest.mark.parametrize("item", [
+    {"platform": "Search page", "title": "acme search results",
+     "url": "https://stackoverflow.com/users/filter?search=acme",
+     "confidence": 80},
+    {"platform": "Activity", "title": "acme's submissions",
+     "url": "https://news.ycombinator.com/submitted?id=acme",
+     "confidence": 88},
+    {"platform": "Telegram Dump", "title": "Telegram: Contact @acme",
+     "url": "https://t.me/s/acme", "confidence": 88},
+    {"platform": "Search", "title": "acme - Search",
+     "url": "https://example.org/find/acme?q=acme", "confidence": 80},
+    {"platform": "Template", "title": "acme",
+     "url": "https://example.org/user/{q}", "confidence": 90},
+    {"platform": "npm", "title": "acme.js repository",
+     "url": "https://github.com/SamyPesse/acme.js", "confidence": 60},
+    {"platform": "npm", "title": "acme repository",
+     "url": "https://github.com/example/acme", "confidence": 60},
+    {"platform": "Unknown", "title": "acme",
+     "url": "https://unknown.example/acme.js", "confidence": 60},
+])
+def test_credible_profile_rejects_search_pages_and_templates(item):
+    assert styxnet._credible_profile(item, "acme") is None

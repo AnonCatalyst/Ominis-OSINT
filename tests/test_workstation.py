@@ -95,6 +95,11 @@ def _username_report() -> username.UsernameReport:
     return outcome
 
 
+def test_workstation_version_matches_release():
+    from ominis_workstation import __version__
+    assert __version__ == "1.2.0"
+
+
 def test_request_defaults_keep_proxies_off():
     request = backend.InvestigationRequest(target="acme")
     assert request.engines == ("duckduckgo", "bing")
@@ -197,7 +202,7 @@ def test_username_payload_includes_profile_metadata():
 def test_workstation_doctor_reports_engine_and_catalog():
     checks = backend.doctor_checks()
     labels = {check["label"]: check for check in checks}
-    assert "Identity Verification Engine 1.6.9" in labels["Ominis engine"]["detail"]
+    assert "Identity Verification Engine 1.7.0" in labels["Ominis engine"]["detail"]
     assert labels["Workstation"]["ok"] is True
     assert "Platform catalog" in labels
     assert labels["Platform catalog"]["ok"] is True
@@ -437,3 +442,106 @@ def test_username_rows_use_signal_headers_and_neutral_misses(qapp, monkeypatch):
     assert table.row_payload(0)["signal_mode"] is True
     assert table.row_payload(0)["profile_platform"] == "TikTok"
     window.close()
+
+
+def test_window_renders_live_styxnet_progress_results_and_profiles(
+        qapp, monkeypatch):
+    from ominis_workstation import main_window
+
+    monkeypatch.setattr(main_window, "QSettings", MemorySettings)
+    window = main_window.MainWindow()
+    window._set_running(True)
+    window._on_live_update({
+        "type": "styx_start", "engines_total": 4,
+        "mode": "capped broad coverage", "cached": False})
+    assert not window.progress.isHidden()
+    assert window.progress.maximum() == 4
+    window._on_live_update({
+        "type": "styx_progress", "checked": 1, "total": 4,
+        "results": 2, "eta": "9s", "engine": "e1"})
+    assert window.progress.value() == 1
+    assert "engines 1/4" in window.status_label.text()
+    assert "ETA 9s" in window.status_label.text()
+    window._on_live_update({
+        "type": "styx_profile",
+        "profile": {"platform": "GitHub",
+                    "profile_url": "https://github.com/acme",
+                    "category": "dev", "confidence": 90}})
+    window._on_live_update({
+        "type": "styx_result",
+        "record": {"title": "Acme", "url": "https://acme.example/",
+                   "engine": "styxnet", "snippet": "official",
+                   "live": True}})
+    # Duplicate URL with a trailing slash must not duplicate the row.
+    window._on_live_update({
+        "type": "styx_result",
+        "record": {"title": "Acme duplicate",
+                   "url": "https://acme.example/",
+                   "engine": "styxnet", "snippet": "dup"}})
+    assert window.profiles_table.rowCount() == 1
+    assert window.results_table.rowCount() == 1
+    assert "Streaming live: 1 result(s)" in window.results_caption.text()
+    assert "Streaming live: 1 candidate profile(s)" in \
+        window.profiles_caption.text()
+    window._on_finished(backend.search_payload(
+        _search_report(), {}, 25))
+    assert window.progress.isHidden()
+    assert window.results_table.rowCount() == 2
+    window.close()
+
+
+def test_backend_styxnet_live_events_forwarded(monkeypatch, tmp_path):
+    import asyncio
+
+    monkeypatch.setattr(styxnet, "load_key",
+                        lambda explicit="": "sgn_" + "c" * 40)
+
+    async def fake_run(settings, progress=None, live=None):
+        assert settings.styxnet is True
+        assert callable(live)
+        live({"type": "styx_start", "engines_total": 2,
+              "mode": "test", "cached": False})
+        live({"type": "styx_progress", "checked": 1, "total": 2,
+              "results": 1, "eta": "5s", "engine": "e1"})
+        live({"type": "styx_result",
+              "record": {"title": "Acme", "url": "https://acme.example/",
+                         "engine": "styxnet", "snippet": "x", "live": True}})
+        live({"type": "styx_profile",
+              "profile": {"platform": "GitHub",
+                          "profile_url": "https://github.com/acme",
+                          "category": "dev", "confidence": 90,
+                          "source": "styxnet"}})
+        live({"type": "styx_complete", "results": 1, "elapsed_ms": 25})
+        outcome = report.SearchReport(query=settings.query,
+                                      engines=["styxnet"])
+        outcome.styxnet = True
+        outcome.engines = ["styxnet"]
+        outcome.records = [report.SearchRecord(
+            title="Acme", url="https://acme.example/", engine="styxnet",
+            snippet="x", position=1)]
+        outcome.profiles = [{"platform": "GitHub",
+                             "profile_url": "https://github.com/acme",
+                             "category": "dev", "confidence": 90,
+                             "source": "styxnet"}]
+        outcome.styxnet_meta = {"engines": 2, "elapsed_ms": 25,
+                                "archive_id": ""}
+        return outcome
+
+    monkeypatch.setattr(backend.search, "run", fake_run)
+    request = backend.InvestigationRequest(
+        target="acme", mode=backend.MODE_STYXNET, formats=(),
+        out_dir=tmp_path, styxnet_key="sgn_" + "c" * 40)
+    logs: list[str] = []
+    updates: list[dict] = []
+    payload = asyncio.run(backend.execute_async(
+        request, logs.append, lambda *_: None, updates.append))
+    assert payload["mode"] == backend.MODE_STYXNET
+    assert payload["summary"]["results"] == 1
+    assert [e["type"] for e in updates] == [
+        "styx_start", "styx_progress", "styx_result",
+        "styx_profile", "styx_complete"]
+    joined = "\n".join(logs)
+    assert "StyxNet stream ready: 2 engine(s)" in joined
+    assert "engines 1/2" in joined
+    assert "profile  GitHub" in joined
+    assert "stream complete" in joined
