@@ -12,6 +12,8 @@ can be rebuilt at any time.
 | `02-local-search.png` | Merged DuckDuckGo + Bing results and detected profiles |
 | `03-username-search.png` | 154 platform templates, confirmed profiles, signals |
 | `04-styxnet.png` | StyxNet engine pool, organic results, ranked candidates |
+| `live-run-stage1.png` | Live Ominis-OSINT CLI run in Windows Terminal (stage 1: checks and found profiles streaming in) |
+| `live-run-stage2.png` | Live Ominis-OSINT CLI run in Windows Terminal (stage 2: completed summary, signals, clusters, pivots, report files) |
 | `help-menu-styled.png` | Version-neutral styled overview of the `ominis --help` menu |
 | `ominis-osint-icon.png` | Ominis-OSINT emblem icon |
 

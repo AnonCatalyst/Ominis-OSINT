@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.1)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.2)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
@@ -129,22 +129,33 @@ and the plain-text transcript are in
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.1 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.2 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
 
 ### See it run
 
-The images below are command line captures generated from the documented
-capture runs in [`docs/captures`](docs/captures); see that folder's README for
-how they were produced. The desktop app screenshots are in the InsightHub
-section below.
+Two stages of a live **Ominis-OSINT CLI** run in Windows Terminal. In stage 1
+the username sweep is still running and checks/results are streaming in; in
+stage 2 the run has completed with match totals, detection signals,
+identifiers, lead strength, identity clusters, suggested pivots and the written
+report files. See [`docs/captures`](docs/captures) for how the capture was
+produced. The desktop app screenshots are in the InsightHub section below.
 
-| | |
-|---|---|
-| [![Doctor](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/01-doctor.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/01-doctor.png) | [![Local search](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/02-local-search.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/02-local-search.png) |
-| [![Username search](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/03-username-search.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/03-username-search.png) | [![StyxNet](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/04-styxnet.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/04-styxnet.png) |
+<p align="center">
+  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/live-run-stage1.png">
+    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/live-run-stage1.png" alt="Ominis-OSINT CLI live run - stage 1: checks and found profiles streaming in while the run is still active" width="900">
+  </a><br>
+  <sub><b>Stage 1 - live run in progress:</b> platform checks and found profiles stream into the terminal while the sweep is still running.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/screenshots/live-run-stage2.png">
+    <img src="https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/screenshots/live-run-stage2.png" alt="Ominis-OSINT CLI live run - stage 2: completed run with summary, signals, clusters, pivots and written reports" width="900">
+  </a><br>
+  <sub><b>Stage 2 - completed run:</b> totals, detection signals, identifiers, lead strength, clusters, pivots and the written txt/json/md reports.</sub>
+</p>
 
 Full gallery: [`docs/screenshots/index.html`](docs/screenshots/index.html).
 How each capture was produced: [`docs/captures/README.md`](docs/captures/README.md).
@@ -160,9 +171,9 @@ sources, profile metadata inspection, StyxNet streaming, local case management
 graph, an offline Documentation center and a Documenter station with document
 bundles.
 
-- Latest InsightHub: **1.3.0** (bundles engine 1.7.1) · Current engine: **1.7.1**
-- Installer: [`InsightHub-Workstation-1.3.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.0)
-- Portable: [`InsightHub-Workstation-1.3.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.0)
+- Latest InsightHub: **1.3.1** (bundles engine 1.7.2) · Current engine: **1.7.2**
+- Installer: [`InsightHub-Workstation-1.3.1-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.1)
+- Portable: [`InsightHub-Workstation-1.3.1-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.1)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
 - Updates: **Help > Check for updates...** in the app downloads the next
   release, verifies its SHA-256 when published and lets you restart
@@ -180,7 +191,7 @@ InsightHub keeps the existing dark WinterGate style with champagne-gold
 accents, adds persistent Cases and Graph tabs, and ships with a new UmbraForge
 crafted app icon.
 
-**New pages in 1.3.0** - the in-app **Documentation** center, the
+**New pages in 1.3.x** - the in-app **Documentation** center, the
 **Documenter** station (Document Archive, multi-tab editor and verified
 document Bundles), attached case documents and the expanded Settings dialog:
 
@@ -197,7 +208,7 @@ Two supported ways to install the CLI. Option 1 is the main installer
 
 ### Option 1 - main installer (recommended)
 
-**Windows:** download `Ominis-OSINT-CLI-1.7.1-win64-setup.exe` from the
+**Windows:** download `Ominis-OSINT-CLI-1.7.2-win64-setup.exe` from the
 [latest release](https://github.com/AnonCatalyst/Ominis-OSINT/releases) and run
 it. It is per-user (no administrator rights), locates and checks Python 3.11.5+,
 creates an isolated environment in `%LOCALAPPDATA%\Programs\Ominis-OSINT\venv`,
@@ -374,7 +385,7 @@ directory a report is written to.
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
 - [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
-  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.1) and the 24/25/128 history.
+  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.2) and the 24/25/128 history.
 - [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
   upstream licence metadata for every package component and workflow action
   reference, with classifier-only or missing PyPI fields recorded explicitly

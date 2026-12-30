@@ -84,7 +84,9 @@ SIGNALS: dict[str, dict[str, str]] = {
     },
     "error": {
         "label": "Request error",
-        "color": theme.RED,
+        # Error rows are quiet slate rather than alarm-red so real matches
+        # stay the loudest thing in a results table.
+        "color": "#7d8aa3",
         "strength": "error",
         "note": ("The check did not complete, so this template is neither a "
                  "match nor a confirmed absence. Retry before drawing a "
@@ -109,9 +111,14 @@ TONE_BACKGROUNDS = {
     "strong": "#0e2a22",
     "medium": "#10243f",
     "candidate": "#2a2110",
-    "error": "#2a1420",
+    "error": "#0e1522",
     "none": "",
 }
+
+# Muted slate palette for request errors (results tables / inspector).
+ERROR_TITLE = "#8491aa"
+ERROR_SNIPPET = "#5f6c84"
+ERROR_POSITION = "#63708a"
 
 
 def signal_key(value: object) -> str:
@@ -406,15 +413,20 @@ class ResultsTable(DataTable):
 
             position = SortItem(int(record.get("position") or 0))
             position.setTextAlignment(Qt.AlignCenter)
+            if errored:
+                position.setForeground(QColor(ERROR_POSITION))
 
             if signal:
                 engine_text = signal_label(signal)
                 engine = SortItem(engine_text, engine_text)
-                engine.setForeground(QColor(signal_color(signal)))
+                engine.setForeground(QColor(
+                    "#6f7c95" if errored else signal_color(signal)))
                 engine.setToolTip(signal_note(signal))
             else:
                 engine_text = str(record.get("engine") or "web")
                 engine = SortItem(engine_text, engine_text)
+                if errored:
+                    engine.setForeground(QColor("#6f7c95"))
 
             title = str(record.get("title") or url)
             if matched:
@@ -430,7 +442,10 @@ class ResultsTable(DataTable):
             if matched:
                 title_item.setForeground(QColor(theme.GREEN))
             elif errored:
-                title_item.setForeground(QColor(theme.RED))
+                title_item.setForeground(QColor(ERROR_TITLE))
+                error_font = title_item.font()
+                error_font.setItalic(True)
+                title_item.setFont(error_font)
             elif platform:
                 title_item.setForeground(QColor(theme.GLOW))
             elif signal:
@@ -438,10 +453,14 @@ class ResultsTable(DataTable):
             if platform:
                 title_item.setToolTip(
                     f"{url}\n\nDetected {platform} profile")
+            elif errored:
+                title_item.setToolTip(
+                    f"{url}\n\nRequest error: {record.get('error') or 'request failed'}")
 
             snippet = SortItem(record.get("detail")
                                or record.get("snippet") or "")
-            snippet.setForeground(QColor(theme.MUTED))
+            snippet.setForeground(QColor(
+                ERROR_SNIPPET if errored else theme.MUTED))
             cells = [position, engine, title_item, snippet]
 
             # Tint by the strength of the evidence. A checked miss stays
@@ -715,7 +734,7 @@ class Inspector(QFrame):
             eyebrow = str(record.get("engine") or "web").upper()
         eyebrow_label = self._label(eyebrow, "Eyebrow")
         eyebrow_label.setStyleSheet(
-            f"color: {theme.RED if errored else theme.EMBER};")
+            f"color: {signal_color('error') if errored else theme.EMBER};")
         self.layout_body.addWidget(eyebrow_label)
 
         title_text = str(record.get("title") or url)
@@ -756,7 +775,7 @@ class Inspector(QFrame):
             error_label = QLabel(str(record.get("error")))
             error_label.setObjectName("Hint")
             error_label.setWordWrap(True)
-            error_label.setStyleSheet(f"color: {theme.RED};")
+            error_label.setStyleSheet(f"color: {signal_color('error')};")
             self.layout_body.addWidget(error_label)
 
         page_title = str(record.get("page_title") or "")

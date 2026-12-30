@@ -4,8 +4,9 @@
 #
 #     pyinstaller --noconfirm --clean install/workstation.spec
 #
-# The result is a single InsightHub.exe that contains the Qt runtime, the
-# Ominis engine, detection tables, case workspace and graph views. Build on Windows.
+# The result is dist\InsightHub\InsightHub.exe plus the _internal\ folder with
+# the Qt runtime, Ominis engine, detection tables, case workspace and graph
+# views (onedir layout; avoids one-file false positives). Build on Windows.
 
 from pathlib import Path
 
@@ -45,12 +46,15 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
+# Onedir build: a small launcher exe plus an _internal/ folder. Single-file
+# PyInstaller executables are frequently false-positive flagged by endpoint
+# security (e.g. Defender Trojan:Win32/Sabsik.EN.A!ml) because of the packed
+# self-extracting stub; the onedir layout avoids that heuristic.
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="InsightHub",
     debug=False,
     bootloader_ignore_signals=False,
@@ -66,4 +70,14 @@ exe = EXE(
     entitlements_file=None,
     icon=str(ROOT / "ominis_workstation" / "assets" / "icon.ico"),
     version=str(ROOT / "ominis_workstation" / "assets" / "version_info.txt"),
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="InsightHub",
 )

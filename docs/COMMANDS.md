@@ -18,7 +18,7 @@ A machine-readable one-row-per-command summary is in
    *Option 1 - main installer:*
 
    ```sh
-   # Windows: download Ominis-OSINT-CLI-1.7.1-win64-setup.exe from the releases page,
+   # Windows: download Ominis-OSINT-CLI-1.7.2-win64-setup.exe from the releases page,
    # or from a source checkout:
    install\install.bat
    # Linux / macOS from a source checkout:

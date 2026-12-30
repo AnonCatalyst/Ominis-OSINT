@@ -1,4 +1,4 @@
-"""InsightHub 1.3.0 / Ominis 1.7.1: cases, graph, CLI graph, live cancel."""
+"""InsightHub 1.3.x / Ominis 1.7.x: cases, graph, CLI graph, live cancel."""
 
 from __future__ import annotations
 
@@ -80,8 +80,14 @@ def test_cli_case_graph_html_and_json_and_timeline(tmp_path, capsys):
     assert "html:" in out and "nodes" in out
     page = html_out.read_text(encoding="utf-8")
     assert "InsightHub Graph" in page
-    assert "octocat" in page and "github.com" in page
-    assert "const GRAPH =" in page
+    marker = "const GRAPH = "
+    assert marker in page
+    start = page.index(marker) + len(marker)
+    end = page.index(";\n", start)
+    embedded = json.loads(page[start:end])
+    assert any(node.get("value") == "octocat" for node in embedded["nodes"])
+    assert any(node.get("kind") == "domain" and node.get("value") == "github.com"
+               for node in embedded["nodes"])
     json_out = tmp_path / "graph.json"
     assert cli.main(["case", "graph", str(case_dir), "--format", "json",
                      "--out", str(json_out)]) == 0

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from ominis_src import __version__ as CURRENT_VERSION
 from ominis_src import cli, updater
 
 
@@ -19,7 +20,7 @@ def _asset(name, url="https://example.invalid/asset", sha256="", size=1):
 
 def _info(**overrides):
     data = dict(
-        current="1.7.1",
+        current=CURRENT_VERSION,
         latest="1.8.0",
         source="PyPI",
         tag="v1.8.0",
@@ -203,13 +204,13 @@ def test_cli_update_flags_call_automation(argv, monkeypatch, capsys):
     monkeypatch.setattr(updater, "run_pip_upgrade", fake_upgrade)
     assert cli.main(list(argv)) == 0
     out = capsys.readouterr().out
-    assert "Update available: Ominis-OSINT 1.7.1 -> 1.8.0" in out
+    assert f"Update available: Ominis-OSINT {CURRENT_VERSION} -> 1.8.0" in out
     assert calls["info"] is info
 
 
 def test_cli_update_passes_lookup_options(monkeypatch, capsys):
     seen = {}
-    info = _info(latest="1.7.1")
+    info = _info(latest=CURRENT_VERSION)
 
     def fake_check(current, **kwargs):
         seen["current"] = current
@@ -218,18 +219,19 @@ def test_cli_update_passes_lookup_options(monkeypatch, capsys):
 
     monkeypatch.setattr(updater, "check_cli_update", fake_check)
     assert cli.main(["update", "--timeout", "4", "--use-env-proxy"]) == 0
-    assert seen == {"current": "1.7.1", "timeout": 4.0, "use_env_proxy": True}
+    assert seen == {"current": CURRENT_VERSION, "timeout": 4.0,
+                    "use_env_proxy": True}
     assert "up to date" in capsys.readouterr().out
 
 
 def test_cli_update_reports_up_to_date(monkeypatch, capsys):
-    info = _info(latest="1.7.1")
+    info = _info(latest=CURRENT_VERSION)
     monkeypatch.setattr(updater, "check_cli_update", lambda *a, **k: info)
     monkeypatch.setattr(updater, "run_pip_upgrade",
                         lambda *a, **k: pytest.fail("pip must not run"))
     assert cli.main(["--update"]) == 0
     out = capsys.readouterr().out
-    assert "Ominis-OSINT 1.7.1 is up to date" in out
+    assert f"Ominis-OSINT {CURRENT_VERSION} is up to date" in out
 
 
 def test_cli_update_handles_network_and_pip_failures(monkeypatch, capsys):

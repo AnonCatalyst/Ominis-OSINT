@@ -18,7 +18,7 @@
 ; {app} to the user PATH once and removes it again on uninstall.
 
 #define MyAppName "Ominis-OSINT CLI"
-#define MyAppVersion "1.7.1"
+#define MyAppVersion "1.7.2"
 #define MyAppPublisher "WinterGate Intelligence Collective"
 #define MyAppURL "https://wintergate.org"
 #define MyAppExeName "ominis.cmd"
@@ -52,7 +52,7 @@ CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=no
 DisableWelcomePage=no
-VersionInfoVersion=1.7.1.0
+VersionInfoVersion=1.7.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}

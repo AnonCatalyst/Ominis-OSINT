@@ -48,6 +48,72 @@ def _configure_stdio() -> None:
             # A wrapped stream (pytest, an IDE) may refuse; printing still
             # works through its own encoder.
             pass
+    if _color_enabled():
+        _enable_vt()
+
+
+# ANSI styling for interactive terminals. Output is plain text whenever the
+# stream is redirected (tests, pipes, logs) unless OMINIS_COLOR=always is set.
+_ANSI = {
+    "reset": "\x1b[0m",
+    "bold": "\x1b[1m",
+    "dim": "\x1b[2m",
+    "gold": "\x1b[38;5;179m",
+    "cyan": "\x1b[38;5;80m",
+    "green": "\x1b[38;5;78m",
+    "blue": "\x1b[38;5;111m",
+    "grey": "\x1b[38;5;244m",
+    "slate": "\x1b[38;5;109m",
+    "amber": "\x1b[38;5;215m",
+    "violet": "\x1b[38;5;141m",
+    "red": "\x1b[38;5;203m",
+}
+
+
+def _color_enabled(stream=None) -> bool:
+    env = os.environ.get("OMINIS_COLOR", "").strip().lower()
+    if env in {"0", "false", "no", "off", "never"}:
+        return False
+    if env in {"1", "true", "yes", "on", "always", "force"}:
+        return True
+    if os.environ.get("NO_COLOR"):
+        return False
+    stream = sys.stdout if stream is None else stream
+    try:
+        if not stream.isatty():
+            return False
+    except Exception:
+        return False
+    return os.environ.get("TERM", "").strip().lower() != "dumb"
+
+
+def _enable_vt() -> None:
+    """Turn on ANSI escape processing for the Windows console."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+    except Exception:
+        pass
+
+
+def _style(text: object, *codes: str, stream=None) -> str:
+    value = str(text)
+    if not _color_enabled(stream):
+        return value
+    prefix = "".join(_ANSI[code] for code in codes if code in _ANSI)
+    return prefix + value + _ANSI["reset"]
+
+
+def _print_report_paths(paths: dict) -> None:
+    for name, path in paths.items():
+        print(f"{_style(name, 'bold', 'gold')}: {_style(path, 'cyan')}")
 
 
 def _engine_list(value: str) -> tuple[str, ...]:
@@ -493,10 +559,11 @@ def _check_proxies(proxies: tuple[str, ...]) -> None:
 
 
 def _print_record(record: engines.Result) -> None:
-    print(f"[{record.engine}] {record.title}")
-    print(f"  {record.url}")
+    tag = _style(f"[{record.engine}]", "bold", "gold")
+    print(f"{tag} {_style(record.title, 'bold')}")
+    print(f"  {_style(record.url, 'cyan')}")
     if record.snippet:
-        print(f"  {record.snippet[:200]}")
+        print(f"  {_style(record.snippet[:200], 'dim')}")
 
 
 def _print_correlation(outcome: object) -> None:
@@ -504,7 +571,7 @@ def _print_correlation(outcome: object) -> None:
     clusters = list(getattr(outcome, "clusters", None) or [])
     pivots = list(getattr(outcome, "pivots", None) or [])
     if clusters:
-        print(f"Identity clusters: {len(clusters)}")
+        print(f"{_style('Identity clusters:', 'bold', 'violet')} {len(clusters)}")
         for cluster in clusters:
             members = ", ".join(
                 str(member.get("platform") or member.get("profile_url") or "")
@@ -520,7 +587,7 @@ def _print_correlation(outcome: object) -> None:
             f"{pivot.get('kind')}:{pivot.get('value')}"
             for pivot in pivots[:12])
         more = f" (+{len(pivots) - 12} more)" if len(pivots) > 12 else ""
-        print(f"Suggested pivots: {shown}{more}")
+        print(f"{_style('Suggested pivots:', 'bold', 'gold')} {_style(shown, 'cyan')}{more}")
 
 
 def _username_lane(args: argparse.Namespace, username: str,
@@ -567,18 +634,18 @@ def _username_lane(args: argparse.Namespace, username: str,
         return EXIT_ERROR
     shown = outcome.found
     if shown:
-        print(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.")
+        print(_style(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.", "bold", "green"))
     else:
         print(f"No matches across {len(outcome.hits)} platforms.")
     detections = outcome.detections()
     if detections["matched_signals"]:
-        print("Detection signals: " + ", ".join(
+        print(_style("Detection signals:", "bold", "cyan") + " " + ", ".join(
             f"{username_mod.STATE_LABELS.get(signal, signal)} x{count}"
             for signal, count in detections["matched_signals"].items()))
     if detections["handles"]:
-        print("Identifiers: " + ", ".join(detections["handles"]))
+        print(_style("Identifiers:", "bold", "gold") + " " + ", ".join(detections["handles"]))
     if detections["strengths"]:
-        print("Lead strength: " + ", ".join(
+        print(_style("Lead strength:", "bold", "violet") + " " + ", ".join(
             f"{name} {count}"
             for name, count in detections["strengths"].items()))
     if detections["leads"]:
@@ -586,7 +653,7 @@ def _username_lane(args: argparse.Namespace, username: str,
               f"{detections['leads']} profile(s).")
     counts = outcome.signal_counts()
     if any(counts.values()):
-        print("Signals: " + ", ".join(f"{key}={value}"
+        print(_style("Signals:", "bold", "violet") + " " + ", ".join(f"{key}={value}"
                                       for key, value in counts.items()))
     _print_correlation(outcome)
     for note in (outcome.notes or []):
@@ -599,8 +666,7 @@ def _username_lane(args: argparse.Namespace, username: str,
     except OSError as exc:
         print(f"error: could not write reports: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    for name, path in paths.items():
-        print(f"{name}: {path}")
+    _print_report_paths(paths)
     case_arg = getattr(args, "case", "")
     if case_arg:
         from . import case as case_mod
@@ -774,9 +840,9 @@ def cmd_search(args: argparse.Namespace) -> int:
     codes: list[int] = []
     if want_web:
         if settings.styxnet:
-            print("Searching via StyxNet (WinterGate).")
+            print(_style("Searching via StyxNet (WinterGate).", "bold", "gold"))
         if settings.scan_pages:
-            print(f"Inspecting up to {settings.scan_limit} result page(s).")
+            print(_style(f"Inspecting up to {settings.scan_limit} result page(s).", "dim"))
         outcome = asyncio.run(search.run(
             settings, None if args.quiet else _print_record))
         try:
@@ -784,8 +850,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"error: could not write reports: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        for name, path in paths.items():
-            print(f"{name}: {path}")
+        _print_report_paths(paths)
         case_arg = getattr(args, "case", "")
         if case_arg:
             from . import case as case_mod
@@ -802,19 +867,19 @@ def cmd_search(args: argparse.Namespace) -> int:
                 return EXIT_ERROR
         for error in outcome.errors:
             print(f"warning: {error}", file=sys.stderr)
-        print(f"{len(outcome.records)} result(s), "
-              f"{len(outcome.profiles)} social profile(s), "
-              f"{sum(1 for record in outcome.records if record.matched)} "
-              f"page match(es).")
+        print(_style(f"{len(outcome.records)} result(s), "
+                     f"{len(outcome.profiles)} social profile(s), "
+                     f"{sum(1 for record in outcome.records if record.matched)} "
+                     f"page match(es).", "bold", "green"))
         detections = outcome.detections()
         if detections["matched_signals"]:
-            print("Detection signals: " + ", ".join(
+            print(_style("Detection signals:", "bold", "cyan") + " " + ", ".join(
                 f"{report.SIGNAL_LABELS.get(signal, signal)} x{count}"
                 for signal, count in detections["matched_signals"].items()))
         if detections["handles"]:
-            print("Identifiers: " + ", ".join(detections["handles"]))
+            print(_style("Identifiers:", "bold", "gold") + " " + ", ".join(detections["handles"]))
         if detections["strengths"]:
-            print("Lead strength: " + ", ".join(
+            print(_style("Lead strength:", "bold", "violet") + " " + ", ".join(
                 f"{name} {count}"
                 for name, count in detections["strengths"].items()))
         if detections["leads"]:
@@ -889,7 +954,7 @@ def cmd_username(args: argparse.Namespace) -> int:
                 "sgn_...) or a WIC Account API key (64 hex characters); "
                 + styxnet.ACCESS_NOTE)
         if not args.quiet:
-            print("Searching via StyxNet (WinterGate).")
+            print(_style("Searching via StyxNet (WinterGate).", "bold", "gold"))
     outcome = asyncio.run(username_mod.run(
         args.username, platforms, concurrency=args.concurrency,
         timeout=args.timeout, proxies=settings_proxies,
@@ -907,18 +972,18 @@ def cmd_username(args: argparse.Namespace) -> int:
         progress=None if args.quiet else progress, **filters))
     shown = outcome.hits if args.all else outcome.found
     if shown:
-        print(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.")
+        print(_style(f"{len(outcome.found)} match(es) out of {len(outcome.hits)} checked.", "bold", "green"))
     else:
         print(f"No matches across {len(outcome.hits)} platforms.")
     detections = outcome.detections()
     if detections["matched_signals"]:
-        print("Detection signals: " + ", ".join(
+        print(_style("Detection signals:", "bold", "cyan") + " " + ", ".join(
             f"{username_mod.STATE_LABELS.get(signal, signal)} x{count}"
             for signal, count in detections["matched_signals"].items()))
     if detections["handles"]:
-        print("Identifiers: " + ", ".join(detections["handles"]))
+        print(_style("Identifiers:", "bold", "gold") + " " + ", ".join(detections["handles"]))
     if detections["strengths"]:
-        print("Lead strength: " + ", ".join(
+        print(_style("Lead strength:", "bold", "violet") + " " + ", ".join(
             f"{name} {count}"
             for name, count in detections["strengths"].items()))
     if detections["leads"]:
@@ -926,7 +991,7 @@ def cmd_username(args: argparse.Namespace) -> int:
               f"{detections['leads']} profile(s).")
     counts = outcome.signal_counts()
     if any(counts.values()):
-        print("Signals: " + ", ".join(f"{key}={value}"
+        print(_style("Signals:", "bold", "violet") + " " + ", ".join(f"{key}={value}"
                                       for key, value in counts.items()))
     _print_correlation(outcome)
     for note in (getattr(outcome, "notes", None) or []):
@@ -939,8 +1004,7 @@ def cmd_username(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"error: could not write reports: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    for name, path in paths.items():
-        print(f"{name}: {path}")
+    _print_report_paths(paths)
     case_arg = getattr(args, "case", "")
     if case_arg:
         from . import case as case_mod
@@ -989,11 +1053,17 @@ def _print_hit(hit: username_mod.Hit, *, show_all: bool = False) -> None:
         if hit.match:
             detail.append(username_mod.STATE_LABELS.get(hit.match, hit.match))
         suffix = f" - {', '.join(detail)}" if detail else ""
-        print(f"[found] {hit.url}{label}{suffix}")
+        print(f"{_style('[found]', 'bold', 'green')} "
+              f"{_style(hit.url, 'bold', 'blue')}"
+              f"{_style(label, 'gold')}"
+              f"{_style(suffix, 'dim')}")
     elif hit.error:
-        print(f"[error] {hit.url}: {hit.error}")
+        # Quiet slate for errors, matching the desktop Results table.
+        print(f"{_style('[error]', 'slate')} {_style(hit.url, 'grey')}"
+              f"{_style(f': {hit.error}', 'dim')}")
     elif show_all:
-        print(f"[checked] {hit.url} - HTTP {hit.status or 'no response'}")
+        print(f"{_style('[checked]', 'dim')} {_style(hit.url, 'grey')}"
+              f"{_style(f' - HTTP {hit.status or "no response"}', 'dim')}")
 
 
 def cmd_proxy(args: argparse.Namespace) -> int:
@@ -1206,8 +1276,7 @@ def cmd_case(args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"error: could not write case report: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        for name, path in paths.items():
-            print(f"{name}: {path}")
+        _print_report_paths(paths)
         summ = case_mod.summary(data)
         print(f"case: {summ['name']} ({summ['records']} records, {summ['profiles']} profiles, {summ['entities']} entities)")
         return EXIT_OK

@@ -13,6 +13,39 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.7.2 - 2026-12-30
+
+### InsightHub 1.3.1 onedir build (fixes Defender quarantine), colored CLI live output and live-run screenshots
+
+- **InsightHub 1.3.1 - desktop launch fixed.** Windows Defender was flagging
+  the single-file PyInstaller `InsightHub.exe` as
+  `Trojan:Win32/Sabsik.EN.A!ml` and quarantining the exe, shortcuts and
+  uninstall entry when it was opened from the desktop. InsightHub now ships as
+  an **onedir** PyInstaller build (`InsightHub.exe` + `_internal\` folder),
+  packaged by the installer and portable zip. Microsoft Defender's command
+  line scan reports no threats and the installed app launches normally.
+  InsightHub 1.3.1 bundles engine 1.7.2.
+- **Colored, calmer CLI live output.** Interactive terminals now get ANSI
+  styling for live username/search runs: green `[found]` tags with blue URLs
+  and gold platform labels, dim `[checked]` lines, muted slate `[error]` lines,
+  bold green totals, cyan/gold/violet summary labels and cyan report paths.
+  Redirected output stays plain text (`OMINIS_COLOR=always` or `0` overrides
+  detection). InsightHub Results tables also grey out request-error rows with
+  muted slate text, italic titles and a quiet slate tint instead of red.
+- **README "See it run" replaced with two live client screenshots.** The four
+  older summary-card links were removed; the section now shows two real
+  Windows Terminal captures of a live `ominis username octocat` run: stage 1
+  while checks and found profiles are streaming in, and stage 2 after the run
+  completed with totals, signals, identifiers, clusters, suggested pivots and
+  the written txt/json/md reports. Capture provenance is documented in
+  `docs/captures/README.md` and `docs/screenshots/README.md`.
+- **CodeQL alert #45 fixed.** `tests/test_insighthub_171.py` no longer uses a
+  URL substring check (`"github.com" in page`); it parses the embedded
+  `const GRAPH` JSON from the exported HTML and asserts on graph node values.
+- **Tests:** full offline suite **712 passed**; frozen InsightHub
+  1.3.1 smoke **13 passed, 0 failed** (8 tabs); Defender scan and installer
+  upgrade/launch verified.
+
 ## 1.7.1 - 2026-12-30
 
 ### InsightHub 1.3.0 refresh, visual case graph, luxury theme and streaming fixes

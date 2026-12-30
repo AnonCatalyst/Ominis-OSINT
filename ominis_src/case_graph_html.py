@@ -53,7 +53,7 @@ aside h2{font-size:13px;margin:0 0 10px;color:var(--cyan);letter-spacing:.5px}.k
 </main>
 <script>
 const GRAPH = __GRAPH_JSON__;
-const COLORS = {handle:"#7ef0b2",domain:"#58e1ff",email:"#ffb45c",phone:"#ff9f6b",other:"#9fb3d9",profile:"#b18cff",record:"#6f9ee8",source:"#ffd479",cluster:"#f78bd4"};
+const COLORS = {handle:"#7ef0b2",domain:"#58e1ff",email:"#ffb45c",phone:"#ff9f6b",url:"#89c7ff",ip:"#6ee7d0",wallet:"#f7c873",user_id:"#a9bdf0",other:"#9fb3d9",profile:"#b18cff",record:"#6f9ee8",source:"#ffd479",cluster:"#f78bd4"};
 const svg=document.getElementById("graph"), viewport=document.getElementById("viewport"), nodesG=document.getElementById("nodes"), edgesG=document.getElementById("edges"), detail=document.getElementById("detail"), search=document.getElementById("search"), filter=document.getElementById("filter"), stats=document.getElementById("stats");
 const ns="http://www.w3.org/2000/svg"; const el=(n,a={})=>{const e=document.createElementNS(ns,n); for(const k in a) e.setAttribute(k,a[k]); return e;};
 const kinds=[...new Set(GRAPH.nodes.map(n=>n.kind))].sort(); kinds.forEach(k=>{const o=document.createElement("option"); o.value=k; o.textContent=k+" ("+GRAPH.nodes.filter(n=>n.kind===k).length+")"; filter.appendChild(o);});

@@ -54,6 +54,20 @@ docs/captures/
   service label is capped at confidence 60 unless the local platform registry
   recognises the URL shape. The archive id is `arc_811ae4c57e4e0f85`.
 
+## Live run screenshots (README "See it run")
+
+`docs/screenshots/live-run-stage1.png` and `docs/screenshots/live-run-stage2.png`
+are real Windows Terminal screenshots of the installed Ominis-OSINT CLI running:
+
+```sh
+ominis username octocat --reliable-only --all --out live-run --format txt,json,md
+```
+
+Stage 1 was captured while checks were still streaming in; stage 2 was
+captured after the sweep completed, showing the summary, clusters, suggested
+pivots and written report files. Nothing is composited: the terminal colours
+come from the CLI's own ANSI output. The key is never printed.
+
 ## Rebuilding
 
 Run from the repository root:

@@ -19,6 +19,23 @@ def clean_ominis_environment(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
+def test_cli_style_plain_when_redirected_and_env_override(monkeypatch):
+    monkeypatch.delenv("OMINIS_COLOR", raising=False)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert cli._style("[found]", "bold", "green") == "[found]"
+    monkeypatch.setenv("OMINIS_COLOR", "always")
+    styled = cli._style("[found]", "bold", "green")
+    assert "\x1b[" in styled and "found" in styled
+    monkeypatch.setenv("OMINIS_COLOR", "0")
+    assert cli._style("[found]", "bold", "green") == "[found]"
+    monkeypatch.setenv("OMINIS_COLOR", "always")
+    monkeypatch.setenv("NO_COLOR", "1")
+    # Explicit OMINIS_COLOR wins over NO_COLOR only when forced; NO_COLOR
+    # without an explicit force disables color.
+    monkeypatch.delenv("OMINIS_COLOR")
+    assert cli._style("[found]", "green") == "[found]"
+
+
 def test_search_parser_defaults_keep_proxies_off():
     args = cli.build_parser().parse_args(["search", "acme", "corp"])
     assert args.command == "search"

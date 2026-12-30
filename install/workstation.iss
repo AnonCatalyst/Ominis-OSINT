@@ -18,7 +18,7 @@
 
 #define MyAppName "InsightHub"
 #define MyAppDisplayName "InsightHub Workstation"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.3.1"
 #define MyAppPublisher "WinterGate Intelligence Collective"
 #define MyAppURL "https://wintergate.org"
 #define MyAppExeName "InsightHub.exe"
@@ -32,7 +32,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL=https://github.com/AnonCatalyst/Ominis-OSINT/issues
 AppUpdatesURL=https://github.com/AnonCatalyst/Ominis-OSINT/releases
-AppComments=InsightHub Workstation is the native Qt investigation desk (desktop app) powered by the Ominis OSINT Identity Verification Engine 1.7.1. This is NOT the command line installer; the CLI installer is Ominis-OSINT-CLI-1.7.1-win64-setup.exe.
+AppComments=InsightHub Workstation is the native Qt investigation desk (desktop app) powered by the Ominis OSINT Identity Verification Engine 1.7.2 (onedir build). This is NOT the command line installer; the CLI installer is Ominis-OSINT-CLI-1.7.2-win64-setup.exe.
 DefaultDirName={autopf}\InsightHub
 UsePreviousAppDir=no
 UsePreviousGroup=no
@@ -55,7 +55,7 @@ CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=no
 DisableWelcomePage=no
-VersionInfoVersion=1.3.0.0
+VersionInfoVersion=1.3.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}
@@ -70,7 +70,7 @@ Name: "startmenuicon"; Description: "Create a Start Menu shortcut"; GroupDescrip
 Name: "launchapp"; Description: "Launch InsightHub now"; GroupDescription: "After install:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\InsightHub\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\docs\workstation\README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\legal\TRADEMARKS.md"; DestDir: "{app}"; Flags: ignoreversion

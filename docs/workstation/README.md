@@ -5,8 +5,8 @@ window built with PySide6 — **not a browser page, not a local web server, and
 not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, local cases, entity graphs and reports all happen inside one desktop window.
 
-- InsightHub version: **1.3.0**
-- Engine bundled in the 1.3.0 build: **Ominis OSINT Identity Verification Engine 1.7.1**
+- InsightHub version: **1.3.1**
+- Engine bundled in the 1.3.1 build: **Ominis OSINT Identity Verification Engine 1.7.2**
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -14,13 +14,17 @@ checks, StyxNet runs, local cases, entity graphs and reports all happen inside o
 
 ## Download and install
 
-Download `InsightHub-Workstation-1.3.0-win64-setup.exe` and run it. The installer is
+Download `InsightHub-Workstation-1.3.1-win64-setup.exe` and run it. The installer is
 per-user by default, so it does not need administrator rights. It adds a
 **Desktop** shortcut, a **Start menu** entry, and an entry under **Settings >
 Apps** so the app can be uninstalled normally.
 
-A portable `InsightHub-Workstation-1.3.0-win64.zip` is also published. Unpack it and
-run `InsightHub.exe` if you do not want an installed copy.
+A portable `InsightHub-Workstation-1.3.1-win64.zip` is also published. Unpack it and
+run `InsightHub.exe` (keep the `_internal` folder next to it) if you do not
+want an installed copy. The 1.3.1 build uses an onedir layout
+(`InsightHub.exe` + `_internal\`) instead of a single-file executable, which
+avoids the false-positive quarantine that endpoint security tools sometimes
+apply to packed one-file PyInstaller builds.
 
 ### Updates
 
@@ -289,9 +293,11 @@ python -m pip install PyInstaller
 pyinstaller --noconfirm --clean install\workstation.spec
 ```
 
-The result is `dist\InsightHub.exe`, with the Qt runtime, the Ominis
-engine, both detection tables, the case workspace and entity-graph view inside. The spec excludes Qt WebEngine on
-purpose: there is no browser in this application.
+The result is `dist\InsightHub\InsightHub.exe` plus the `dist\InsightHub\_internal\`
+folder, containing the Qt runtime, the Ominis engine, both detection tables,
+the case workspace and entity-graph view. The spec builds an onedir bundle
+(not a single-file self-extracting exe) and excludes Qt WebEngine on purpose:
+there is no browser in this application.
 
 ## Build the installer
 
@@ -306,10 +312,11 @@ Installer/build scripts and the hash-pinned requirement manifests live in
 `install/`; see [`install/README.md`](../../install/README.md) for the full
 layout and the CLI installer (`install/setup.iss`).
 
-The result is `dist\InsightHub-Workstation-1.3.0-win64-setup.exe`. The installer is
+The result is `dist\InsightHub-Workstation-1.3.1-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
-the same executable as the portable zip plus `README.md`, `LICENSE`,
-`docs/legal/TRADEMARKS.md`, and `docs/legal/CODE_SIGNING.md`.
+the same `InsightHub.exe` + `_internal\` files as the portable zip plus
+`README.md`, `LICENSE`, `docs/legal/TRADEMARKS.md`,
+`docs/legal/CODE_SIGNING.md` and `insight-hub.umbra`.
 
 ## Tests
 
