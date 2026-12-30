@@ -1062,8 +1062,9 @@ def _print_hit(hit: username_mod.Hit, *, show_all: bool = False) -> None:
         print(f"{_style('[error]', 'slate')} {_style(hit.url, 'grey')}"
               f"{_style(f': {hit.error}', 'dim')}")
     elif show_all:
+        status = hit.status or "no response"
         print(f"{_style('[checked]', 'dim')} {_style(hit.url, 'grey')}"
-              f"{_style(f' - HTTP {hit.status or "no response"}', 'dim')}")
+              f"{_style(f' - HTTP {status}', 'dim')}")
 
 
 def cmd_proxy(args: argparse.Namespace) -> int:
