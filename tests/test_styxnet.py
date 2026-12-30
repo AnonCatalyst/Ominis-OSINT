@@ -494,6 +494,29 @@ def test_streaming_error_and_truncated_stream_raise(monkeypatch):
         styxnet.search("acme", key="sgn_test")
 
 
+def test_streaming_cancel_check_stops_events_and_raises(monkeypatch):
+    events_seen = []
+    profiles_seen = []
+    sse = [
+        ("start", {"engines_total": 2, "mode": "test", "cached": False}),
+        ("username_result", {"platform": "GitHub",
+                             "url": "https://github.com/acme",
+                             "title": "acme on GitHub"}),
+        ("complete", {"query": "acme", "results": [],
+                      "username_results": [], "engines_used": []}),
+    ]
+    monkeypatch.setattr(styxnet.httpx, "Client", _client_factory(
+        lambda request: _sse_response(sse)))
+    with pytest.raises(styxnet.StyxNetCancelled):
+        styxnet.search(
+            "acme", key="sgn_test",
+            on_event=events_seen.append,
+            on_profile=profiles_seen.append,
+            cancel_check=lambda: len(events_seen) >= 1)
+    assert [event.get("type") for event in events_seen] == ["start"]
+    assert profiles_seen == []
+
+
 def test_legacy_stream_404_falls_back_to_blocking_search(monkeypatch):
     seen_paths = []
 

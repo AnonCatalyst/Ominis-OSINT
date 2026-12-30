@@ -97,7 +97,7 @@ def _username_report() -> username.UsernameReport:
 
 def test_workstation_version_matches_release():
     from ominis_workstation import __version__
-    assert __version__ == "1.2.0"
+    assert __version__ == "1.3.0"
 
 
 def test_request_defaults_keep_proxies_off():
@@ -202,7 +202,7 @@ def test_username_payload_includes_profile_metadata():
 def test_workstation_doctor_reports_engine_and_catalog():
     checks = backend.doctor_checks()
     labels = {check["label"]: check for check in checks}
-    assert "Identity Verification Engine 1.7.0" in labels["Ominis engine"]["detail"]
+    assert "Identity Verification Engine 1.7.1" in labels["Ominis engine"]["detail"]
     assert labels["Workstation"]["ok"] is True
     assert "Platform catalog" in labels
     assert labels["Platform catalog"]["ok"] is True
@@ -478,6 +478,7 @@ def test_window_renders_live_styxnet_progress_results_and_profiles(
         "record": {"title": "Acme duplicate",
                    "url": "https://acme.example/",
                    "engine": "styxnet", "snippet": "dup"}})
+    window._flush_live_tables()
     assert window.profiles_table.rowCount() == 1
     assert window.results_table.rowCount() == 1
     assert "Streaming live: 1 result(s)" in window.results_caption.text()
@@ -496,9 +497,10 @@ def test_backend_styxnet_live_events_forwarded(monkeypatch, tmp_path):
     monkeypatch.setattr(styxnet, "load_key",
                         lambda explicit="": "sgn_" + "c" * 40)
 
-    async def fake_run(settings, progress=None, live=None):
+    async def fake_run(settings, progress=None, live=None, cancel=None):
         assert settings.styxnet is True
         assert callable(live)
+        assert callable(cancel)
         live({"type": "styx_start", "engines_total": 2,
               "mode": "test", "cached": False})
         live({"type": "styx_progress", "checked": 1, "total": 2,
@@ -534,7 +536,8 @@ def test_backend_styxnet_live_events_forwarded(monkeypatch, tmp_path):
     logs: list[str] = []
     updates: list[dict] = []
     payload = asyncio.run(backend.execute_async(
-        request, logs.append, lambda *_: None, updates.append))
+        request, logs.append, lambda *_: None, updates.append,
+        lambda: False))
     assert payload["mode"] == backend.MODE_STYXNET
     assert payload["summary"]["results"] == 1
     assert [e["type"] for e in updates] == [

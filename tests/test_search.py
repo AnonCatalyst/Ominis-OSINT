@@ -241,6 +241,21 @@ async def test_styxnet_live_callbacks_emit_progress_results_and_profiles(monkeyp
 
 
 @pytest.mark.asyncio
+async def test_styxnet_cancel_propagates_as_cancelled_error(monkeypatch):
+    import asyncio
+
+    def cancelled_search(query, **kwargs):
+        assert kwargs["cancel_check"] is not None
+        raise search.styxnet.StyxNetCancelled("stopped")
+
+    monkeypatch.setattr(search.styxnet, "search", cancelled_search)
+    with pytest.raises(asyncio.CancelledError):
+        await search.run(config.Settings(
+            query="acme", styxnet=True, styxnet_key="sgn_test",
+            formats=()), cancel=lambda: True)
+
+
+@pytest.mark.asyncio
 async def test_styxnet_profiles_deduplicate_against_result_detection(monkeypatch):
     def fake_styxnet(query, **kwargs):
         return search.styxnet.StyxNetAnswer(

@@ -12,13 +12,38 @@ A machine-readable one-row-per-command summary is in
 
 ## Start here (onboarding)
 
-1. **Install** from PyPI or a checkout:
+1. **Install** the CLI. Option 1 is the main installer (recommended);
+   option 2 is pip.
+
+   *Option 1 - main installer:*
+
+   ```sh
+   # Windows: download Ominis-OSINT-CLI-1.7.1-win64-setup.exe from the releases page,
+   # or from a source checkout:
+   install\install.bat
+   # Linux / macOS from a source checkout:
+   ./install/install.sh
+   ```
+
+   The Windows installer is per-user, finds Python 3.11.5+, creates an
+   isolated virtual environment, installs hash-pinned dependencies plus the
+   bundled wheel, adds `ominis` to the user PATH once and uninstalls cleanly
+   (`install\install.bat --uninstall` from a checkout). The Unix script creates
+   a virtual environment under `~/.local/share/ominis-osint`, writes the
+   `ominis` wrapper to `~/.local/bin` and supports
+   `./install/install.sh --uninstall`; on Debian/Ubuntu install
+   `python3-venv` first.
+
+   *Option 2 - pip:*
 
    ```sh
    python -m pip install ominis-osint-suite
    # or, from a checkout (hash-pinned dependencies):
-   python -m pip install --require-hashes -r requirements.txt
+   python -m pip install --require-hashes -r install/requirements.txt
    ```
+
+   Update an installed copy at any time with `ominis --update` (short:
+   `ominis -up`, or `ominis update`).
 
 2. **Check the install** (offline checks, Python version, StyxNet key source
    and local courtesy quota; makes one direct HTTPS request to example.com):
@@ -75,6 +100,7 @@ ominis proxy harvest                opt-in proxy download and validation
 ominis doctor                       local install, StyxNet key and quota check
 ominis case SUBCOMMAND ...          local investigation case workspace
 ominis help [COMMAND ...]           branded help for a command or subcommand
+ominis --update / -up / update      check releases and upgrade with pip
 ominis --version                    print the engine version
 ```
 
@@ -84,6 +110,7 @@ ominis --version                    print the engine version
 | --- | --- |
 | `-h`, `--help` | Show branded help for the current command and exit |
 | `--version` | Print `Ominis OSINT Identity Verification Engine <version>` |
+| `--update`, `-up` | Check PyPI and the GitHub release feed and upgrade this install automatically with pip (same as `ominis update`) |
 
 ## `ominis search`
 
@@ -210,6 +237,30 @@ ominis doctor --json
 
 `--json` prints `{"ok": bool, "checks": [{"name", "ok", "detail"}]}`.
 
+## `ominis update`
+
+Checks PyPI and the GitHub release feed for a newer engine release, then
+upgrades the current Python environment with pip. All three spellings are
+equivalent:
+
+```sh
+ominis --update
+ominis -up
+ominis update
+```
+
+- When both feeds are reachable, PyPI is authoritative
+  (`pip install --upgrade ominis-osint-suite==<version>`). If a GitHub
+  release is newer than PyPI, the wheel published on that release is
+  installed directly.
+- If the installed version is already the latest, it prints so and exits 0
+  without running pip. If both feeds are unreachable or pip fails, it exits
+  non-zero and leaves the install untouched.
+- `--timeout SECONDS` changes the per-request lookup timeout (default 15) and
+  `--use-env-proxy` honours `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` for the
+  lookup (direct connections remain the default).
+- Run `ominis --version` in a new terminal afterwards to confirm the update.
+
 ## `ominis case`
 
 Local investigation workspace commands. Cases are stored in `case.json` with
@@ -229,6 +280,8 @@ pivots.
 | `case verify BUNDLE.zip` | Verify a bundle offline | none |
 | `case open CASE` | Re-open a case and show its summary | `--json` |
 | `case list [ROOT]` | List cases under a workspace root | `--json` |
+| `case graph CASE` | Export an interactive entity-link graph | `--format html\|json`, `--out FILE`, `--max-records N` |
+| `case timeline CASE` | Show the case activity timeline | `--json`, `--limit N` |
 
 ```sh
 ominis case init cases/acme --name "Acme Investigation"

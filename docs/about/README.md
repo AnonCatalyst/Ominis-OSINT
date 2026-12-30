@@ -26,8 +26,9 @@ extraction, provenance fields, local investigation cases and optional StyxNet
 integration. Web search remains one lane of the suite.
 
 Ominis-OSINT also powers a companion native Windows desktop application,
-**Ominis Investigation Workstation**, which wraps the engine in a Qt
-investigation desk.
+**InsightHub** (formerly Ominis Investigation Workstation), which wraps the
+engine in a Qt investigation desk with local case management, a visual entity
+graph and built-in updates.
 
 ## Why it exists
 
@@ -134,8 +135,9 @@ position.
 - **Embeddable Verification Engine SDK** (`ominis_engine`): modular Python
   API for integrating username checks, local page-evidence inspection,
   correlation, events, plugins and result reports into other tools.
-- **Ominis Investigation Workstation**: a native Windows desktop application
-  wrapping the engine for interactive investigations.
+- **InsightHub** (formerly Ominis Investigation Workstation): a native Windows
+  desktop application wrapping the engine for interactive investigations,
+  local case workspaces and visual entity graphs.
 - **StyxNet (optional)**: WinterGate Intelligence Collective's OSINT platform
   and engine pool; Ominis works standalone without it.
 - **Documentation**: project README, security and legal policies, changelog,

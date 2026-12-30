@@ -17,7 +17,8 @@ MAX_PAGES = 10
 
 async def run(settings: config.Settings,
               progress: Progress | None = None,
-              live: LiveEvent | None = None) -> report.SearchReport:
+              live: LiveEvent | None = None,
+              cancel: Callable[[], bool] | None = None) -> report.SearchReport:
     outcome = report.SearchReport(query=settings.query,
                                   engines=list(settings.engines),
                                   proxies_used=settings.proxy_enabled)
@@ -26,7 +27,7 @@ async def run(settings: config.Settings,
 
     if settings.styxnet:
         styxnet_failed = not await _styxnet_pass(settings, outcome, seen,
-                                                 progress, live)
+                                                 progress, live, cancel)
         if styxnet_failed:
             # A rejected key or a busy service must not lose the local engines.
             outcome.engines = list(settings.engines)
@@ -102,7 +103,8 @@ def _add(outcome: report.SearchReport,
 async def _styxnet_pass(settings: config.Settings, outcome: report.SearchReport,
                         seen: dict[str, report.SearchRecord],
                         progress: Progress | None,
-                        live: LiveEvent | None = None) -> bool:
+                        live: LiveEvent | None = None,
+                        cancel: Callable[[], bool] | None = None) -> bool:
     def emit(event: dict[str, object]) -> None:
         if live is None:
             return
@@ -180,7 +182,10 @@ async def _styxnet_pass(settings: config.Settings, outcome: report.SearchReport,
             on_event=on_event,
             on_result=on_result,
             on_profile=on_profile,
+            cancel_check=cancel,
         )
+    except styxnet.StyxNetCancelled as exc:
+        raise asyncio.CancelledError(str(exc)) from None
     except styxnet.StyxNetError as exc:
         outcome.errors.append(f"styxnet: {exc}")
         return False
@@ -196,9 +201,16 @@ async def _styxnet_pass(settings: config.Settings, outcome: report.SearchReport,
         url = str(item.get("url") or "")
         if not url or engines.is_noise_url(url):
             continue
+        try:
+            _confidence = int(item.get("confidence") or 0)
+        except (TypeError, ValueError):
+            _confidence = 0
         _add(outcome, seen, report.SearchRecord(
             title=str(item.get("title") or url), url=url,
-            engine="styxnet", snippet=str(item.get("snippet") or "")),
+            engine="styxnet", snippet=str(item.get("snippet") or ""),
+            platform=str(item.get("platform") or ""),
+            category=str(item.get("category") or ""),
+            confidence=_confidence),
             progress)
         if len(outcome.records) >= settings.max_results:
             break

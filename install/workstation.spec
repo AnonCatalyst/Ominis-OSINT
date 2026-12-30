@@ -1,15 +1,15 @@
 # UTF-8
 #
-# PyInstaller spec for the Ominis Investigation Workstation.
+# PyInstaller spec for InsightHub (formerly Ominis Investigation Workstation).
 #
-#     pyinstaller --noconfirm --clean workstation.spec
+#     pyinstaller --noconfirm --clean install/workstation.spec
 #
-# The result is a single OminisWorkstation.exe that contains the Qt runtime,
-# the Ominis engine, and the two detection tables. Build on Windows.
+# The result is a single InsightHub.exe that contains the Qt runtime, the
+# Ominis engine, detection tables, case workspace and graph views. Build on Windows.
 
 from pathlib import Path
 
-ROOT = Path(SPECPATH)
+ROOT = Path(SPECPATH).resolve().parent
 
 datas = [
     (str(ROOT / "ominis_src" / "urls.txt"), "ominis_src"),
@@ -32,6 +32,9 @@ a = Analysis(
         "ominis_src.orchestrator",
         "ominis_src.validation",
         "ominis_src.correlate",
+        "ominis_src.case",
+        "ominis_src.case_bundle",
+        "ominis_src.case_graph_html",
     ],
     hookspath=[],
     hooksconfig={},
@@ -48,7 +51,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="OminisWorkstation",
+    name="InsightHub",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

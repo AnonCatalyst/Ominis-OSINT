@@ -35,6 +35,7 @@ REQUIREMENTS_FILES = (
     "requirements-pip-audit.txt",
     "requirements-fuzz.txt",
 )
+REQUIREMENTS_DIR = "install"
 PIN_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)==([^\s;\\]+)")
 USES_RE = re.compile(r"uses:\s*([^\s#]+)")
 VERSION_COMMENT_RE = re.compile(r"#\s*([A-Za-z0-9._+-]+)\s*$")
@@ -51,7 +52,7 @@ def parse_requirements(root: Path = ROOT) -> "OrderedDict[tuple[str, str], dict]
     """Return unique package components keyed by (name.casefold(), version)."""
     packages: OrderedDict[tuple[str, str], dict] = OrderedDict()
     for filename in REQUIREMENTS_FILES:
-        path = root / filename
+        path = root / REQUIREMENTS_DIR / filename
         if not path.exists():
             continue
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():

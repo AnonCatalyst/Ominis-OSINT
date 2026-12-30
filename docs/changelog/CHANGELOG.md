@@ -13,6 +13,147 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.7.1 - 2026-12-30
+
+### InsightHub 1.3.0 refresh, visual case graph, luxury theme and streaming fixes
+
+- **Workstation becomes InsightHub.** The desktop app is officially named
+  **InsightHub** (version 1.3.0, formerly Ominis Investigation Workstation
+  1.2.0), bundling Ominis engine 1.7.1. The window title, brand mark, About
+  dialog, shortcuts, installer, portable build and executable (`InsightHub.exe`)
+  all use the new name while keeping existing settings compatible.
+- **Cases tab and local case management.** InsightHub wraps the Ominis case
+  engine with a Case workspace: create/open cases, import JSON reports, add
+  the completed run automatically (with durable `sources/` snapshots), write
+  notes, review suggested pivots, inspect timeline/sources, export reports and
+  case JSON, bundle a case and verify bundles. The active case is shown in the
+  status bar and remembered between sessions.
+- **Maltego-style Graph tab.** A new interactive entity/link canvas renders the
+  active case graph: colour-coded nodes for handles, domains, emails, phones,
+  profiles, results, clusters and source queries; draggable nodes; pan/zoom;
+  search and type filters; node details in the Inspector; double-click pivot
+  loads a node as the next target; PNG export. `ominis_src.case.build_graph`
+  produces the shared deterministic graph, and `ominis case graph` exports a
+  standalone interactive HTML page or JSON (new `ominis case timeline` too).
+- **Luxury WinterGate theme.** The existing dark navy interface keeps its
+  structure and is refined with champagne-gold accents, sapphire gradients,
+  softened glass cards, gold-focus inputs, richer table selection states and a
+  midnight dot-grid graph canvas.
+- **New UmbraForge icon.** A new InsightHub emblem (Sovereign Lens) was crafted
+  with UmbraForge, exported as multi-resolution `icon.ico`, `icon.png`, and a
+  reusable `insight-hub.umbra` project. It is the app/installer icon and the
+  InsightHub header brand mark (replacing the old "IH" initials).
+- **Live UI performance and cancellation fixes.** Live StyxNet result/profile
+  updates are debounced so bursts of 50+ profile hits no longer trigger dozens
+  of full table rebuilds. Pressing Stop cancels the streaming request via a
+  shared cancel check instead of leaving a background thread emitting updates.
+  Live result records now preserve platform/category/confidence metadata.
+- **Server streaming refinements.** StyxNet deduplicates username hits across
+  surface/deep lanes, caches username hits for cached stream replays (repeat
+  handle queries return instantly), tightens keepalive to 5s for responsive
+  cancellation, and keeps builder/search fixes from 1.7.0.
+- **Installers refreshed and clearly named.** The CLI installer is
+  `Ominis-OSINT-CLI-1.7.1-win64-setup.exe`; the desktop app installer is
+  `InsightHub-Workstation-1.3.0-win64-setup.exe` (portable
+  `InsightHub-Workstation-1.3.0-win64.zip`), so the two cannot be confused.
+  The CLI installer creates an isolated Python 3.11+ virtual environment,
+  installs hash-pinned dependencies plus the bundled wheel, adds `ominis` to
+  the user PATH and cleans it on uninstall. `install\install.bat` and
+  `install/install.sh` were rewritten for per-user, no-admin installs with
+  safe PATH handling and uninstall modes; the legacy `installer.nsi` is
+  deprecated. The InsightHub installer is per-user Inno Setup with desktop
+  and Start-menu shortcuts on by default (also on upgrades), optional launch,
+  the new icon, and a clean upgrade that removes the old Workstation build,
+  folder and shortcuts before installing `%LOCALAPPDATA%\Programs\InsightHub`.
+- **Automatic updates.** `ominis --update` (short `-up`, or `ominis update`)
+  checks PyPI and the GitHub release feed, compares versions and upgrades the
+  environment with pip; it prefers PyPI and installs a GitHub release wheel
+  directly when that release is newer than PyPI. InsightHub adds
+  **Help > Check for updates...**, a quiet startup check with a status-bar
+  `Update <version>` pill, SHA-256 verification when a digest or
+  `SHA256SUMS*` asset is published, and a **Restart now / Later** prompt so
+  the app restarts to apply the update (or stays ready behind
+  **Help > Restart to update...**). Closing with a pending update asks again.
+- **Two install options and cleaner repository layout.** Installers, Inno
+  Setup scripts, the PyInstaller spec, PowerShell helpers and the
+  hash-pinned `requirements*.txt`/`.in` manifests now live under `install/`.
+  Option 1 is the main installer: per-user Windows `setup.exe` or
+  `install\install.bat`, and `./install/install.sh` on Linux/macOS (now with
+  `--uninstall`, broken-venv recovery, distro-specific Python/venv guidance
+  and PATH hints). The Windows helper searches the `py` launcher, PATH and
+  standard Python folders, replaces broken or old environments, writes an
+  ASCII `ominis.cmd`, verifies the import and edits user PATH once; the
+  uninstaller removes that PATH entry. Option 2 is
+  `python -m pip install ominis-osint-suite` (or `pipx`), documented next to
+  the main installer. CI workflows, Docker, SBOM tooling, tests and docs
+  were updated for the `install/` paths. InsightHub upgrades from earlier
+  Workstation installs now remove the old build, folder and shortcuts before
+  installing into `%LOCALAPPDATA%\Programs\InsightHub`.
+- **CLI and case engine.** `case add` now handles username report `hits`;
+  `case.add_payload` persists a source snapshot before importing; entity
+  extraction covers username reports; `case graph`/`case timeline` added.
+- **New InsightHub screenshots and README layout.** Six fresh Qt-rendered
+  InsightHub showcase images (Overview, Cases, Graph, Results, Profiles, live
+  StyxNet stream) now sit together in the InsightHub section of the README and
+  the workstation guide; the "See it run" images remain CLI captures and the
+  Help-menu image at the top is unchanged.
+- **Documentation center and Documenter station.** Two new workspace tabs
+  (**Documentation** and **Documenter**) plus a top **Docs** menu. The
+  Documentation center bundles nine searchable offline topics (including
+  mouse/clipboard help). The Documenter station ports and modernises the old
+  InsightHub document tools and the DocMan station: **Document Archive**
+  (browse, preview Markdown/HTML/text, new document/folder, import, rename,
+  delete, open externally, copy path, Use case folder, Attach to case),
+  **Documenter** (multi-tab editor with file name/type, live word/char
+  counts, templates, Save/Save as/Save all, Export HTML, Close tab and
+  Attach to case) and **Bundles** (create a checksummed ZIP bundle with
+  `bundle.json` and `SHA256SUMS.txt`, load/inspect/verify a bundle, preview
+  entries, extract selected/all verified files, import into the documents
+  folder, attach verified entries to the active case). Bundle extraction
+  validates member paths and only writes verified manifest entries.
+- **Case documents, richer entities and case bundles.** `case.attach_document`
+  / `case.detach_document` copy documents into `<case>/documents/` and link
+  them in `case.json`; the Cases tab adds **Entities** and **Docs** tabs
+  with attach/open/detach actions, and case bundles now include and verify
+  attached documents (tampering is detected). Entity extraction now captures
+  URLs, IP addresses, BTC/ETH wallets, account IDs and @mentions in addition
+  to handles, domains, emails and phones, with matching graph colours/labels.
+- **Auto-create case toggle, report folder fix and Profiles hardening.**
+  "Auto-create case for runs" replaces the old always-on auto-add and is
+  **off by default**; when enabled it adds a run to the active case or
+  creates a new case named after the target. **Open report folder** now
+  opens the configured output folder (creating it if needed) when no report
+  has been written yet, with a system file-manager fallback and status
+  feedback instead of doing nothing. The Profiles tab now derives rows from
+  matched hits or platform-tagged results when `profiles` is missing, counts
+  strong signals as confirmed when summary counts are absent, and shows
+  helpful empty-state captions. UTF-8 BOM JSON reports are accepted by
+  `case add`.
+- **Expanded Settings, mouse menus and clipboard.** **Tools > Settings...**
+  is now a card-based dialog covering report folder, auto-create case,
+  StyxNet key/endpoint/engines/scopes, quiet update checks (plus Check now),
+  documents folder and desktop shortcuts. Right-click menus were added to
+  Results, Profiles, Overview leads, the case list, notes/pivots, entities,
+  attached documents, the Document Archive, bundle entries and Inspector
+  text (inspect, open, copy link/title/row, pivot, attach, extract);
+  Inspector labels and previews support text selection and copy, `Ctrl+C`
+  copies table selections, and buttons in Cases/Documenter/Bundles use
+  tidy grid layouts so labels never overflow.
+- **Tests.** Added `tests/test_insighthub_171.py` (case payload import, graph
+  builder, CLI graph HTML/JSON, timeline, InsightHub Cases/Graph/pivot/auto-add
+  UI, brand icon, StyxNet candidate inspector, PNG export) and
+  `tests/test_updater.py` (version comparison, PyPI/GitHub release selection,
+  `--update`/`-up`/`update`, pip upgrade success/failure, checksums, detached
+  update helper, Restart now/Later/Exit flow), plus streaming cancel/cache
+  tests. Added `tests/test_docs_bundle.py` for document bundles (round-trip,
+  tamper detection, path-safety), case documents/bundles, richer entities,
+  Documentation/Documenter/Bundles UI, Settings persistence and the new
+  Cases/Profiles/Open-report-folder behaviours. Full offline suite:
+  **711 passed**.
+- **Docs/version:** bumped to 1.7.1 across setup, engine, README, StyxNet
+  integration, workstation/InsightHub docs, installers, help-menu notes,
+  changelog and version assertions. InsightHub version is 1.3.0.
+
 ## 1.7.0 - 2026-12-29
 
 ### StyxNet streaming downstream overhaul, live Workstation results and builder/search fixes

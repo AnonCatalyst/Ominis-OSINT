@@ -455,6 +455,10 @@ class StyxNetRateLimited(StyxNetError):
         self.retry_after = max(0, int(round(retry_after)))
 
 
+class StyxNetCancelled(Exception):
+    """The caller asked to stop a streaming search (e.g. Workstation Stop)."""
+
+
 def _state_dir() -> Path:
     override = os.environ.get("OMINIS_STYXNET_STATE_DIR", "").strip()
     return Path(override) if override else Path.home() / ".config" / "ominis"
@@ -740,12 +744,15 @@ def _merge_profiles(primary: list[dict[str, Any]],
     return merged
 
 
-def _iter_sse(response: httpx.Response):
+def _iter_sse(response: httpx.Response,
+              cancel_check: Callable[[], bool] | None = None):
     """Yield ``(event_name, payload)`` pairs from a StyxNet SSE response."""
     event_name = ""
     data_lines: list[str] = []
     started = time.monotonic()
     for raw in response.iter_lines():
+        if cancel_check is not None and cancel_check():
+            raise StyxNetCancelled("search cancelled")
         if raw is None:
             continue
         line = str(raw).rstrip("\r")
@@ -785,6 +792,7 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
            on_event: Callable[[dict[str, Any]], None] | None = None,
            on_result: Callable[[dict[str, Any]], None] | None = None,
            on_profile: Callable[[dict[str, Any]], None] | None = None,
+           cancel_check: Callable[[], bool] | None = None,
            ) -> StyxNetAnswer:
     """Run one StyxNet search via the live SSE stream.
 
@@ -908,7 +916,9 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
                 live_profiles: list[dict[str, Any]] = []
                 live_profile_keys: set[str] = set()
                 final_payload: dict[str, Any] | None = None
-                for event_name, data in _iter_sse(response):
+                for event_name, data in _iter_sse(response, cancel_check):
+                    if cancel_check is not None and cancel_check():
+                        raise StyxNetCancelled("search cancelled")
                     if not isinstance(data, dict):
                         data = {}
                     if event_name == "heartbeat":
@@ -969,6 +979,8 @@ def search(query: str, *, key: str = "", endpoint: str = DEFAULT_ENDPOINT,
             finally:
                 if response is not None:
                     response.close()
+    except StyxNetCancelled:
+        raise
     except StyxNetError:
         raise
     except (httpx.HTTPError, ValueError) as exc:

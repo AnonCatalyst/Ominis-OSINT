@@ -9,6 +9,7 @@
 ``ominis username acme --format json``  profile check across platforms
 ``ominis proxy harvest --validate``     opt in to a fresh proxy pool
 ``ominis doctor``                       check the local install
+``ominis --update`` / ``ominis -up``    check for and install the latest release
 """
 
 from __future__ import annotations
@@ -225,6 +226,11 @@ def build_parser() -> argparse.ArgumentParser:
                "docs/COMMANDS.csv).")
     parser.add_argument("--version", action="version",
                         version=f"Ominis OSINT Identity Verification Engine {__version__}")
+    parser.add_argument(
+        "--update", "-up", action="store_true", dest="update",
+        help="check PyPI and the GitHub release feed for a newer Ominis-OSINT "
+             "and upgrade this install automatically with pip "
+             "(same as 'ominis update')")
     sub = parser.add_subparsers(dest="command",
                                 parser_class=OminisArgumentParser)
 
@@ -362,6 +368,18 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--json", action="store_true", dest="as_json",
                         help="print machine-readable doctor output")
 
+    update_cmd = sub.add_parser(
+        "update", help="check for a newer release and update automatically",
+        description="Compare the installed Ominis-OSINT version with PyPI and "
+                    "the GitHub release feed, then upgrade this Python "
+                    "environment with pip when a newer release exists. "
+                    "Shortcut: 'ominis --update' or 'ominis -up'.")
+    update_cmd.add_argument("--timeout", type=float, default=15.0,
+                            help="seconds per release lookup (default: 15)")
+    update_cmd.add_argument("--use-env-proxy", action="store_true",
+                            help="honour HTTP_PROXY/HTTPS_PROXY/ALL_PROXY for "
+                                 "the release lookup; off by default")
+
     case_cmd = sub.add_parser("case", help="manage a local investigation case workspace")
     case_sub = case_cmd.add_subparsers(
         dest="case_action", required=True,
@@ -402,6 +420,17 @@ def build_parser() -> argparse.ArgumentParser:
     case_list = case_sub.add_parser("list", help="list cases under a workspace root")
     case_list.add_argument("root", nargs="?", default=".", help="workspace root to scan (default: current directory)")
     case_list.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable list")
+    case_graph = case_sub.add_parser("graph", help="export an interactive entity-link graph for a case")
+    case_graph.add_argument("case", help="case directory or case.json path")
+    case_graph.add_argument("--format", choices=("html", "json"), default="html",
+                            help="graph output format (default: html)")
+    case_graph.add_argument("--out", default="", help="output file (default: <case>/exports/<name>-graph.<format>)")
+    case_graph.add_argument("--max-records", type=int, default=80,
+                            help="maximum web-record nodes to include (default: 80)")
+    case_timeline = case_sub.add_parser("timeline", help="show a case activity timeline")
+    case_timeline.add_argument("case", help="case directory or case.json path")
+    case_timeline.add_argument("--json", action="store_true", dest="as_json", help="print machine-readable timeline")
+    case_timeline.add_argument("--limit", type=int, default=200, help="maximum events to show (default: 200)")
 
     help_cmd = sub.add_parser(
         "help", help="show branded help for a command or subcommand",
@@ -1082,6 +1111,37 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return EXIT_OK if ok else EXIT_ERROR
 
 
+def cmd_update(args: argparse.Namespace) -> int:
+    """Check the release feeds and upgrade this environment with pip."""
+    from . import updater
+
+    timeout = float(getattr(args, "timeout", 15.0) or 15.0)
+    use_env_proxy = bool(getattr(args, "use_env_proxy", False))
+    try:
+        info = updater.check_cli_update(
+            __version__, timeout=timeout, use_env_proxy=use_env_proxy)
+    except updater.UpdateError as exc:
+        print(f"error: could not check for updates: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if not info.available:
+        print(f"Ominis-OSINT {__version__} is up to date "
+              f"(latest: {info.latest}).")
+        return EXIT_OK
+    print(f"Update available: Ominis-OSINT {info.current} -> {info.latest} "
+          f"({info.source or 'release'}).")
+    if getattr(sys, "frozen", False):
+        print("error: this is a frozen/standalone build and cannot update "
+              "itself. Download the latest release from "
+              f"https://github.com/AnonCatalyst/Ominis-OSINT/releases",
+              file=sys.stderr)
+        return EXIT_ERROR
+    try:
+        return updater.run_pip_upgrade(info)
+    except Exception as exc:  # pragma: no cover - defensive boundary
+        print(f"error: update failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+
 def cmd_case(args: argparse.Namespace) -> int:
     from . import case as case_mod
 
@@ -1199,6 +1259,37 @@ def cmd_case(args: argparse.Namespace) -> int:
             for item in items:
                 print(f"- {item.get('name')}  records={item.get('records',0)} profiles={item.get('profiles',0)} entities={item.get('entities',0)} clusters={item.get('clusters',0)} pivots={item.get('pivots',0)}  {item.get('path')}")
         return EXIT_OK
+    if action == "graph":
+        import json as _json
+        data = case_mod.load_case(args.case)
+        graph = case_mod.build_graph(data, max_records=max(0, int(args.max_records)))
+        fmt = str(args.format or "html").lower()
+        default_name = report.slug(str(data.get("name") or "case")) + "-graph"
+        out = Path(args.out) if args.out else case_mod.case_path(args.case).parent / "exports" / f"{default_name}.{fmt}"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if fmt == "json":
+            out.write_text(_json.dumps(graph, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        else:
+            from .case_graph_html import render_graph_html
+            out.write_text(render_graph_html(graph, case_name=str(data.get("name") or "")),
+                           encoding="utf-8")
+        print(f"{fmt}: {out}")
+        print(f"graph: {graph['stats']['nodes']} nodes, {graph['stats']['edges']} edges")
+        return EXIT_OK
+    if action == "timeline":
+        import json as _json
+        data = case_mod.load_case(args.case)
+        events = list(data.get("timeline") or [])
+        limit = max(1, int(args.limit))
+        if getattr(args, "as_json", False):
+            print(_json.dumps({"case": data.get("name"), "timeline": events[-limit:]},
+                              indent=2, ensure_ascii=False))
+        else:
+            if not events:
+                print("No timeline events yet.")
+            for ev in events[-limit:]:
+                print(f"{ev.get('time','')}  {ev.get('event','')}  {ev.get('detail','')}")
+        return EXIT_OK
     print(f"error: unknown case action: {action}", file=sys.stderr)
     return EXIT_USAGE
 
@@ -1207,6 +1298,10 @@ def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "update", False) or args.command == "update":
+        logging.basicConfig(level=logging.WARNING,
+                            format="%(levelname)s: %(message)s")
+        return cmd_update(args)
     if args.command == "help":
         target = _help_parser_for(parser, list(getattr(args, "topic", None) or []))
         if target is None:
@@ -1235,6 +1330,7 @@ def main(argv: list[str] | None = None) -> int:
         "eml": cmd_email,
         "proxy": cmd_proxy,
         "doctor": cmd_doctor,
+        "update": cmd_update,
         "case": cmd_case,
     }
     try:

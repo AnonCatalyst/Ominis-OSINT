@@ -77,6 +77,37 @@ def create_bundle(case_location: str | Path, destination: str | Path) -> Path:
                 source["path"] = name
                 files.append({"path": name, "sha256": digest, "size": size})
 
+            doc_entries = data.get("documents")
+            if doc_entries is None:
+                doc_entries = []
+            if not isinstance(doc_entries, list):
+                raise ValueError("invalid case documents")
+            for index, entry in enumerate(doc_entries, 1):
+                if (not isinstance(entry, dict)
+                        or not isinstance(entry.get("path"), str)
+                        or not entry["path"]):
+                    raise ValueError("invalid case document entry")
+                rel = entry["path"].replace("\\", "/")
+                parts = [part for part in rel.split("/") if part]
+                if (len(parts) != 2 or parts[0] != "documents"
+                        or parts[1] in {".", ".."} or rel.startswith("/")
+                        or ":" in parts[0]):
+                    raise ValueError(f"invalid case document path: {entry['path']!r}")
+                doc_path = case_file.parent / rel
+                if doc_path.is_symlink():
+                    raise ValueError(f"invalid case document: {rel}")
+                if not doc_path.is_file():
+                    raise ValueError(f"attached document is missing: {rel}")
+                _protect_input(target, doc_path)
+                safe = re.sub(r"[^A-Za-z0-9._-]+", "-", doc_path.name).strip(".-") or "document"
+                name = f"documents/{index:04d}-{safe[:100]}"
+                with doc_path.open("rb") as reader, archive.open(name, "w") as writer:
+                    digest, size = _stream(reader, writer)
+                entry["path"] = name
+                entry["sha256"] = digest
+                entry["size"] = size
+                files.append({"path": name, "sha256": digest, "size": size})
+
             content = _encode(data, MAX_CASE)
             archive.writestr("case.json", content)
             files.append({"path": "case.json", "sha256": hashlib.sha256(content).hexdigest(),
@@ -111,7 +142,9 @@ def _verify(archive: zipfile.ZipFile) -> list[str]:
     for entry in manifest["files"]:
         name = entry.get("path") if isinstance(entry, dict) else None
         if (not isinstance(name, str) or name in digests
-                or not re.fullmatch(r"case\.json|sources/[0-9]{4,}\.json", name)):
+                or not re.fullmatch(
+                    r"case\.json|sources/[0-9]{4,}\.json|"
+                    r"documents/[0-9]{4,}-[A-Za-z0-9._-]{1,120}", name)):
             raise ValueError("invalid or duplicate manifest path")
         digest, size = entry.get("sha256"), entry.get("size")
         if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
@@ -143,13 +176,25 @@ def _verify(archive: zipfile.ZipFile) -> list[str]:
     for name in sorted(names - digests.keys() - {"manifest.json"}):
         problems.append(f"unexpected: {name!r}")
     if data is not None:
-        reports = digests.copy()
-        del reports["case.json"]
+        payloads = digests.copy()
+        del payloads["case.json"]
         for source in _sources(data):
             name = source["path"]
-            if name not in reports or reports.pop(name) != source.get("sha256"):
+            if name not in payloads or payloads.pop(name) != source.get("sha256"):
                 problems.append(f"invalid case source: {name!r}")
-        if reports:
+        documents = data.get("documents")
+        if documents is not None and not isinstance(documents, list):
+            problems.append("invalid case documents list")
+            documents = []
+        for entry in documents or []:
+            if not isinstance(entry, dict):
+                problems.append("invalid case document entry")
+                continue
+            name = entry.get("path")
+            if (not isinstance(name, str) or name not in payloads
+                    or payloads.pop(name) != entry.get("sha256")):
+                problems.append(f"invalid case document: {name!r}")
+        if payloads:
             problems.append("case source list does not match manifest")
     return problems
 

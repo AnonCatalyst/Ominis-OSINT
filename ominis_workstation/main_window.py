@@ -1,13 +1,14 @@
-"""The Ominis investigation workstation window."""
+"""The InsightHub investigation workstation window (formerly Ominis Workstation)."""
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QDate, QSettings, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QIcon
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox,
     QFileDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
@@ -18,10 +19,15 @@ from PySide6.QtWidgets import (
 )
 
 from ominis_src import __version__ as engine_version
+from ominis_src import case as case_mod
 
 from . import __version__ as workstation_version
 from . import backend, theme
-from .backend import MODE_SEARCH, MODE_STYXNET, MODE_USERNAME, MODES, InvestigationRequest
+from .backend import (MODE_SEARCH, MODE_STYXNET, MODE_USERNAME, MODES,
+                      SCOPES, InvestigationRequest)
+from .cases_ui import CaseManagerPanel
+from .docs_ui import DocumentationPanel, DocumenterPanel, open_folder
+from .graph import CaseGraphView, KIND_LABELS
 from .widgets import (
     ActivityView, DataTable, Hairline, Inspector, MetricCard, Pill,
     ProfilesTable, ResultsTable, SectionTitle, SortItem, SIGNALS,
@@ -29,11 +35,32 @@ from .widgets import (
 )
 
 APP_VERSION = workstation_version
-APP_NAME = "Ominis Investigation Workstation"
+APP_NAME = "InsightHub"
 ORG_NAME = "WinterGate"
 DOCS_URL = "https://github.com/AnonCatalyst/Ominis-OSINT"
 SERVICE_URL = "https://wintergate.org/styxnet/"
 DISCORD_URL = "https://discord.gg/Rh2mzmMjMp"
+
+
+def _asset_path(name: str) -> Path:
+    """Resolve a bundled asset both from source and from a frozen exe."""
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return Path(base) / "ominis_workstation" / "assets" / name
+    return Path(__file__).resolve().parent / "assets" / name
+
+
+def _brand_icon_pixmap(size: int = 46) -> QPixmap:
+    for name in ("icon.png", "icon.ico"):
+        path = _asset_path(name)
+        if not path.exists():
+            continue
+        pixmap = QPixmap(str(path))
+        if not pixmap.isNull():
+            return pixmap.scaled(
+                size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation)
+    return QPixmap()
 
 
 class CasePanel(QFrame):
@@ -412,7 +439,7 @@ class CasePanel(QFrame):
 
 def _default_cases_dir() -> Path:
     documents = Path.home() / "Documents"
-    return documents / "Ominis Cases"
+    return documents / "InsightHub Cases"
 
 
 class OverviewPage(QWidget):
@@ -473,6 +500,8 @@ class OverviewPage(QWidget):
         self.leads.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.leads.itemActivated.connect(self._lead_chosen)
         self.leads.itemClicked.connect(self._lead_chosen)
+        self.leads.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.leads.customContextMenuRequested.connect(self._lead_menu)
         layout.addWidget(self.leads, 1)
 
         self.hint = QLabel(
@@ -656,6 +685,20 @@ class OverviewPage(QWidget):
         else:
             self.resultActivated.emit(data)
 
+    def _lead_menu(self, pos) -> None:
+        item = self.leads.itemAt(pos)
+        if item is None or item.data(Qt.UserRole + 1) is None:
+            return
+        self.leads.setCurrentItem(item)
+        menu = QMenu(self)
+        inspect = menu.addAction("Inspect in panel")
+        copy_text = menu.addAction("Copy lead text")
+        chosen = menu.exec(self.leads.viewport().mapToGlobal(pos))
+        if chosen is inspect:
+            self._lead_chosen(item)
+        elif chosen is copy_text and QApplication.clipboard() is not None:
+            QApplication.clipboard().setText(item.text())
+
 
 def _esc(value: object) -> str:
     import html
@@ -668,93 +711,332 @@ def _ellipsis(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-class SettingsDialog(QDialog):
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Workstation settings")
-        self.setObjectName("Sheet")
-        self.setMinimumWidth(520)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 20, 22, 18)
-        layout.setSpacing(12)
+def _profiles_from_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return profile rows from any report shape (profiles, hits or results).
 
+    Some imported/older payloads carry matched hits or platform-tagged results
+    without a separate ``profiles`` list; deriving rows keeps the Profiles tab
+    useful instead of showing an empty table.
+    """
+    profiles = [dict(item) for item in (payload.get("profiles") or [])
+                if isinstance(item, dict)]
+    if profiles:
+        return profiles
+    seen: set[tuple[str, str]] = set()
+    for hit in payload.get("hits") or []:
+        if not isinstance(hit, dict):
+            continue
+        url = str(hit.get("url") or hit.get("profile_url") or "")
+        if not url:
+            continue
+        matched = bool(hit.get("matched") or hit.get("match")
+                       or hit.get("signal") not in (None, "", "checked", "error"))
+        if not matched:
+            continue
+        key = (str(hit.get("platform") or "").casefold(),
+               url.rstrip("/").casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        signal = str(hit.get("match") or hit.get("signal") or "")
+        profiles.append({
+            "platform": hit.get("platform") or "Unknown",
+            "category": hit.get("category") or "",
+            "profile_url": url,
+            "url": url,
+            "handle": hit.get("handle") or "",
+            "confidence": hit.get("confidence") or 0,
+            "source": signal,
+            "match": signal,
+            "signal": signal,
+            "detail": hit.get("detail") or "",
+            "status": hit.get("status") or 0,
+            "title": hit.get("display_name") or hit.get("title") or "",
+            "display_name": hit.get("display_name") or "",
+            "verified": bool(hit.get("matched")),
+            "matched": bool(hit.get("matched")),
+        })
+    if profiles:
+        return profiles
+    for record in payload.get("results") or []:
+        if not isinstance(record, dict):
+            continue
+        platform = str(record.get("platform")
+                       or record.get("profile_platform") or "")
+        url = str(record.get("url") or "")
+        if not platform or not url:
+            continue
+        key = ("", url.rstrip("/").casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        signal = str(record.get("signal") or "url")
+        profiles.append({
+            "platform": platform,
+            "category": record.get("category") or "",
+            "profile_url": url,
+            "url": url,
+            "handle": record.get("handle") or "",
+            "confidence": record.get("confidence") or 0,
+            "source": signal,
+            "match": signal,
+            "signal": signal,
+            "detail": record.get("detail") or "",
+            "status": record.get("status") or 0,
+            "title": record.get("title") or "",
+            "verified": bool(record.get("matched")),
+            "matched": bool(record.get("matched")),
+        })
+    return profiles
+
+
+class SettingsDialog(QDialog):
+    """Card-based settings dialog: output, cases, StyxNet, updates, documents."""
+
+    def __init__(self, parent: QWidget | None = None, *, settings=None,
+                 auto_check: bool = True, documents_folder: str = "",
+                 styxnet_endpoint: str = "", styxnet_engines: int = 35,
+                 styxnet_scopes: tuple[str, ...] = SCOPES,
+                 auto_add: bool = False, out_dir: str = "") -> None:
+        super().__init__(parent)
+        self.settings = settings
+        self.setWindowTitle("InsightHub settings")
+        self.setObjectName("Sheet")
+        self.setMinimumSize(700, 720)
+        self.resize(760, 780)
+        self.check_now_requested = False
+        self.out_dir_value = str(out_dir or self._get("run/out_dir", str(_default_cases_dir())))
+        self.auto_add_value = bool(auto_add)
+        self.auto_check_value = bool(auto_check)
+        self.documents_folder_value = str(documents_folder or "")
+        self.styxnet_endpoint_value = str(styxnet_endpoint or "")
+        self.styxnet_engines_value = int(styxnet_engines)
+        self.styxnet_scopes_value = tuple(styxnet_scopes)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(22, 18, 22, 16)
+        outer.setSpacing(10)
+        head = QHBoxLayout()
+        head.setSpacing(12)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
         eyebrow = QLabel("SETTINGS")
         eyebrow.setObjectName("Eyebrow")
-        layout.addWidget(eyebrow)
+        titles.addWidget(eyebrow)
         title = QLabel("Settings")
         title.setObjectName("PageTitle")
-        layout.addWidget(title)
-        body = QLabel(
-            "StyxNet is optional. Access is free right now but needs a key. "
-            "Request one in the WinterGate Discord; keys are issued by hand. "
-            "Saved keys stay on this machine and are never displayed again.")
-        body.setObjectName("Hint")
-        body.setWordWrap(True)
-        layout.addWidget(body)
+        titles.addWidget(title)
+        head.addLayout(titles, 1)
+        close_top = QPushButton("Cancel")
+        close_top.clicked.connect(self.reject)
+        head.addWidget(close_top, 0, Qt.AlignmentFlag.AlignTop)
+        outer.addLayout(head)
+        subtitle = QLabel(
+            "Preferences apply to the next run and are saved per user on this "
+            "machine. StyxNet is optional; saved keys are never displayed again.")
+        subtitle.setObjectName("Hint")
+        subtitle.setWordWrap(True)
+        outer.addWidget(subtitle)
 
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget()
+        body = QVBoxLayout(content)
+        body.setContentsMargins(0, 0, 6, 0)
+        body.setSpacing(10)
+
+        def make_card(title_text: str, hint_text: str = "") -> tuple[QFrame, QVBoxLayout]:
+            card = QFrame()
+            card.setObjectName("Card")
+            layout = QVBoxLayout(card)
+            layout.setContentsMargins(14, 12, 14, 12)
+            layout.setSpacing(8)
+            layout.addWidget(SectionTitle(title_text))
+            if hint_text:
+                hint = QLabel(hint_text)
+                hint.setObjectName("Hint")
+                hint.setWordWrap(True)
+                layout.addWidget(hint)
+            return card, layout
+
+        # --- Output & cases ------------------------------------------------
+        card, layout = make_card(
+            "OUTPUT & CASES",
+            "Where reports are written and how completed runs interact with local cases.")
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(6)
+        grid.addWidget(QLabel("Report folder"), 0, 0)
+        self.out_dir_edit = QLineEdit(self.out_dir_value)
+        self.out_dir_edit.setPlaceholderText("Folder for report files")
+        grid.addWidget(self.out_dir_edit, 0, 1)
+        out_browse = QPushButton("Browse...")
+        out_browse.clicked.connect(self._browse_out_dir)
+        grid.addWidget(out_browse, 0, 2)
+        layout.addLayout(grid)
+        self.auto_add_box = QCheckBox("Auto-create case for completed runs (off by default)")
+        self.auto_add_box.setChecked(self.auto_add_value)
+        self.auto_add_box.setToolTip(
+            "Off by default. When on, each completed run is added to the active "
+            "case, or a new case named after the target is created automatically.")
+        layout.addWidget(self.auto_add_box)
+        body.addWidget(card)
+
+        # --- StyxNet --------------------------------------------------------
+        card, layout = make_card(
+            "STYXNET (OPTIONAL)",
+            "Access is free right now but needs a key. Request one in the WinterGate Discord; keys are issued by hand.")
         link = QLabel(f"<a href='{DISCORD_URL}'>{DISCORD_URL}</a>")
         link.setOpenExternalLinks(True)
         layout.addWidget(link)
-
+        key_row = QHBoxLayout()
+        key_row.setSpacing(8)
         self.status = QLabel(backend.key_status())
         self.status.setObjectName("Mono")
-        layout.addWidget(self.status)
-
+        key_row.addWidget(self.status, 1)
+        save_key = QPushButton("Save key")
+        save_key.setObjectName("Primary")
+        save_key.clicked.connect(self._save)
+        clear_key = QPushButton("Remove saved key")
+        clear_key.setObjectName("Danger")
+        clear_key.clicked.connect(self._clear)
+        key_row.addWidget(save_key)
+        key_row.addWidget(clear_key)
+        layout.addLayout(key_row)
         self.key_input = QLineEdit()
-        self.key_input.setEchoMode(QLineEdit.Password)
+        self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.key_input.setPlaceholderText("sgn_... or 64-character WIC Account key")
         layout.addWidget(self.key_input)
-
-        buttons = QHBoxLayout()
-        save = QPushButton("Save key")
-        save.setObjectName("Primary")
-        save.clicked.connect(self._save)
-        clear = QPushButton("Remove saved key")
-        clear.setObjectName("Danger")
-        clear.clicked.connect(self._clear)
-        buttons.addWidget(save)
-        buttons.addWidget(clear)
-        buttons.addStretch(1)
-        layout.addLayout(buttons)
-
-        note = QLabel(
-            "The workstation reads STYXNET_ACCESS_KEY or OMINIS_STYXNET_KEY "
-            "if either is set, otherwise it uses the key file under "
-            "~/.config/ominis. It writes only that key file.")
-        note.setObjectName("Hint")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-
+        key_note = QLabel(
+            "InsightHub reads STYXNET_ACCESS_KEY or OMINIS_STYXNET_KEY if either "
+            "is set, otherwise it uses the key file under ~/.config/ominis. It "
+            "writes only that key file.")
+        key_note.setObjectName("Hint")
+        key_note.setWordWrap(True)
+        layout.addWidget(key_note)
         layout.addWidget(Hairline())
-        desktop = QLabel("DESKTOP")
-        desktop.setObjectName("Eyebrow")
-        layout.addWidget(desktop)
-        desktop_note = QLabel(
-            "The installer creates a Desktop shortcut. For the portable "
-            "build, or after moving the folder, create the shortcuts here.")
-        desktop_note.setObjectName("Hint")
-        desktop_note.setWordWrap(True)
-        layout.addWidget(desktop_note)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(6)
+        grid.addWidget(QLabel("Custom endpoint"), 0, 0)
+        self.endpoint_edit = QLineEdit(self.styxnet_endpoint_value)
+        self.endpoint_edit.setPlaceholderText(backend.styxnet.DEFAULT_ENDPOINT)
+        self.endpoint_edit.setToolTip(
+            "Leave empty to use the built-in StyxNet endpoint. "
+            f"Default: {backend.styxnet.DEFAULT_ENDPOINT}")
+        grid.addWidget(self.endpoint_edit, 0, 1, 1, 2)
+        grid.addWidget(QLabel("Engines per search"), 1, 0)
+        self.engines_spin = QSpinBox()
+        self.engines_spin.setRange(1, int(backend.styxnet.MAX_ENGINES))
+        self.engines_spin.setValue(max(1, min(int(self.styxnet_engines_value),
+                                               int(backend.styxnet.MAX_ENGINES))))
+        grid.addWidget(self.engines_spin, 1, 1)
+        grid.addWidget(QLabel("Scopes"), 2, 0)
+        scope_row = QHBoxLayout()
+        scope_row.setSpacing(12)
+        self.scope_boxes: dict[str, QCheckBox] = {}
+        for name in SCOPES:
+            box = QCheckBox(name)
+            box.setChecked(name in self.styxnet_scopes_value)
+            self.scope_boxes[name] = box
+            scope_row.addWidget(box)
+        scope_row.addStretch(1)
+        grid.addLayout(scope_row, 2, 1, 1, 2)
+        layout.addLayout(grid)
+        body.addWidget(card)
+
+        # --- Updates --------------------------------------------------------
+        card, layout = make_card(
+            "UPDATES",
+            "InsightHub can quietly check GitHub for a newer InsightHub release after launch. "
+            "Updates are always verified and you choose when to restart.")
+        self.auto_check_box = QCheckBox("Check for updates quietly after launch")
+        self.auto_check_box.setChecked(self.auto_check_value)
+        layout.addWidget(self.auto_check_box)
+        update_row = QHBoxLayout()
+        update_row.setSpacing(8)
+        check_now = QPushButton("Check for updates now")
+        check_now.clicked.connect(self._check_now)
+        docs_btn = QPushButton("Open online documentation")
+        docs_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(DOCS_URL)))
+        update_row.addWidget(check_now)
+        update_row.addWidget(docs_btn)
+        update_row.addStretch(1)
+        layout.addLayout(update_row)
+        body.addWidget(card)
+
+        # --- Documents ------------------------------------------------------
+        card, layout = make_card(
+            "DOCUMENTS",
+            "Default folder for the Document Archive, the Documenter and document bundles.")
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(6)
+        grid.addWidget(QLabel("Documents folder"), 0, 0)
+        self.docs_edit = QLineEdit(self.documents_folder_value)
+        self.docs_edit.setPlaceholderText(str(_default_cases_dir().parent / "InsightHub Documents"))
+        grid.addWidget(self.docs_edit, 0, 1)
+        docs_browse = QPushButton("Browse...")
+        docs_browse.clicked.connect(self._browse_docs_dir)
+        grid.addWidget(docs_browse, 0, 2)
+        layout.addLayout(grid)
+        body.addWidget(card)
+
+        # --- Desktop --------------------------------------------------------
+        card, layout = make_card(
+            "DESKTOP",
+            "The installer creates a Desktop shortcut. For the portable build, "
+            "or after moving the folder, create the shortcuts here.")
         shortcut = QPushButton("Create Desktop and Start menu shortcuts")
         shortcut.clicked.connect(self._install_shortcut)
-        layout.addWidget(shortcut)
-        link_row = QHBoxLayout()
-        docs = QPushButton("Open the StyxNet page")
-        docs.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(SERVICE_URL)))
+        layout.addWidget(shortcut, 0, Qt.AlignmentFlag.AlignLeft)
+        body.addWidget(card)
+        body.addStretch(1)
+        scroll.setWidget(content)
+        outer.addWidget(scroll, 1)
+
+        footer = QHBoxLayout()
+        footer.setSpacing(8)
+        self.save_btn = QPushButton("Save settings")
+        self.save_btn.setObjectName("Primary")
+        self.save_btn.clicked.connect(self._save_and_accept)
+        footer.addWidget(self.save_btn)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        footer.addWidget(cancel)
+        footer.addStretch(1)
+        links = QHBoxLayout()
+        links.setSpacing(8)
+        service = QPushButton("Open the StyxNet page")
+        service.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(SERVICE_URL)))
         repo = QPushButton("Project documentation")
         repo.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(DOCS_URL)))
-        link_row.addWidget(docs)
-        link_row.addWidget(repo)
-        link_row.addStretch(1)
-        layout.addLayout(link_row)
+        links.addWidget(service)
+        links.addWidget(repo)
+        footer.addLayout(links)
+        outer.addLayout(footer)
 
-        close = QDialogButtonBox(QDialogButtonBox.Close)
-        close.rejected.connect(self.reject)
-        close.accepted.connect(self.accept)
-        layout.addWidget(close)
+    def _get(self, key: str, default: str) -> str:
+        if self.settings is None:
+            return default
+        try:
+            value = self.settings.value(key, default, type=str)
+        except TypeError:
+            value = self.settings.value(key, default)
+        return str(value) if value not in (None, "") else default
 
-        for button in close.buttons():
-            button.setAutoDefault(False)
+    def _browse_out_dir(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Choose report folder", self.out_dir_edit.text().strip())
+        if chosen:
+            self.out_dir_edit.setText(chosen)
+
+    def _browse_docs_dir(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Choose documents folder", self.docs_edit.text().strip())
+        if chosen:
+            self.docs_edit.setText(chosen)
 
     def _refresh(self) -> None:
         self.status.setText(backend.key_status())
@@ -785,9 +1067,39 @@ class SettingsDialog(QDialog):
             self._refresh()
             QMessageBox.information(self, "Key removed",
                                     "The saved StyxNet key was deleted.")
-        else:
-            QMessageBox.information(self, "No saved key",
-                                    "There was no saved key to remove.")
+
+    def _collect(self) -> None:
+        self.out_dir_value = self.out_dir_edit.text().strip() or str(_default_cases_dir())
+        self.auto_add_value = self.auto_add_box.isChecked()
+        self.auto_check_value = self.auto_check_box.isChecked()
+        self.documents_folder_value = self.docs_edit.text().strip()
+        self.styxnet_endpoint_value = self.endpoint_edit.text().strip()
+        self.styxnet_engines_value = int(self.engines_spin.value())
+        self.styxnet_scopes_value = tuple(
+            name for name, box in self.scope_boxes.items() if box.isChecked())
+
+    def _check_now(self) -> None:
+        self._collect()
+        self.check_now_requested = True
+        self._save_to_settings()
+        self.accept()
+
+    def _save_to_settings(self) -> None:
+        if self.settings is None:
+            return
+        self.settings.setValue("run/out_dir", self.out_dir_value)
+        self.settings.setValue("cases/auto_add", bool(self.auto_add_value))
+        self.settings.setValue("updates/auto_check", bool(self.auto_check_value))
+        self.settings.setValue("styxnet/endpoint", self.styxnet_endpoint_value)
+        self.settings.setValue("run/styxnet_engines", int(self.styxnet_engines_value))
+        self.settings.setValue("run/scopes", ",".join(self.styxnet_scopes_value))
+        if self.documents_folder_value:
+            self.settings.setValue("documents/folder", self.documents_folder_value)
+
+    def _save_and_accept(self) -> None:
+        self._collect()
+        self._save_to_settings()
+        self.accept()
 
 
 class DoctorDialog(QDialog):
@@ -925,18 +1237,19 @@ class AboutDialog(QDialog):
         title = QLabel(APP_NAME)
         title.setObjectName("PageTitle")
         layout.addWidget(title)
-        version = QLabel(f"Workstation {APP_VERSION} · engine {engine_version} · "
+        version = QLabel(f"InsightHub {APP_VERSION} · engine {engine_version} · "
                          f"Python {sys.version.split()[0]}")
         version.setObjectName("Hint")
         layout.addWidget(version)
 
         body = QLabel(
-            "A native Windows investigation desk for the Ominis OSINT "
-            "Identity Verification Engine. This is a real Qt window "
-            "application, not a browser page. Search the public web, verify "
-            "usernames across 12,500 platform sources with live page-evidence "
-            "inspection and profile metadata, or query WinterGate's StyxNet "
-            "pool without leaving one window.")
+            "InsightHub is a native Windows investigation desk powered by the "
+            "Ominis OSINT Identity Verification Engine. This is a real Qt "
+            "window application, not a browser page. Search the public web, "
+            "verify usernames across 12,500 platform sources with live "
+            "page-evidence inspection and profile metadata, query WinterGate's "
+            "StyxNet pool, and organize investigations in local cases with a "
+            "Maltego-style entity graph - all in one window.")
         body.setWordWrap(True)
         layout.addWidget(body)
 
@@ -966,6 +1279,145 @@ class AboutDialog(QDialog):
         layout.addWidget(close)
 
 
+class UpdateDialog(QDialog):
+    """Prompt for an available InsightHub release."""
+
+    def __init__(self, info: dict[str, Any], mode: str = "installed",
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.info = dict(info)
+        self.mode = mode
+        self.start_update = False
+        self.setWindowTitle("InsightHub update available")
+        self.setObjectName("Sheet")
+        self.setMinimumWidth(620)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 22, 24, 18)
+        layout.setSpacing(10)
+        eyebrow = QLabel("WINTERGATE INTELLIGENCE COLLECTIVE")
+        eyebrow.setObjectName("Eyebrow")
+        layout.addWidget(eyebrow)
+        title = QLabel(f"InsightHub {info.get('latest')} is available")
+        title.setObjectName("PageTitle")
+        layout.addWidget(title)
+        current = QLabel(
+            f"Installed: InsightHub {info.get('current') or APP_VERSION}  "
+            f"Latest: {info.get('latest')} ({info.get('tag') or 'release'})")
+        current.setObjectName("Hint")
+        current.setWordWrap(True)
+        layout.addWidget(current)
+        if mode == "installed":
+            blurb = (
+                "Update now downloads the Windows installer and checks its "
+                "SHA-256 checksum when one is published. You then choose "
+                "when to restart InsightHub to apply the update.")
+        elif mode == "portable":
+            blurb = (
+                "Update now downloads the portable archive and checks its "
+                "SHA-256 checksum when one is published. You then choose "
+                "when to restart InsightHub to apply the update.")
+        else:
+            blurb = (
+                "This copy runs from source. Update the package with "
+                "'ominis --update' (or git pull in the repository), then "
+                "restart InsightHub.")
+        note = QLabel(blurb)
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        layout.addWidget(Hairline())
+        notes = str(info.get("notes") or "").strip()
+        if notes:
+            heading = QLabel("RELEASE NOTES")
+            heading.setObjectName("SectionLabel")
+            layout.addWidget(heading)
+            body = QPlainTextEdit()
+            body.setReadOnly(True)
+            body.setPlainText(notes)
+            body.setMaximumHeight(220)
+            layout.addWidget(body)
+        links = QHBoxLayout()
+        page = QPushButton("Open release page")
+        if info.get("url"):
+            page.clicked.connect(
+                lambda: QDesktopServices.openUrl(QUrl(str(info.get("url")))))
+        else:
+            page.setEnabled(False)
+        links.addWidget(page)
+        links.addStretch(1)
+        layout.addLayout(links)
+        buttons = QDialogButtonBox()
+        later = buttons.addButton("Later", QDialogButtonBox.ButtonRole.RejectRole)
+        later.clicked.connect(self.reject)
+        if mode in ("installed", "portable"):
+            now = buttons.addButton("Update now",
+                                    QDialogButtonBox.ButtonRole.AcceptRole)
+            now.setObjectName("Primary")
+            now.setDefault(True)
+            now.clicked.connect(self._accept_update)
+        layout.addWidget(buttons)
+        for button in buttons.buttons():
+            button.setAutoDefault(False)
+
+    def _accept_update(self) -> None:
+        self.start_update = True
+        self.accept()
+
+
+class UpdateReadyDialog(QDialog):
+    """Ask whether to restart InsightHub now to apply a downloaded update."""
+
+    def __init__(self, version: str, verified: bool = False,
+                 parent: QWidget | None = None, *, allow_exit: bool = False) -> None:
+        super().__init__(parent)
+        self.restart_now = False
+        self.exit_without_update = False
+        self.setWindowTitle("Restart InsightHub to update")
+        self.setObjectName("Sheet")
+        self.setMinimumWidth(560)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 22, 24, 18)
+        layout.setSpacing(10)
+        eyebrow = QLabel("WINTERGATE INTELLIGENCE COLLECTIVE")
+        eyebrow.setObjectName("Eyebrow")
+        layout.addWidget(eyebrow)
+        title = QLabel(f"InsightHub {version} is ready to install")
+        title.setObjectName("PageTitle")
+        layout.addWidget(title)
+        note = QLabel(
+            "The update was downloaded"
+            + (" and its SHA-256 checksum verified." if verified else ".")
+            + " Restart InsightHub to close the app, install the update "
+              "and reopen the new version.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        layout.addWidget(Hairline())
+        buttons = QDialogButtonBox()
+        if allow_exit:
+            exit_button = buttons.addButton(
+                "Exit without installing",
+                QDialogButtonBox.ButtonRole.DestructiveRole)
+            exit_button.setAutoDefault(False)
+            exit_button.clicked.connect(self._exit_without)
+        later = buttons.addButton("Later", QDialogButtonBox.ButtonRole.RejectRole)
+        later.clicked.connect(self.reject)
+        restart = buttons.addButton(
+            "Restart now", QDialogButtonBox.ButtonRole.AcceptRole)
+        restart.setObjectName("Primary")
+        restart.setDefault(True)
+        restart.clicked.connect(self._restart)
+        layout.addWidget(buttons)
+        for button in buttons.buttons():
+            button.setAutoDefault(False)
+
+    def _restart(self) -> None:
+        self.restart_now = True
+        self.accept()
+
+    def _exit_without(self) -> None:
+        self.exit_without_update = True
+        self.reject()
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -980,6 +1432,20 @@ class MainWindow(QMainWindow):
         self._live_record_keys: set[str] = set()
         self._live_profile_keys: set[str] = set()
         self._live_switched = False
+        self._live_dirty_results = False
+        self._live_dirty_profiles = False
+        self._live_flush_timer = QTimer(self)
+        self._live_flush_timer.setSingleShot(True)
+        self._live_flush_timer.setInterval(55)
+        self._live_flush_timer.timeout.connect(self._flush_live_tables)
+        self._active_case = ""
+        self._graph_data: dict[str, Any] = {}
+        self._update_worker: backend.UpdateCheckWorker | None = None
+        self._update_download_worker: backend.UpdateDownloadWorker | None = None
+        self._update_silent = False
+        self._last_update_info: dict[str, Any] | None = None
+        self._pending_update: dict[str, Any] | None = None
+        self._update_restarting = False
 
         self._build_actions()
         self._build_ui()
@@ -993,7 +1459,8 @@ class MainWindow(QMainWindow):
         self.act_stop = QAction("Stop", self)
         self.act_stop.setShortcut("Esc")
         self.act_stop.triggered.connect(self.stop_investigation)
-        self.act_settings = QAction("StyxNet settings...", self)
+        self.act_settings = QAction("Settings...", self)
+        self.act_settings.setToolTip("Output, cases, StyxNet, updates and documents settings")
         self.act_settings.triggered.connect(self.open_settings)
         self.act_open = QAction("Open report folder", self)
         self.act_open.setShortcut("Ctrl+O")
@@ -1015,14 +1482,60 @@ class MainWindow(QMainWindow):
         self.act_signals = QAction("Detection signals...", self)
         self.act_signals.setShortcut("F1")
         self.act_signals.triggered.connect(self.open_signals)
+        self.act_update = QAction("Check for updates...", self)
+        self.act_update.triggered.connect(self.check_for_updates)
+        self.act_apply_update = QAction("Restart to update...", self)
+        self.act_apply_update.setVisible(False)
+        self.act_apply_update.triggered.connect(self._prompt_apply_update)
         self.act_about = QAction("About...", self)
         self.act_about.triggered.connect(self.open_about)
+        self.act_new_case = QAction("New case...", self)
+        self.act_new_case.setShortcut("Ctrl+N")
+        self.act_new_case.triggered.connect(self._new_case)
+        self.act_refresh_cases = QAction("Refresh cases", self)
+        self.act_refresh_cases.setShortcut("F5")
+        self.act_refresh_cases.triggered.connect(self._refresh_cases)
+        self.act_add_run = QAction("Add current run to case", self)
+        self.act_add_run.setShortcut("Ctrl+Shift+A")
+        self.act_add_run.triggered.connect(self._add_current_run_to_case)
+        self.act_refresh_graph = QAction("Refresh case graph", self)
+        self.act_refresh_graph.setShortcut("Ctrl+G")
+        self.act_refresh_graph.triggered.connect(self._refresh_graph)
+        self.act_export_graph = QAction("Export graph image...", self)
+        self.act_export_graph.triggered.connect(self._export_graph_png)
 
         file_menu = self.menuBar().addMenu("File")
         file_menu.addAction(self.act_run)
         file_menu.addAction(self.act_open)
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
+
+        cases_menu = self.menuBar().addMenu("Cases")
+        cases_menu.addAction(self.act_new_case)
+        cases_menu.addAction(self.act_refresh_cases)
+        cases_menu.addAction(self.act_add_run)
+        cases_menu.addSeparator()
+        cases_menu.addAction(self.act_refresh_graph)
+        cases_menu.addAction(self.act_export_graph)
+
+        docs_menu = self.menuBar().addMenu("Docs")
+        self.act_docs_center = QAction("Documentation center", self)
+        self.act_docs_center.triggered.connect(self._show_documentation)
+        self.act_documenter = QAction("Documenter (document station)", self)
+        self.act_documenter.triggered.connect(self._show_documenter)
+        self.act_new_doc = QAction("New document", self)
+        self.act_new_doc.triggered.connect(self._new_document)
+        self.act_docs_folder = QAction("Open documents folder", self)
+        self.act_docs_folder.triggered.connect(self._open_documents_folder)
+        self.act_case_docs = QAction("Use active case documents folder", self)
+        self.act_case_docs.setEnabled(False)
+        self.act_case_docs.triggered.connect(self._use_case_documents_folder)
+        docs_menu.addAction(self.act_docs_center)
+        docs_menu.addAction(self.act_documenter)
+        docs_menu.addAction(self.act_new_doc)
+        docs_menu.addSeparator()
+        docs_menu.addAction(self.act_docs_folder)
+        docs_menu.addAction(self.act_case_docs)
 
         tools_menu = self.menuBar().addMenu("Tools")
         tools_menu.addAction(self.act_stop)
@@ -1035,6 +1548,9 @@ class MainWindow(QMainWindow):
         help_menu = self.menuBar().addMenu("Help")
         help_menu.addAction(self.act_signals)
         help_menu.addAction(self.act_docs)
+        help_menu.addSeparator()
+        help_menu.addAction(self.act_update)
+        help_menu.addAction(self.act_apply_update)
         help_menu.addAction(self.act_about)
 
     def _build_ui(self) -> None:
@@ -1049,14 +1565,24 @@ class MainWindow(QMainWindow):
         bar_layout.setContentsMargins(14, 12, 14, 12)
         bar_layout.setSpacing(12)
 
-        mark = QLabel("WI")
-        mark.setObjectName("BrandMark")
+        # Show the real InsightHub icon (the UmbraForge "Sovereign Lens")
+        # instead of initials; fall back to "IH" only if the asset is missing.
+        brand_pixmap = _brand_icon_pixmap(46)
+        mark = QLabel()
+        mark.setObjectName("BrandIcon")
         mark.setAlignment(Qt.AlignCenter)
         mark.setFixedSize(46, 46)
+        if brand_pixmap.isNull():
+            mark.setObjectName("BrandMark")
+            mark.setText("IH")
+        else:
+            mark.setPixmap(brand_pixmap)
+            mark.setToolTip("InsightHub")
+            mark.setAccessibleName("InsightHub icon")
         bar_layout.addWidget(mark)
         brand = QVBoxLayout()
         brand.setSpacing(0)
-        name = QLabel("OMINIS")
+        name = QLabel("INSIGHTHUB")
         name.setObjectName("BrandName")
         sub = QLabel("Investigation Workstation")
         sub.setObjectName("BrandSub")
@@ -1139,10 +1665,80 @@ class MainWindow(QMainWindow):
         activity_layout.setContentsMargins(0, 0, 0, 0)
         activity_layout.addWidget(self.activity)
 
+        self.cases_panel = CaseManagerPanel()
+        self.cases_panel.caseActivated.connect(self._on_case_activated)
+        self.cases_panel.pivotRequested.connect(self._on_pivot_requested)
+        self.cases_panel.statusMessage.connect(self._on_case_status)
+        self.cases_panel.addRequested.connect(self._add_current_run_to_case)
+        self.cases_panel.documentOpenRequested.connect(self._open_case_document)
+        self.cases_panel.caseDocumentAttached.connect(self._on_case_document_attached)
+        self.cases_tab = QWidget()
+        cases_layout = QVBoxLayout(self.cases_tab)
+        cases_layout.setContentsMargins(0, 0, 0, 0)
+        cases_layout.addWidget(self.cases_panel)
+
+        self.graph_view = CaseGraphView()
+        self.graph_view.nodeSelected.connect(self._on_graph_node_selected)
+        self.graph_view.pivotRequested.connect(self._on_pivot_requested)
+        self.graph_tab = QWidget()
+        graph_layout = QVBoxLayout(self.graph_tab)
+        graph_layout.setContentsMargins(12, 10, 12, 10)
+        graph_layout.setSpacing(8)
+        graph_controls = QHBoxLayout()
+        graph_controls.setSpacing(6)
+        self.graph_search = QLineEdit()
+        self.graph_search.setPlaceholderText("Search graph nodes...")
+        self.graph_search.setClearButtonEnabled(True)
+        self.graph_search.setMaximumWidth(230)
+        self.graph_search.textChanged.connect(self._apply_graph_filter)
+        self.graph_filter = QComboBox()
+        self.graph_filter.addItem("All node types", "")
+        for kind, label in sorted(KIND_LABELS.items(), key=lambda pair: pair[1]):
+            self.graph_filter.addItem(label, kind)
+        self.graph_filter.currentIndexChanged.connect(self._apply_graph_filter)
+        self.graph_fit_btn = QPushButton("Fit")
+        self.graph_fit_btn.clicked.connect(self.graph_view.fit_graph)
+        self.graph_relayout_btn = QPushButton("Re-layout")
+        self.graph_relayout_btn.clicked.connect(self._relayout_graph)
+        self.graph_export_btn = QPushButton("Export PNG...")
+        self.graph_export_btn.clicked.connect(self._export_graph_png)
+        for widget in (self.graph_search, self.graph_filter, self.graph_fit_btn,
+                       self.graph_relayout_btn, self.graph_export_btn):
+            graph_controls.addWidget(widget)
+        graph_controls.addStretch(1)
+        graph_layout.addLayout(graph_controls)
+        self.graph_caption = QLabel(
+            "Open or create a case in the Cases tab to explore its entity graph. "
+            "Drag nodes, scroll to zoom, drag the background to pan and double-click a node to pivot.")
+        self.graph_caption.setObjectName("Hint")
+        self.graph_caption.setWordWrap(True)
+        graph_layout.addWidget(self.graph_caption)
+        graph_layout.addWidget(self.graph_view, 1)
+
+        self.documentation_panel = DocumentationPanel()
+        self.documentation_panel.documenterRequested.connect(self._show_documenter)
+        self.documentation_tab = QWidget()
+        documentation_layout = QVBoxLayout(self.documentation_tab)
+        documentation_layout.setContentsMargins(0, 0, 0, 0)
+        documentation_layout.addWidget(self.documentation_panel)
+
+        self.documenter_panel = DocumenterPanel()
+        self.documenter_panel.statusMessage.connect(self._on_documenter_status)
+        self.documenter_panel.folderChanged.connect(self._on_documents_folder_changed)
+        self.documenter_panel.caseDocumentAttached.connect(self._on_case_document_attached)
+        self.documenter_tab = QWidget()
+        documenter_layout = QVBoxLayout(self.documenter_tab)
+        documenter_layout.setContentsMargins(0, 0, 0, 0)
+        documenter_layout.addWidget(self.documenter_panel)
+
         self.tabs.addTab(self.overview, "Overview")
+        self.tabs.addTab(self.cases_tab, "Cases")
+        self.tabs.addTab(self.graph_tab, "Graph")
         self.tabs.addTab(self.results_tab, "Results")
         self.tabs.addTab(self.profiles_tab, "Profiles")
         self.tabs.addTab(self.activity_tab, "Activity")
+        self.tabs.addTab(self.documentation_tab, "Documentation")
+        self.tabs.addTab(self.documenter_tab, "Documenter")
         splitter.addWidget(self.tabs)
 
         self.inspector = Inspector()
@@ -1159,6 +1755,10 @@ class MainWindow(QMainWindow):
             lambda: self._inspect_selection(self.results_table))
         self.profiles_table.itemSelectionChanged.connect(
             lambda: self._inspect_selection(self.profiles_table))
+        for table in (self.results_table, self.profiles_table):
+            table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            table.customContextMenuRequested.connect(
+                lambda pos, target=table: self._table_context_menu(target, pos))
         status = self.statusBar()
         self.status_label = QLabel("Ready")
         status.addWidget(self.status_label, 1)
@@ -1168,10 +1768,16 @@ class MainWindow(QMainWindow):
         self.progress.setFormat("%p%")
         self.progress.setVisible(False)
         status.addPermanentWidget(self.progress)
+        self.case_pill = Pill("No case")
+        self.case_pill.setToolTip("Active InsightHub case")
+        status.addPermanentWidget(self.case_pill)
         self.proxy_pill = Pill("Proxies off")
         status.addPermanentWidget(self.proxy_pill)
         self.key_pill = Pill(backend.key_status())
         status.addPermanentWidget(self.key_pill)
+        self.update_pill = Pill("", "good")
+        self.update_pill.setVisible(False)
+        status.addPermanentWidget(self.update_pill)
 
         self.mode.currentTextChanged.connect(self._sync_panel_mode)
         self._sync_panel_mode(self.mode.currentText())
@@ -1190,11 +1796,31 @@ class MainWindow(QMainWindow):
             self.mode.setCurrentIndex(index)
         last_target = self.settings.value("run/target", "", type=str)
         self.target.setText(last_target)
+        workspace = (self.settings.value("cases/workspace", "", type=str)
+                     or str(Path.home() / "Documents" / "InsightHub Cases"))
+        self.cases_panel.set_workspace(workspace)
+        self.cases_panel.auto_add.setChecked(
+            self.settings.value("cases/auto_add", False, type=bool))
+        self._auto_update_check = self.settings.value(
+            "updates/auto_check", True, type=bool)
+        self._styxnet_endpoint = self.settings.value(
+            "styxnet/endpoint", "", type=str)
+        saved_docs = self.settings.value("documents/folder", "", type=str)
+        if saved_docs:
+            self.documenter_panel.set_folder(saved_docs)
+        last_case = self.settings.value("cases/last_case", "", type=str)
+        if last_case and Path(last_case).exists():
+            self.cases_panel.activate_case(last_case)
+        else:
+            self._refresh_graph()
 
     def _save_window(self) -> None:
         self.settings.setValue("window/geometry", self.saveGeometry())
         self.settings.setValue("run/target", self.target.text())
         self.case_panel.save_values(self.settings)
+        self.settings.setValue("cases/workspace", str(self.cases_panel.workspace))
+        self.settings.setValue("cases/auto_add", self.cases_panel.auto_add.isChecked())
+        self.settings.setValue("cases/last_case", self._active_case)
 
     def _mode_changed(self, mode: str) -> None:
         if mode == MODE_USERNAME:
@@ -1240,6 +1866,191 @@ class MainWindow(QMainWindow):
                 text, kind = "Proxy pool empty", "warn"
         self.proxy_pill.setText(text)
         self.proxy_pill.set_kind(kind)
+
+    # ----------------------------------------------------------- cases/graph
+    def _new_case(self) -> None:
+        self.cases_panel._new_case_dialog()
+
+    def _refresh_cases(self) -> None:
+        self.cases_panel.refresh()
+        self._update_case_pill()
+        self._refresh_graph()
+
+    def _add_current_run_to_case(self) -> None:
+        if not self._active_case:
+            self.status_label.setText("No active case - select or create one in Cases first.")
+            self.activity.append_event("Add to case skipped: no active case.")
+            return
+        if not isinstance(self.payload, dict):
+            self.status_label.setText("No completed run available to add to the case.")
+            self.activity.append_event("Add to case skipped: no completed run yet.")
+            return
+        target = str(self.payload.get("target") or "")
+        mode = str(self.payload.get("mode") or "run")
+        self.cases_panel.add_current_run(
+            self.payload, label=f"InsightHub {mode}: {target}")
+        self._refresh_graph()
+
+    def _on_case_activated(self, path: str) -> None:
+        self._active_case = str(path)
+        self._update_case_pill()
+        self._refresh_graph()
+        if hasattr(self, "documenter_panel"):
+            self.documenter_panel.set_active_case(self._active_case)
+        if hasattr(self, "act_case_docs"):
+            self.act_case_docs.setEnabled(
+                bool(self._active_case) and Path(self._active_case).exists())
+        self.activity.append_event(f"Case active: {path}")
+
+    def _on_case_status(self, message: str) -> None:
+        self.activity.append_event(message)
+        self.status_label.setText(message)
+        self._update_case_pill()
+        if message.startswith(("Case updated", "Imported report", "Note added",
+                               "Document attached", "Document detached")):
+            self._refresh_graph()
+
+    def _update_case_pill(self) -> None:
+        if not self._active_case:
+            self.case_pill.setText("No case")
+            self.case_pill.set_kind("")
+            self.case_pill.setToolTip("Active InsightHub case")
+            return
+        name = Path(self._active_case).parent.name
+        try:
+            data = case_mod.load_case(self._active_case)
+            name = str(data.get("name") or name)
+        except Exception:
+            pass
+        self.case_pill.setText("Case: " + (name[:22] + "…" if len(name) > 22 else name))
+        self.case_pill.set_kind("good")
+        self.case_pill.setToolTip(self._active_case)
+
+    def _refresh_graph(self) -> None:
+        if not self._active_case or not Path(self._active_case).exists():
+            self._graph_data = {}
+            self.graph_view.set_graph({"nodes": [], "edges": []})
+            self.graph_caption.setText(
+                "Open or create a case in the Cases tab to explore its entity graph. "
+                "Drag nodes, scroll to zoom, drag the background to pan and double-click a node to pivot.")
+            return
+        try:
+            data = case_mod.load_case(self._active_case)
+            graph = case_mod.build_graph(data)
+        except Exception as exc:
+            self._graph_data = {}
+            self.graph_view.set_graph({"nodes": [], "edges": []})
+            self.graph_caption.setText(f"Could not build case graph: {exc}")
+            return
+        self._graph_data = graph
+        self.graph_view.set_graph(graph, relayout=True, fit=True)
+        stats = graph.get("stats") or {}
+        self.graph_caption.setText(
+            f"{data.get('name') or 'Case'} · {stats.get('nodes', 0)} nodes · "
+            f"{stats.get('edges', 0)} edges · drag nodes, scroll to zoom, double-click a node to pivot.")
+        self._apply_graph_filter()
+
+    def _relayout_graph(self) -> None:
+        if not self._graph_data:
+            return
+        self.graph_view.set_graph(self._graph_data, relayout=True, fit=True)
+        self._apply_graph_filter()
+
+    def _apply_graph_filter(self) -> None:
+        if not hasattr(self, "graph_view"):
+            return
+        kind = self.graph_filter.currentData() if hasattr(self, "graph_filter") else ""
+        query = self.graph_search.text() if hasattr(self, "graph_search") else ""
+        self.graph_view.apply_filter(query, str(kind or ""))
+
+    def _export_graph_png(self) -> None:
+        if not self._active_case or not self._graph_data.get("nodes"):
+            self.status_label.setText("No case graph to export.")
+            return
+        default = (case_mod.case_path(self._active_case).parent / "exports" /
+                   (str(self._graph_data.get("case") or "case").replace(" ", "-").lower() + "-graph.png"))
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export case graph", str(default), "PNG image (*.png)")
+        if not path:
+            return
+        try:
+            output = self.graph_view.export_png(path)
+            self.activity.append_event(f"Graph exported: {output}")
+            self.status_label.setText(f"Graph exported: {output}")
+        except Exception as exc:
+            QMessageBox.warning(self, "Graph export failed", str(exc))
+
+    def _on_graph_node_selected(self, node: dict[str, Any]) -> None:
+        if not node:
+            self.inspector.clear()
+            return
+        related: list[str] = []
+        node_id = str(node.get("id") or "")
+        nodes_by_id = {str(n.get("id")): n for n in self._graph_data.get("nodes", [])
+                       if isinstance(n, dict)}
+        for edge in self._graph_data.get("edges", []):
+            if not isinstance(edge, dict):
+                continue
+            if edge.get("source") == node_id:
+                other = nodes_by_id.get(str(edge.get("target")), {})
+                related.append(f"— {edge.get('relation')} → {other.get('label', edge.get('target'))}")
+            elif edge.get("target") == node_id:
+                other = nodes_by_id.get(str(edge.get("source")), {})
+                related.append(f"← {edge.get('relation')} — {other.get('label', edge.get('source'))}")
+        self.inspector.show_graph_node(node, related)
+
+    def _on_pivot_requested(self, kind: str, value: str) -> None:
+        value = str(value or "").strip()
+        if not value:
+            return
+        kind = str(kind or "search").lower()
+        mode = MODE_USERNAME if kind in {"username", "handle", "user"} else (
+            MODE_STYXNET if kind == "styxnet" else MODE_SEARCH)
+        self.target.setText(value)
+        index = self.mode.findText(mode)
+        if index >= 0:
+            self.mode.setCurrentIndex(index)
+        self.tabs.setCurrentWidget(self.overview)
+        self.status_label.setText(f"Pivot ready ({mode}): {value} - press Run to investigate.")
+        self.activity.append_event(f"Pivot loaded into target [{mode}]: {value}")
+        self.target.setFocus()
+
+    # ------------------------------------------------------ live UI batching
+    def _schedule_live_flush(self) -> None:
+        if not self._live_flush_timer.isActive():
+            self._live_flush_timer.start()
+
+    def _flush_live_tables(self) -> None:
+        if not self._live_dirty_results and not self._live_dirty_profiles:
+            return
+        profile_map = {
+            str(profile.get("profile_url") or ""): str(
+                profile.get("platform") or "profile")
+            for profile in self._live_profiles
+            if profile.get("profile_url")
+        }
+        if self._live_dirty_profiles:
+            self.profiles_table.load(self._live_profiles)
+        if self._live_dirty_results or self._live_dirty_profiles:
+            self.results_table.set_signal_mode(False)
+            self.results_table.load(self._live_records, profile_map)
+        if self._live_records:
+            self.results_caption.setText(
+                f"Streaming live: {len(self._live_records)} result(s) "
+                "received so far - run still in progress...")
+            self.tabs.setTabText(self.tabs.indexOf(self.results_tab),
+                                 f"Results ({len(self._live_records)})")
+            self.overview.card_a.set_value(len(self._live_records))
+        if self._live_profiles:
+            self.profiles_caption.setText(
+                f"Streaming live: {len(self._live_profiles)} candidate "
+                "profile(s) received so far - run still in progress; "
+                "candidates are unverified.")
+            self.tabs.setTabText(self.tabs.indexOf(self.profiles_tab),
+                                 f"Profiles ({len(self._live_profiles)})")
+            self.overview.card_b.set_value(len(self._live_profiles))
+        self._live_dirty_results = False
+        self._live_dirty_profiles = False
 
     def install_shortcut(self) -> None:
         try:
@@ -1310,6 +2121,7 @@ class MainWindow(QMainWindow):
             username_max_pages=panel.username_max_pages.value(),
             styxnet_engines=panel.styxnet_engines.value(),
             styxnet_scopes=panel.selected_scopes(),
+            styxnet_endpoint=getattr(self, "_styxnet_endpoint", ""),
         )
 
     def _inspect_selection(self, table: DataTable) -> None:
@@ -1353,8 +2165,11 @@ class MainWindow(QMainWindow):
         self._live_record_keys = set()
         self._live_profile_keys = set()
         self._live_switched = False
-        self.tabs.setTabText(1, "Results")
-        self.tabs.setTabText(2, "Profiles")
+        self._live_dirty_results = False
+        self._live_dirty_profiles = False
+        self._live_flush_timer.stop()
+        self.tabs.setTabText(self.tabs.indexOf(self.results_tab), "Results")
+        self.tabs.setTabText(self.tabs.indexOf(self.profiles_tab), "Profiles")
         self.activity.append_event(f"--- {request.mode}: {request.target} ---")
         self.tabs.setCurrentWidget(self.overview)
         self.status_label.setText("Running...")
@@ -1443,19 +2258,8 @@ class MainWindow(QMainWindow):
             item["position"] = len(self._live_records) + 1
             item.pop("live", None)
             self._live_records.append(item)
-            profile_map = {
-                str(profile.get("profile_url") or ""): str(
-                    profile.get("platform") or "profile")
-                for profile in self._live_profiles
-                if profile.get("profile_url")
-            }
-            self.results_table.set_signal_mode(False)
-            self.results_table.load(self._live_records, profile_map)
-            self.results_caption.setText(
-                f"Streaming live: {len(self._live_records)} result(s) "
-                "received so far - run still in progress...")
-            self.tabs.setTabText(1, f"Results ({len(self._live_records)})")
-            self.overview.card_a.set_value(len(self._live_records))
+            self._live_dirty_results = True
+            self._schedule_live_flush()
             if not self._live_switched:
                 self.tabs.setCurrentWidget(self.results_tab)
                 self._live_switched = True
@@ -1472,23 +2276,8 @@ class MainWindow(QMainWindow):
                 return
             self._live_profile_keys.add(key)
             self._live_profiles.append(dict(profile))
-            self.profiles_table.load(self._live_profiles)
-            # Re-render results so newly arrived profiles light up rows.
-            if self._live_records:
-                profile_map = {
-                    str(p.get("profile_url") or ""): str(
-                        p.get("platform") or "profile")
-                    for p in self._live_profiles
-                    if p.get("profile_url")
-                }
-                self.results_table.set_signal_mode(False)
-                self.results_table.load(self._live_records, profile_map)
-            self.profiles_caption.setText(
-                f"Streaming live: {len(self._live_profiles)} candidate "
-                "profile(s) received so far - run still in progress; "
-                "candidates are unverified.")
-            self.tabs.setTabText(2, f"Profiles ({len(self._live_profiles)})")
-            self.overview.card_b.set_value(len(self._live_profiles))
+            self._live_dirty_profiles = True
+            self._schedule_live_flush()
             if not self._live_switched:
                 self.tabs.setCurrentWidget(self.profiles_tab)
                 self._live_switched = True
@@ -1500,12 +2289,15 @@ class MainWindow(QMainWindow):
     def _on_finished(self, payload: dict[str, Any]) -> None:
         self._set_running(False)
         self.worker = None
+        self._live_flush_timer.stop()
+        self._live_dirty_results = False
+        self._live_dirty_profiles = False
         self._live_records = []
         self._live_profiles = []
         self._live_record_keys = set()
         self._live_profile_keys = set()
-        self.tabs.setTabText(1, "Results")
-        self.tabs.setTabText(2, "Profiles")
+        self.tabs.setTabText(self.tabs.indexOf(self.results_tab), "Results")
+        self.tabs.setTabText(self.tabs.indexOf(self.profiles_tab), "Profiles")
         self.payload = payload
         self.overview.load(payload)
         mode = payload.get("mode")
@@ -1537,17 +2329,31 @@ class MainWindow(QMainWindow):
         if paths:
             self.activity.append_event(
                 "Reports written: " + ", ".join(Path(p).name for p in paths.values()))
-        self.act_open.setEnabled(bool(paths))
+        self.act_open.setEnabled(True)
+        if self.cases_panel.auto_add.isChecked():
+            if not self._active_case or not Path(self._active_case).exists():
+                created = self.cases_panel.create_case_for_run(payload)
+                if created:
+                    self.activity.append_event(
+                        "Auto-created case: " + Path(created).parent.name)
+            if self._active_case and Path(self._active_case).exists():
+                self.cases_panel.add_current_run(
+                    payload,
+                    label=f"InsightHub {payload.get('mode')}: {payload.get('target')}")
+                self._refresh_graph()
 
     def _on_failed(self, message: str) -> None:
         self._set_running(False)
         self.worker = None
+        self._live_flush_timer.stop()
+        self._live_dirty_results = False
+        self._live_dirty_profiles = False
         self._live_records = []
         self._live_profiles = []
         self._live_record_keys = set()
         self._live_profile_keys = set()
-        self.tabs.setTabText(1, "Results")
-        self.tabs.setTabText(2, "Profiles")
+        self.tabs.setTabText(self.tabs.indexOf(self.results_tab), "Results")
+        self.tabs.setTabText(self.tabs.indexOf(self.profiles_tab), "Profiles")
         self.status_label.setText("Stopped." if message.startswith("Stopped") else "Failed.")
         self.activity.append_event(f"error  {message}")
         if message.startswith("Stopped"):
@@ -1556,7 +2362,9 @@ class MainWindow(QMainWindow):
 
     def _load_search(self, payload: dict[str, Any]) -> None:
         records = payload.get("results") or []
-        profiles = payload.get("profiles") or []
+        profiles = _profiles_from_payload(payload)
+        if profiles and not payload.get("profiles"):
+            payload["profiles"] = profiles
         profile_map = {
             str(profile.get("profile_url") or ""): str(
                 profile.get("platform") or "profile")
@@ -1573,6 +2381,10 @@ class MainWindow(QMainWindow):
         summary = payload.get("summary") or {}
         scanned = int(summary.get("scanned") or 0)
         page_matches = int(summary.get("page_matches") or 0)
+        if not page_matches:
+            page_matches = sum(
+                1 for profile in profiles
+                if signal_strength(profile_signal(profile)) == "strong")
         # Once pages have been read, the Signal column is more useful than the
         # engine name: it says what the page itself proved.
         self.results_table.set_signal_mode(bool(scanned))
@@ -1587,15 +2399,21 @@ class MainWindow(QMainWindow):
                 f"{meta.get('engines', '?')} engines · "
                 f"archive {meta.get('archive_id', 'n/a')} · "
                 "candidates are unverified")
-        else:
+        elif profiles:
             self.profiles_caption.setText(
                 f"{len(profiles)} detected profile(s) · "
                 f"{page_matches} confirmed by page evidence")
+        else:
+            self.profiles_caption.setText(
+                "0 profiles detected · read result pages, enable a Username "
+                "check or try a StyxNet run to populate profiles.")
         self.tabs.setCurrentWidget(self.overview)
 
     def _load_username(self, payload: dict[str, Any]) -> None:
-        profiles = payload.get("profiles") or []
         hits = payload.get("hits") or []
+        profiles = payload.get("profiles") or _profiles_from_payload(payload)
+        if profiles and not payload.get("profiles"):
+            payload["profiles"] = profiles
         self.profiles_table.load(profiles)
         # The Results tab lists every checked template, so an operator can see
         # what was rejected as well as what matched.
@@ -1645,11 +2463,18 @@ class MainWindow(QMainWindow):
             + (f" · {signal_text}" if signal_text else ""))
         clusters = int(summary.get("clusters") or 0)
         pivots = int(summary.get("pivots") or 0)
-        self.profiles_caption.setText(
-            f"{len(profiles)} matched profile(s) · "
-            f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
-            f"{clusters} identity cluster(s) · {pivots} pivot(s) · "
-            "signal shows how each one was confirmed")
+        if profiles:
+            self.profiles_caption.setText(
+                f"{len(profiles)} matched profile(s) · "
+                f"{summary.get('pages_fetched', 0)} live page(s) inspected · "
+                f"{clusters} identity cluster(s) · {pivots} pivot(s) · "
+                "signal shows how each one was confirmed")
+        else:
+            self.profiles_caption.setText(
+                f"0 matched profiles across {summary.get('checked', 0)} "
+                f"checked source(s) · {summary.get('pages_fetched', 0)} live "
+                "page(s) inspected · adjust the platform/category filters or "
+                "turn off 'Reliable curated sources only' to widen the sweep.")
         self.tabs.setCurrentWidget(self.overview)
 
     # --------------------------------------------------------------- actions
@@ -1659,23 +2484,375 @@ class MainWindow(QMainWindow):
             self.activity.append_event("stop requested")
             self.worker.cancel()
 
+    def _report_folder(self) -> Path | None:
+        """Folder for Open report folder: last written report, else the configured out dir."""
+        paths = (self.payload or {}).get("paths") or {}
+        for value in paths.values():
+            if not value:
+                continue
+            candidate = Path(str(value)).expanduser()
+            folder = candidate if candidate.is_dir() else candidate.parent
+            try:
+                if folder.exists():
+                    return folder.resolve()
+            except OSError:
+                continue
+        raw = str(self.case_panel.out_dir.text() or "").strip()
+        if not raw:
+            return None
+        candidate = Path(raw).expanduser()
+        if candidate.exists() and candidate.is_file():
+            candidate = candidate.parent
+        return candidate
+
     def open_output(self) -> None:
-        if not self.payload:
+        folder = self._report_folder()
+        if folder is None:
+            message = ("No report folder is available yet. Choose an output "
+                       "folder in the case panel or finish a run first.")
+            self.status_label.setText(message)
+            QMessageBox.information(self, "Open report folder", message)
             return
-        paths = self.payload.get("paths") or {}
-        if not paths:
+        if not open_folder(folder):
+            message = f"Could not open the report folder:\n{folder}"
+            self.status_label.setText("Could not open report folder.")
+            QMessageBox.warning(self, "Open report folder", message)
             return
-        folder = Path(next(iter(paths.values()))).parent
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+        self.status_label.setText(f"Opened report folder: {folder}")
+        self.activity.append_event(f"Opened report folder: {folder}")
 
     def open_settings(self) -> None:
-        dialog = SettingsDialog(self)
-        dialog.exec()
-        self._update_key_pills()
+        dialog = SettingsDialog(
+            self, settings=self.settings,
+            auto_check=getattr(self, "_auto_update_check", True),
+            documents_folder=str(self.documenter_panel.folder),
+            styxnet_endpoint=getattr(self, "_styxnet_endpoint", ""),
+            styxnet_engines=self.case_panel.styxnet_engines.value(),
+            styxnet_scopes=self.case_panel.selected_scopes(),
+            auto_add=self.cases_panel.auto_add.isChecked(),
+            out_dir=self.case_panel.out_dir.text().strip(),
+        )
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.case_panel.out_dir.setText(dialog.out_dir_value)
+            self.cases_panel.auto_add.setChecked(bool(dialog.auto_add_value))
+            self._auto_update_check = bool(dialog.auto_check_value)
+            self._styxnet_endpoint = dialog.styxnet_endpoint_value
+            self.case_panel.styxnet_engines.setValue(
+                int(dialog.styxnet_engines_value))
+            for name, box in self.case_panel.scope_boxes.items():
+                box.setChecked(name in dialog.styxnet_scopes_value)
+            if (dialog.documents_folder_value
+                    and dialog.documents_folder_value != str(self.documenter_panel.folder)):
+                self.documenter_panel.set_folder(dialog.documents_folder_value)
+            self._update_key_pills()
+            self._update_case_pill()
+            if dialog.check_now_requested:
+                QTimer.singleShot(0, self.check_for_updates)
+
+    # --------------------------------------------------- docs / documenter
+    def _show_documentation(self) -> None:
+        self.tabs.setCurrentWidget(self.documentation_tab)
+
+    def _show_documenter(self) -> None:
+        self.tabs.setCurrentWidget(self.documenter_tab)
+
+    def _new_document(self) -> None:
+        self._show_documenter()
+        self.documenter_panel.new_document()
+
+    def _open_documents_folder(self) -> None:
+        self.documenter_panel.open_current_folder()
+
+    def _use_case_documents_folder(self) -> None:
+        if not self._active_case:
+            self.status_label.setText("No active case - select or create one in Cases first.")
+            return
+        self._show_documenter()
+        self.documenter_panel.use_case_folder()
+
+    def _on_documenter_status(self, message: str) -> None:
+        self.status_label.setText(message)
+        self.activity.append_event(f"Documenter: {message}")
+
+    def _on_documents_folder_changed(self, path: str) -> None:
+        self.settings.setValue("documents/folder", path)
+        if hasattr(self, "documentation_panel"):
+            self.documentation_panel.set_documents_folder(path)
+
+    def _on_case_document_attached(self, path: str) -> None:
+        if self._active_case:
+            self.cases_panel.reload_if_active(self._active_case)
+        self._refresh_graph()
+        self.status_label.setText(
+            f"Document attached to case: {Path(str(path)).name}")
+        self.activity.append_event(
+            f"Document attached to case: {Path(str(path)).name}")
+
+    def _open_case_document(self, path: str) -> None:
+        self._show_documenter()
+        tab = self.documenter_panel.editor.open_document(path)
+        if tab is not None:
+            self.documenter_panel.tabs.setCurrentWidget(
+                self.documenter_panel.editor)
+            self.status_label.setText(
+                f"Opened case document in Documenter: {Path(str(path)).name}")
+
+    def _table_context_menu(self, table: DataTable, pos) -> None:
+        row = table.rowAt(pos.y())
+        if row < 0:
+            return
+        payload = table.row_payload(row)
+        if not isinstance(payload, dict) or not payload:
+            return
+        is_profile = table is self.profiles_table
+        url = str(payload.get("profile_url") or payload.get("url") or "")
+        title = str(payload.get("display_name") or payload.get("platform")
+                    or payload.get("title") or url)
+        handle = str(payload.get("handle") or "").lstrip("@").strip()
+        menu = QMenu(self)
+        inspect = menu.addAction("Inspect in panel")
+        open_link = menu.addAction("Open link in browser")
+        open_link.setEnabled(url.startswith(("http://", "https://")))
+        copy_url = menu.addAction("Copy link / URL")
+        copy_url.setEnabled(bool(url))
+        copy_title = menu.addAction("Copy title / platform")
+        copy_title.setEnabled(bool(title))
+        copy_row = menu.addAction("Copy row details")
+        menu.addSeparator()
+        pivot = menu.addAction("Use as next investigation target")
+        pivot.setEnabled(bool(handle or title or url))
+        chosen = menu.exec(table.viewport().mapToGlobal(pos))
+        if chosen is None:
+            return
+        clipboard = QApplication.clipboard()
+        if chosen is inspect:
+            if is_profile:
+                self._show_profile(payload)
+            else:
+                self._show_result(payload)
+        elif chosen is open_link and url.startswith(("http://", "https://")):
+            QDesktopServices.openUrl(QUrl(url))
+        elif chosen is copy_url and clipboard is not None:
+            clipboard.setText(url)
+            self.status_label.setText("Copied link to clipboard.")
+        elif chosen is copy_title and clipboard is not None:
+            clipboard.setText(title)
+            self.status_label.setText("Copied title to clipboard.")
+        elif chosen is copy_row and clipboard is not None:
+            lines = []
+            for key, value in sorted(payload.items()):
+                if str(key).startswith("_") or value in (None, "", [], {}):
+                    continue
+                if isinstance(value, (str, int, float, bool)):
+                    lines.append(f"{key}: {value}")
+            clipboard.setText("\n".join(lines))
+            self.status_label.setText("Copied row details to clipboard.")
+        elif chosen is pivot:
+            if handle:
+                self._on_pivot_requested("username", handle)
+            elif payload.get("profile_url") or is_profile:
+                self._on_pivot_requested("search", title or url)
+            else:
+                self._on_pivot_requested("search", url or title)
 
     def open_doctor(self) -> None:
         DoctorDialog(self).exec()
         self._update_key_pills()
+
+    # ------------------------------------------------------------- updates
+    def _update_proxy_enabled(self) -> bool:
+        try:
+            return bool(self.case_panel.proxy_toggle.isChecked()
+                        and self.case_panel.env_proxy.isChecked())
+        except Exception:
+            return False
+
+    def silent_update_check(self) -> None:
+        """Background release check started shortly after launch."""
+        if not getattr(self, "_auto_update_check", True):
+            return
+        if os.environ.get("INSIGHTHUB_DISABLE_UPDATE_CHECK", "").strip().lower() in {
+                "1", "true", "yes", "on"}:
+            return
+        self._start_update_check(silent=True)
+
+    def check_for_updates(self) -> None:
+        if self._pending_update:
+            self._prompt_apply_update()
+            return
+        self._start_update_check(silent=False)
+
+    def _start_update_check(self, *, silent: bool) -> None:
+        if (self._update_worker is not None
+                and self._update_worker.isRunning()):
+            return
+        self._update_silent = silent
+        self._last_update_info = None
+        if not silent:
+            self.status_label.setText("Checking for InsightHub updates...")
+        worker = backend.UpdateCheckWorker(
+            APP_VERSION, self._update_proxy_enabled(), self)
+        worker.finished.connect(self._on_update_checked)
+        worker.failed.connect(self._on_update_check_failed)
+        self._update_worker = worker
+        worker.start()
+
+    def _on_update_checked(self, info: dict[str, Any]) -> None:
+        silent = self._update_silent
+        self._update_silent = False
+        info = dict(info or {})
+        self._last_update_info = info
+        available = bool(info.get("available"))
+        if available:
+            if not self._pending_update:
+                self.update_pill.setText(f"Update {info.get('latest')}")
+                self.update_pill.setToolTip(
+                    f"InsightHub {info.get('latest')} is available - "
+                    "Help > Check for updates")
+                self.update_pill.setVisible(True)
+        elif not self._pending_update:
+            self.update_pill.setVisible(False)
+        if not silent:
+            self.status_label.setText("Ready")
+        if not available:
+            if not silent:
+                QMessageBox.information(
+                    self, "InsightHub is up to date",
+                    f"InsightHub {APP_VERSION} is the latest version.")
+            return
+        if silent:
+            if self.status_label.text() in ("Ready", ""):
+                self.status_label.setText(
+                    f"Update available: InsightHub {info.get('latest')} "
+                    "(Help > Check for updates)")
+            return
+        pending = self._pending_update or {}
+        if (pending
+                and str(pending.get("version") or "")
+                == str(info.get("latest") or "")):
+            self._prompt_apply_update()
+            return
+        dialog = UpdateDialog(info, backend.update_install_mode(), self)
+        if (dialog.exec() == QDialog.DialogCode.Accepted
+                and dialog.start_update):
+            self._start_update_download(info)
+
+    def _on_update_check_failed(self, message: str) -> None:
+        silent = self._update_silent
+        self._update_silent = False
+        if silent:
+            if self.status_label.text().startswith(
+                    "Checking for InsightHub updates"):
+                self.status_label.setText("Ready")
+            return
+        self.status_label.setText("Ready")
+        QMessageBox.warning(
+            self, "Update check failed",
+            "Could not check for InsightHub updates.\n\n" + str(message))
+
+    def _start_update_download(self, info: dict[str, Any]) -> None:
+        mode = backend.update_install_mode()
+        if mode == "source":
+            QMessageBox.information(
+                self, "Update from source",
+                "This copy of InsightHub is running from source. Update the "
+                "package with 'ominis --update' (or git pull), then restart "
+                "InsightHub.")
+            return
+        if (self._update_download_worker is not None
+                and self._update_download_worker.isRunning()):
+            return
+        self._last_update_info = dict(info or {})
+        self.status_label.setText(
+            f"Downloading InsightHub {info.get('latest')}...")
+        self.progress.setRange(0, 0)
+        self.progress.setVisible(True)
+        worker = backend.UpdateDownloadWorker(
+            info, mode, self._update_proxy_enabled(), self)
+        worker.progress.connect(self._on_update_progress)
+        worker.finished.connect(self._on_update_downloaded)
+        worker.failed.connect(self._on_update_download_failed)
+        self._update_download_worker = worker
+        worker.start()
+
+    def _on_update_progress(self, done: int, total: int) -> None:
+        if total > 0:
+            self.progress.setRange(0, int(total))
+            self.progress.setValue(min(int(done), int(total)))
+        else:
+            self.progress.setRange(0, 0)
+
+    def _on_update_downloaded(self, prepared: dict[str, Any]) -> None:
+        self.progress.setVisible(False)
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        prepared = dict(prepared or {})
+        self._pending_update = prepared
+        version = str(prepared.get("version")
+                      or (self._last_update_info or {}).get("latest") or "")
+        self._mark_update_ready(version, bool(prepared.get("verified")))
+        self._prompt_apply_update(prepared)
+
+    def _mark_update_ready(self, version: str, verified: bool = False) -> None:
+        self.update_pill.setText("Restart to update")
+        self.update_pill.setToolTip(
+            f"InsightHub {version} is downloaded - "
+            "Help > Restart to update to apply it")
+        self.update_pill.setVisible(True)
+        self.act_apply_update.setText(
+            f"Restart to update to {version}..." if version
+            else "Restart to update...")
+        self.act_apply_update.setVisible(True)
+        suffix = " (SHA-256 verified)" if verified else ""
+        self.status_label.setText(
+            f"InsightHub {version} is ready{suffix} - restart to apply the update.")
+
+    def _prompt_apply_update(self, prepared: dict[str, Any] | None = None) -> None:
+        prepared = prepared or self._pending_update
+        if not prepared:
+            return
+        version = str(prepared.get("version") or "the latest version")
+        dialog = UpdateReadyDialog(
+            version, bool(prepared.get("verified")), self)
+        if (dialog.exec() == QDialog.DialogCode.Accepted
+                and dialog.restart_now):
+            self._apply_pending_update()
+
+    def _apply_pending_update(self, *, quit_app: bool = True) -> bool:
+        prepared = self._pending_update
+        if not prepared:
+            return False
+        try:
+            backend.apply_workstation_update(prepared)
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Update failed",
+                "Could not start the InsightHub update helper.\n\n" + str(exc))
+            return False
+        self._update_restarting = True
+        self._pending_update = None
+        self.act_apply_update.setVisible(False)
+        version = str(prepared.get("version") or "")
+        self.status_label.setText(
+            f"Restarting to install InsightHub {version}...".replace("  ", " "))
+        if quit_app:
+            self._finish_for_update()
+        return True
+
+    def _finish_for_update(self) -> None:
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
+
+    def _on_update_download_failed(self, message: str) -> None:
+        self.progress.setVisible(False)
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        self.status_label.setText("Ready")
+        QMessageBox.warning(
+            self, "Update download failed",
+            "The InsightHub update could not be downloaded.\n\n"
+            + str(message))
 
     def open_about(self) -> None:
         AboutDialog(self).exec()
@@ -1729,5 +2906,23 @@ class MainWindow(QMainWindow):
                 return
             self.worker.cancel()
             self.worker.wait(5000)
+        if self._pending_update and not self._update_restarting:
+            pending = self._pending_update
+            dialog = UpdateReadyDialog(
+                str(pending.get("version") or "the latest version"),
+                bool(pending.get("verified")), self, allow_exit=True)
+            dialog.exec()
+            if dialog.exit_without_update:
+                self._pending_update = None
+            elif dialog.restart_now:
+                if not self._apply_pending_update(quit_app=False):
+                    event.ignore()
+                    return
+            else:
+                event.ignore()
+                return
+        for worker in (self._update_worker, self._update_download_worker):
+            if worker is not None and worker.isRunning():
+                worker.wait(12000)
         self._save_window()
         event.accept()

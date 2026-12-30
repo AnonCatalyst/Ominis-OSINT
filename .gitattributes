@@ -1,3 +1,7 @@
+# Keep shell/batch scripts portable across platforms.
+*.sh text eol=lf
+*.bat text eol=crlf
+
 # Keep the Maigret 2026-12 study package and harness byte-identical across
 # platforms: SHA256SUMS.txt hashes these files and the tests verify them.
 docs/approach/audits/maigret-2026-12/** -text

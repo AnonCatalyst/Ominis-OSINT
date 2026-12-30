@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import html
+import re
 from datetime import datetime
 from typing import Any
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont
+from PySide6.QtGui import (QBrush, QColor, QDesktopServices, QFont,
+                           QKeySequence)
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QPushButton,
-    QScrollArea, QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout,
-    QWidget,
+    QApplication, QFrame, QHBoxLayout, QHeaderView, QLabel, QMenu,
+    QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from . import theme
@@ -272,6 +274,33 @@ class DataTable(QTableWidget):
                 self.stretch_column, QHeaderView.Stretch)
         self.itemDoubleClicked.connect(self._open_row)
 
+    def copy_selection(self) -> str:
+        """Copy the selected table cells as tab-separated text."""
+        items = self.selectedItems()
+        if not items:
+            return ""
+        rows = sorted({item.row() for item in items})
+        columns = sorted({item.column() for item in items})
+        lines: list[str] = []
+        for row in rows:
+            cells = []
+            for column in columns:
+                item = self.item(row, column)
+                cells.append(item.text() if item is not None else "")
+            lines.append("\t".join(cells))
+        text = "\n".join(lines)
+        clipboard = QApplication.clipboard()
+        if text and clipboard is not None:
+            clipboard.setText(text)
+        return text
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt API
+        if event.matches(QKeySequence.StandardKey.Copy):
+            self.copy_selection()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
     def _open_row(self, item: QTableWidgetItem) -> None:
         url = ""
         if self.link_column >= 0:
@@ -477,9 +506,18 @@ class ProfilesTable(DataTable):
                 confidence_item.setBackground(QBrush(
                     QColor(tone_background(strength))))
 
+            platform_name = str(profile.get("platform") or "Unknown")
+            platform_item = SortItem(platform_name, platform_name)
+            # Dim champagne tint + warm ink: platform names read as labelled
+            # chips without competing with the evidence/signal columns.
+            platform_item.setForeground(QColor("#f0e2c4"))
+            platform_item.setBackground(QBrush(QColor(232, 201, 138, 22)))
+            platform_font = platform_item.font()
+            platform_font.setBold(True)
+            platform_item.setFont(platform_font)
+            platform_item.setToolTip(f"Platform: {platform_name}")
             cells = [
-                SortItem(profile.get("platform") or "Unknown",
-                         profile.get("platform") or ""),
+                platform_item,
                 SortItem(profile.get("category") or "other",
                          profile.get("category") or ""),
                 signal_item,
@@ -569,8 +607,39 @@ class Inspector(QFrame):
         if name:
             label.setObjectName(name)
         label.setWordWrap(True)
-        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        label.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        label.customContextMenuRequested.connect(
+            lambda pos, target=label: self._label_menu(target, pos))
         return label
+
+    def _label_menu(self, label: QLabel, pos) -> None:
+        menu = QMenu(self)
+        selected = label.selectedText()
+        copy_selected = menu.addAction("Copy selection")
+        copy_selected.setEnabled(bool(selected))
+        copy_all = menu.addAction("Copy all text")
+        copy_all.setEnabled(bool(label.text()))
+        copy_link = None
+        if self._url:
+            menu.addSeparator()
+            copy_link = menu.addAction("Copy link / URL")
+        chosen = menu.exec(label.mapToGlobal(pos))
+        clipboard = QApplication.clipboard()
+        if chosen is None or clipboard is None:
+            return
+        if chosen is copy_selected and selected:
+            clipboard.setText(selected)
+        elif chosen is copy_all:
+            text = label.text()
+            if text.lstrip().startswith("<"):
+                clipboard.setText(html.unescape(re.sub(r"<[^>]+>", "", text)))
+            else:
+                clipboard.setText(text)
+        elif copy_link is not None and chosen is copy_link:
+            clipboard.setText(self._url)
 
     def _meta_row(self, key: str, value: object) -> None:
         row = QHBoxLayout()
@@ -636,6 +705,8 @@ class Inspector(QFrame):
 
         if errored:
             eyebrow = "REQUEST ERROR"
+        elif platform and signal == "styxnet":
+            eyebrow = "CANDIDATE PROFILE"
         elif platform:
             eyebrow = "DETECTED PROFILE"
         elif signal:
@@ -775,7 +846,10 @@ class Inspector(QFrame):
         metadata = [(key, value) for key, value in metadata_rows
                     if value not in (None, "", False, [])]
         if profile.get("signal"):
-            metadata.insert(0, ("Verification", profile.get("signal")))
+            raw_signal = profile.get("signal")
+            metadata.insert(0, (
+                "Verification",
+                signal_label(raw_signal) if signal_key(raw_signal) else raw_signal))
         if profile.get("detail"):
             metadata.insert(1, ("Evidence", profile.get("detail")))
         if metadata:
@@ -787,6 +861,61 @@ class Inspector(QFrame):
         self.open_button.setEnabled(bool(url) and url.lower().startswith(
             ("http://", "https://")))
 
+
+    def show_graph_node(self, node: dict[str, Any],
+                        related: list[str] | None = None) -> None:
+        """Inspect a node selected in the InsightHub case graph."""
+        self._clear_body()
+        kind = str(node.get("kind") or "other").lower()
+        value = str(node.get("value") or node.get("label") or "")
+        url = str(node.get("url") or "")
+        if not url and kind in {"domain", "url"} and value.startswith(("http://", "https://")):
+            url = value
+        self._url = url
+        from .graph import KIND_COLORS, KIND_LABELS
+        color = KIND_COLORS.get(kind, theme.GLOW)
+        eyebrow = self._label(f"GRAPH NODE · {KIND_LABELS.get(kind, kind).upper()}",
+                              "Eyebrow")
+        eyebrow.setStyleSheet(f"color: {color};")
+        self.layout_body.addWidget(eyebrow)
+        self.layout_body.addWidget(self._title_label(
+            str(node.get("label") or value or "(unnamed node)")))
+        if url.lower().startswith(("http://", "https://")):
+            link = self._label(
+                f"<a href=\"{_esc(url)}\" style='color:#8db8ff'>{_esc(url)}</a>")
+            link.setOpenExternalLinks(True)
+            self.layout_body.addWidget(link)
+        elif value:
+            self.layout_body.addWidget(self._label(value, "Hint"))
+        self.layout_body.addWidget(Hairline())
+        self._meta_row("Type", KIND_LABELS.get(kind, kind))
+        if node.get("platform"):
+            self._meta_row("Platform", node.get("platform"))
+        if node.get("handle"):
+            self._meta_row("Handle", node.get("handle"))
+        if node.get("category"):
+            self._meta_row("Category", node.get("category"))
+        if node.get("engine"):
+            self._meta_row("Engine", node.get("engine"))
+        if node.get("confidence"):
+            self._meta_row("Confidence", node.get("confidence"))
+        if node.get("verified"):
+            self._meta_row("Verified", "yes")
+        if node.get("origin"):
+            self._meta_row("Origin", node.get("origin"))
+        if node.get("cluster_id"):
+            self._meta_row("Cluster", node.get("cluster_id"))
+        if related:
+            self.layout_body.addWidget(SectionTitle("Relationships"))
+            for line in related[:40]:
+                self.layout_body.addWidget(self._label(line, "Hint"))
+        hint = QLabel("Double-click this node in the graph to load it as the next investigation target.")
+        hint.setObjectName("Hint")
+        hint.setWordWrap(True)
+        self.layout_body.addWidget(hint)
+        self.layout_body.addStretch(1)
+        self.open_button.setEnabled(
+            bool(url) and url.lower().startswith(("http://", "https://")))
 
     def _open(self) -> None:
         if self._url and self._url.lower().startswith(("http://", "https://")):

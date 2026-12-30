@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.0)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.1)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
@@ -129,15 +129,17 @@ and the plain-text transcript are in
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.0 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.1 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
 
 ### See it run
 
-The images below are generated from the documented capture runs in
-[`docs/captures`](docs/captures); see that folder's README for how they were produced.
+The images below are command line captures generated from the documented
+capture runs in [`docs/captures`](docs/captures); see that folder's README for
+how they were produced. The desktop app screenshots are in the InsightHub
+section below.
 
 | | |
 |---|---|
@@ -147,45 +149,112 @@ The images below are generated from the documented capture runs in
 Full gallery: [`docs/screenshots/index.html`](docs/screenshots/index.html).
 How each capture was produced: [`docs/captures/README.md`](docs/captures/README.md).
 
-## Ominis Investigation Workstation (Windows)
+## InsightHub (Windows)
 
-A separate desktop product for Windows: a native **Qt window application**, not
-a browser page and not an embedded web view. It wraps the same engine in one
-desk for identity verification, web search, live username verification
-across 12,500 sources, profile metadata inspection, and StyxNet.
+**InsightHub** (formerly Ominis Investigation Workstation) is a separate
+desktop product for Windows: a native **Qt window application**, not a browser
+page and not an embedded web view. It wraps the same engine in one desk for
+identity verification, web search, live username verification across 12,500
+sources, profile metadata inspection, StyxNet streaming, local case management
+(with attached documents and case bundles), a Maltego-style visual entity
+graph, an offline Documentation center and a Documenter station with document
+bundles.
 
-- Latest workstation: **1.2.0** (bundles engine 1.7.0) · Current engine: **1.7.0**
-- Installer: [`Ominis-Workstation-1.2.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.2.0)
-- Portable: [`Ominis-Workstation-1.2.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/workstation-v1.2.0)
+- Latest InsightHub: **1.3.0** (bundles engine 1.7.1) · Current engine: **1.7.1**
+- Installer: [`InsightHub-Workstation-1.3.0-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.0)
+- Portable: [`InsightHub-Workstation-1.3.0-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.0)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
+- Updates: **Help > Check for updates...** in the app downloads the next
+  release, verifies its SHA-256 when published and lets you restart
+  InsightHub to apply it.
 
 | | |
 |---|---|
-| [![Workstation overview](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/01-overview.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/01-overview.png) | [![Detection signals](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/06-username-checks.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/06-username-checks.png) |
+| [![InsightHub overview](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/01-overview.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/01-overview.png) | [![InsightHub cases workspace](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/02-cases.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/02-cases.png) |
+| [![InsightHub case graph](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/03-graph.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/03-graph.png) | [![InsightHub results](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/04-results.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/04-results.png) |
+| [![InsightHub profiles](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/05-profiles.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/05-profiles.png) | [![InsightHub live StyxNet stream](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/06-styxnet-live.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/06-styxnet-live.png) |
 
-The workstation build is unsigned and no signing is claimed. It is a separate
+The InsightHub build is unsigned and no signing is claimed. It is a separate
 release from the command line suite; installing one does not install the other.
+InsightHub keeps the existing dark WinterGate style with champagne-gold
+accents, adds persistent Cases and Graph tabs, and ships with a new UmbraForge
+crafted app icon.
+
+**New pages in 1.3.0** - the in-app **Documentation** center, the
+**Documenter** station (Document Archive, multi-tab editor and verified
+document Bundles), attached case documents and the expanded Settings dialog:
+
+| | |
+|---|---|
+| [![Documentation center](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/07-documentation.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/07-documentation.png) | [![Document Archive](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/08-documenter-archive.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/08-documenter-archive.png) |
+| [![Documenter editor](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/09-documenter-editor.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/09-documenter-editor.png) | [![Document Bundles](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/10-bundles.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/10-bundles.png) |
+| [![Settings](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/11-settings.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/11-settings.png) | [![Case documents](https://raw.githubusercontent.com/AnonCatalyst/Ominis-OSINT/main/docs/workstation/screenshots/12-cases-documents.png)](https://github.com/AnonCatalyst/Ominis-OSINT/blob/main/docs/workstation/screenshots/12-cases-documents.png) |
 
 ## Install
+
+Two supported ways to install the CLI. Option 1 is the main installer
+(recommended); option 2 is pip.
+
+### Option 1 - main installer (recommended)
+
+**Windows:** download `Ominis-OSINT-CLI-1.7.1-win64-setup.exe` from the
+[latest release](https://github.com/AnonCatalyst/Ominis-OSINT/releases) and run
+it. It is per-user (no administrator rights), locates and checks Python 3.11.5+,
+creates an isolated environment in `%LOCALAPPDATA%\Programs\Ominis-OSINT\venv`,
+installs the hash-pinned dependencies and bundled wheel, writes an
+`ominis.cmd` launcher, adds `ominis` to your user PATH once (open a new
+terminal afterwards) and uninstalls cleanly from **Settings > Apps**. From a
+source checkout the same installer runs with:
+
+```bat
+install\install.bat
+```
+
+**Linux / macOS:** from a source checkout run:
+
+```sh
+./install/install.sh
+```
+
+It creates a virtual environment under `~/.local/share/ominis-osint/venv`
+(override with `OMINIS_INSTALL_DIR`), installs the hash-pinned dependencies
+and the bundled wheel (or the checkout itself), writes the `ominis` wrapper to
+`~/.local/bin` (override with `OMINIS_BIN_DIR`) and prints the one-line PATH
+export for your shell when that folder is not on PATH yet. On Debian/Ubuntu
+install `python3-venv` first (`sudo apt install python3 python3-venv
+python3-pip`). Uninstall with `./install/install.sh --uninstall`, or
+`install\install.bat --uninstall` on Windows.
+
+### Option 2 - pip
+
+```sh
+python -m pip install ominis-osint-suite
+# or isolated:
+pipx install ominis-osint-suite
+```
+
+For a source checkout with hash-pinned dependencies:
 
 ```sh
 git clone https://github.com/AnonCatalyst/Ominis-OSINT
 cd Ominis-OSINT
-python -m pip install --require-hashes -r requirements.txt
-```
-
-Install the released package from PyPI:
-
-```sh
-python -m pip install ominis-osint-suite
+python -m pip install --require-hashes -r install/requirements.txt
 ```
 
 The old `Ominis-OSINT` name on PyPI is still the 2024 `0.4.8` build and is no
-longer updated. Prefer `ominis-osint-suite`, the checkout above, or a release
-archive.
+longer updated. Prefer `ominis-osint-suite`, one of the installers above, or a
+release archive.
 
 Python 3.11.5 or newer is required (Python 3.10 is end-of-life and has no
 fixed `soupsieve` release).
+
+### Update automatically
+
+Installed copies update themselves with `ominis --update` (short form
+`ominis -up`, or `ominis update`): it compares the installed version with PyPI
+and the GitHub release feed, then upgrades the environment with pip. InsightHub
+checks for its own desktop releases from **Help > Check for updates...** and
+offers to restart the app when you are ready to apply a downloaded update.
 
 ## Start here: onboarding
 
@@ -216,6 +285,7 @@ shows the same help directly.
 | StyxNet username lane | `python ominis.py verify acme --styxnet --styxnet-scopes surface` | [StyxNet](docs/COMMANDS.md#styxnet-guide-and-troubleshooting) |
 | Email verification | `python ominis.py email alice@example.com` | [Email](docs/COMMANDS.md#ominis-email-alias-eml) |
 | Case workspace | `python ominis.py case init cases/acme` | [Case](docs/COMMANDS.md#ominis-case) |
+| Update automatically | `ominis --update` (short: `ominis -up`) | [Update](docs/COMMANDS.md#ominis-update) |
 | Install, key and quota check | `python ominis.py doctor` | [Doctor](docs/COMMANDS.md#ominis-doctor) |
 | Branded help | `python ominis.py --help` or `python ominis.py help <command>` | [Help](docs/COMMANDS.md#ominis-help) / [screenshots](docs/HELP_MENU.md) |
 
@@ -304,7 +374,7 @@ directory a report is written to.
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
 - [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
-  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.0) and the 24/25/128 history.
+  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.1) and the 24/25/128 history.
 - [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
   upstream licence metadata for every package component and workflow action
   reference, with classifier-only or missing PyPI fields recorded explicitly
@@ -335,7 +405,7 @@ safe, trusted or compliant.
 ## Development
 
 ```sh
-python -m pip install --require-hashes -r requirements-test.txt
+python -m pip install --require-hashes -r install/requirements-test.txt
 python -m pytest -q
 ```
 

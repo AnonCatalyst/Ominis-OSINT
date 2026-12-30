@@ -1,12 +1,12 @@
-# Ominis Investigation Workstation
+# InsightHub (formerly Ominis Investigation Workstation)
 
-A native Windows desktop application for the Ominis engine. It is a real Qt
+**InsightHub** is the official name of this native Windows desktop application for the Ominis engine. It is a real Qt
 window built with PySide6 — **not a browser page, not a local web server, and
 not an Electron shell**. There is no embedded browser: search results, profile
-checks, StyxNet runs, and reports all happen inside one desktop window.
+checks, StyxNet runs, local cases, entity graphs and reports all happen inside one desktop window.
 
-- Workstation version: **1.2.0**
-- Engine bundled in the 1.2.0 build: **Ominis OSINT Identity Verification Engine 1.7.0**
+- InsightHub version: **1.3.0**
+- Engine bundled in the 1.3.0 build: **Ominis OSINT Identity Verification Engine 1.7.1**
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -14,13 +14,32 @@ checks, StyxNet runs, and reports all happen inside one desktop window.
 
 ## Download and install
 
-Download `Ominis-Workstation-1.2.0-win64-setup.exe` and run it. The installer is
+Download `InsightHub-Workstation-1.3.0-win64-setup.exe` and run it. The installer is
 per-user by default, so it does not need administrator rights. It adds a
 **Desktop** shortcut, a **Start menu** entry, and an entry under **Settings >
 Apps** so the app can be uninstalled normally.
 
-A portable `Ominis-Workstation-1.2.0-win64.zip` is also published. Unpack it and
-run `OminisWorkstation.exe` if you do not want an installed copy.
+A portable `InsightHub-Workstation-1.3.0-win64.zip` is also published. Unpack it and
+run `InsightHub.exe` if you do not want an installed copy.
+
+### Updates
+
+Use **Help > Check for updates...** in InsightHub. The app checks the GitHub
+release feed (`insighthub-v*` tags), shows the new version and release notes,
+and downloads `InsightHub-Workstation-<version>-win64-setup.exe` (installed build) or
+`InsightHub-Workstation-<version>-win64.zip` (portable build). When a `SHA256SUMS*` asset
+or GitHub asset digest is published, the download is verified before it is
+offered. You choose **Restart now**, **Later**, or **Exit without
+installing**; choosing **Later** keeps the update ready behind
+**Help > Restart to update...** and the status-bar pill so you can restart
+when it suits you. The detached update helper waits for InsightHub to exit,
+installs silently (or replaces the portable files) and reopens the new
+version. A background check runs quietly a few seconds after launch; set
+`INSIGHTHUB_DISABLE_UPDATE_CHECK=1` to turn it off.
+
+Upgrading from an earlier Workstation install reuses the same installer
+identity, removes the old Workstation build and shortcuts, and installs
+InsightHub into its own `%LOCALAPPDATA%\Programs\InsightHub` folder.
 
 If you use the portable build, or move the folder after installing, run
 **Tools > Install desktop shortcut...** (also in Settings) to recreate the
@@ -106,25 +125,72 @@ the registry entry for that host. Treat anything below 70 as a lead to verify.
 
 ## Screenshots
 
-All images are rendered by Qt itself from captured runs. The payloads in
-[`captures/`](captures) come from real JSON reports in
-[`../captures`](../captures); nothing here is mocked or drawn in a browser.
+All images are rendered by Qt itself from InsightHub. They show a representative
+demo investigation ("Acme Labs") built from synthetic sample data; no real
+personal data is shown.
 
 | | |
 |---|---|
-| ![Welcome](screenshots/00-welcome.png) | ![Results](screenshots/02-results.png) |
-| ![Profiles](screenshots/03-profiles.png) | ![Username checks](screenshots/06-username-checks.png) |
-| ![StyxNet](screenshots/07-styxnet-overview.png) | ![Detection signals](screenshots/12-signals.png) |
+| ![Overview](screenshots/01-overview.png) | ![Cases workspace](screenshots/02-cases.png) |
+| ![Case graph](screenshots/03-graph.png) | ![Results](screenshots/04-results.png) |
+| ![Profiles](screenshots/05-profiles.png) | ![Live StyxNet stream](screenshots/06-styxnet-live.png) |
 
-More: [username profiles](screenshots/05-username-profiles.png),
-[StyxNet profiles](screenshots/08-styxnet-profiles.png),
-[settings](screenshots/09-settings.png), [about](screenshots/10-about.png),
-[environment check](screenshots/11-doctor.png).
+- **Overview:** a completed run with result/profile/engine/elapsed cards, mention
+  and detection summaries, and the top leads list.
+- **Cases workspace:** local cases with record/profile/entity/source counts,
+  investigator notes, pivots, timeline, source provenance and export/bundle tools.
+- **Case graph:** the Maltego-style entity/link canvas with the inspector showing
+  the selected profile node and its relationships.
+- **Results:** page-evidenced results with signal labels, snippet detail and the
+  inspector explaining why a row is a lead.
+- **Profiles:** detected profiles across platforms with confidence and metadata.
+- **Live StyxNet stream:** a run in progress with engine progress, live results,
+  live tab counters and candidate profiles.
 
-> StyxNet's organic result lane returned no rows on 2026-11-03 while candidate
-> profiles still came back. The StyxNet screenshots therefore replay the
-> verified 2026-11-02 capture and are labelled from that run. The live
-> behaviour is recorded in [`../captures`](../captures).
+New pages in 1.3.0:
+
+| | |
+|---|---|
+| ![Documentation center](screenshots/07-documentation.png) | ![Document Archive](screenshots/08-documenter-archive.png) |
+| ![Documenter editor](screenshots/09-documenter-editor.png) | ![Bundles](screenshots/10-bundles.png) |
+| ![Settings](screenshots/11-settings.png) | ![Case documents](screenshots/12-cases-documents.png) |
+
+## Cases, graph, documentation and documenter
+
+- **Cases workspace:** create/open/import cases, add runs manually with
+  **Add run**, or turn on **Auto-create case for runs** to save each
+  completed run automatically (the toggle is **off by default**; if no case
+  is active a new case named after the target is created). Detail tabs show
+  Notes, Pivots, Timeline, Sources, **Entities** and **Docs**. Entities
+  captures handles, domains, emails, phones, URLs, IP addresses, BTC/ETH
+  wallets and account IDs. Attached documents are copied into `documents/`
+  inside the case, included in case bundles and checked by bundle verify.
+- **Entity graph:** colour-coded nodes for every entity kind above plus
+  profiles, results, clusters and source queries; drag, pan/zoom, filters,
+  inspector details, double-click pivot and PNG export.
+- **Documentation:** an offline Documentation center (9 topics, search,
+  links to the Documenter and documents folder). Open it from the
+  **Documentation** tab or the **Docs** menu.
+- **Documenter station:** three pages under the **Documenter** tab:
+  **Document Archive** (browse/preview/create/import/rename/delete files and
+  folders, **Attach to case**, **Use case folder**), **Documenter** (multi-tab
+  editor with file name/type, word and character counts, templates, Save,
+  Save as, Save all, Export HTML and **Attach to case**) and **Bundles**
+  (create a checksummed ZIP bundle of the documents folder, load a bundle to
+  explore its manifest and entries, verify checksums, preview text entries,
+  extract selected/all verified files, import into documents, attach verified
+  entries to the active case). Unsafe archive paths are rejected.
+- **Settings:** **Tools > Settings...** covers report folder, auto-create
+  case, StyxNet key/endpoint/engines/scopes, quiet update checks (and Check
+  now), documents folder and desktop shortcuts. **Open report folder**
+  (`Ctrl+O`) opens the last report folder, or the configured output folder
+  when no reports have been written yet.
+- **Mouse and clipboard:** right-click menus in Results, Profiles, Overview
+  leads, the case list, entity/pivot/document lists, the Document Archive,
+  bundle entries, graph nodes and Inspector text offer quick actions
+  (inspect, open, copy link/title/row, pivot, attach, extract). Inspector and
+  preview text is selectable; `Ctrl+C` copies table selections and standard
+  copy/paste works in every text field.
 
 ## Page inspection
 
@@ -193,7 +259,7 @@ contain credentials).
 Python 3.11.5 or newer:
 
 ```sh
-python -m pip install --require-hashes -r requirements.txt
+python -m pip install --require-hashes -r install/requirements.txt
 python -m pip install PySide6
 python ominis_workstation.py
 ```
@@ -220,31 +286,54 @@ On Windows, in the repository root:
 
 ```sh
 python -m pip install PyInstaller
-pyinstaller --noconfirm --clean workstation.spec
+pyinstaller --noconfirm --clean install\workstation.spec
 ```
 
-The result is `dist\OminisWorkstation.exe`, with the Qt runtime, the Ominis
-engine, and both detection tables inside. The spec excludes Qt WebEngine on
+The result is `dist\InsightHub.exe`, with the Qt runtime, the Ominis
+engine, both detection tables, the case workspace and entity-graph view inside. The spec excludes Qt WebEngine on
 purpose: there is no browser in this application.
 
 ## Build the installer
 
 Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then compile
-`workstation.iss` from the repository root after PyInstaller:
+`install\workstation.iss` from the repository root after PyInstaller:
 
 ```sh
-ISCC.exe workstation.iss
+ISCC.exe install\workstation.iss
 ```
 
-The result is `dist\Ominis-Workstation-1.2.0-win64-setup.exe`. The installer is
+Installer/build scripts and the hash-pinned requirement manifests live in
+`install/`; see [`install/README.md`](../../install/README.md) for the full
+layout and the CLI installer (`install/setup.iss`).
+
+The result is `dist\InsightHub-Workstation-1.3.0-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
 the same executable as the portable zip plus `README.md`, `LICENSE`,
 `docs/legal/TRADEMARKS.md`, and `docs/legal/CODE_SIGNING.md`.
 
 ## Tests
 
+InsightHub keeps the existing left-hand run options, tabbed workspace, right
+inspector and activity log, and adds:
+
+- **Cases tab:** choose a workspace folder, create/open cases, import JSON
+  reports, add the current run automatically, write investigator notes,
+  review suggested pivots, read the timeline/sources, export reports/JSON,
+  bundle a case and verify bundles. Case data stays local in `case.json` plus
+  a `sources/` snapshot folder.
+- **Graph tab:** a Maltego-style entity/link canvas built from the active case.
+  Nodes are colour-coded by type (handle, domain, email, phone, profile, result,
+  cluster, source query). Drag nodes, scroll to zoom, drag the background to
+  pan, search/filter by type, inspect a node in the right panel, double-click a
+  node to load it as the next investigation target, and export the graph as PNG.
+- **Live StyxNet stream:** determinate progress bar with engine counts and ETA,
+  live result/profile previews in their tabs and live tab counters.
+- **Luxury WinterGate theme:** the existing dark navy style refined with
+  champagne-gold accents and subtle sapphire gradients.
+
 The headless Qt tests cover payload mapping, detection labels, default sort
-order, the inspector, mode synchronisation, and key handling:
+order, the inspector, mode synchronisation, live graph updates, case
+management, pivot loading, and key handling:
 
 ```sh
 python -m pytest tests/test_workstation.py -q

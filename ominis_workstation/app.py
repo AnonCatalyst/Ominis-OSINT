@@ -1,4 +1,4 @@
-"""Application bootstrap for the Ominis investigation workstation."""
+"""Application bootstrap for InsightHub (formerly Ominis Investigation Workstation)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _configure_windows() -> None:
         return
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "WinterGate.OminisWorkstation.1")
+            "WinterGate.InsightHub.1")
     except Exception:
         pass
 
@@ -58,8 +58,8 @@ class _TitleBarFilter(QObject):
 
 
 def _install_excepthook() -> None:
-    log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Ominis"
-    log_path = log_dir / "workstation.log"
+    log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "InsightHub"
+    log_path = log_dir / "insighthub.log"
 
     def handler(exc_type, exc, tb) -> None:
         text = "".join(traceback.format_exception(exc_type, exc, tb))
@@ -70,7 +70,7 @@ def _install_excepthook() -> None:
         except OSError:
             pass
         QMessageBox.critical(
-            None, "Ominis workstation",
+            None, "InsightHub",
             "An unexpected error occurred.\n\n"
             f"{exc_type.__name__}: {exc}\n\n"
             f"Details were written to:\n{log_path}")
@@ -141,6 +141,14 @@ def _run_smoke(app: QApplication, window: MainWindow, target: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv if argv is None else argv)
     smoke = ""
+    open_case = ""
+    if "--open-case" in args:
+        index = args.index("--open-case")
+        if index + 1 < len(args):
+            open_case = args[index + 1]
+            del args[index:index + 2]
+        else:
+            del args[index:]
     if "--smoke" in args:
         index = args.index("--smoke")
         if index + 1 < len(args):
@@ -178,6 +186,11 @@ def main(argv: list[str] | None = None) -> int:
     window = MainWindow()
     window.setWindowIcon(_load_icon())
     window.show()
+    if open_case:
+        QTimer.singleShot(0, lambda: window.cases_panel.activate_case(open_case))
     if smoke:
         QTimer.singleShot(900, lambda: _run_smoke(app, window, smoke))
+    else:
+        # Quietly look for a newer InsightHub release after the window is up.
+        QTimer.singleShot(2500, window.silent_update_check)
     return app.exec()

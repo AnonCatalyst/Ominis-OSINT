@@ -57,6 +57,7 @@ class InvestigationRequest:
     styxnet_engines: int = 35
     styxnet_scopes: tuple[str, ...] = SCOPES
     styxnet_key: str = ""
+    styxnet_endpoint: str = ""
 
     @property
     def is_username(self) -> bool:
@@ -188,6 +189,9 @@ def build_settings(request: InvestigationRequest) -> config.Settings:
         timeout=request.timeout,
         styxnet=styx,
         styxnet_key=key,
+        styxnet_endpoint=(request.styxnet_endpoint.strip()
+                          or getattr(styxnet, "DEFAULT_ENDPOINT",
+                                     "https://wintergate.org/styxnet/api")),
         styxnet_engines=request.styxnet_engines,
         styxnet_scopes=tuple(request.styxnet_scopes) or SCOPES,
     )
@@ -205,7 +209,8 @@ def check_output_path(request: InvestigationRequest) -> None:
 async def execute_async(request: InvestigationRequest,
                         log: Callable[[str], None],
                         progress: Callable[[int, int], None],
-                        update: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+                        update: Callable[[dict[str, Any]], None] | None = None,
+                        cancel: Callable[[], bool] | None = None) -> dict[str, Any]:
     target = str(request.target or "").strip()
     if not target:
         raise ValueError("Enter a target first.")
@@ -322,7 +327,8 @@ async def execute_async(request: InvestigationRequest,
             log(f"StyxNet: stream complete - {int(event.get('results') or 0)} "
                 f"result(s), {elapsed} ms. Writing reports ...")
 
-    outcome = await search.run(settings, progress=on_result, live=on_live)
+    outcome = await search.run(settings, progress=on_result, live=on_live,
+                               cancel=cancel)
     paths = search.write(outcome, settings)
     payload = search_payload(outcome, paths, _elapsed(started))
     for message in outcome.errors:
@@ -381,7 +387,8 @@ class InvestigationWorker(QThread):
             asyncio.set_event_loop(loop)
             self._task = loop.create_task(
                 execute_async(self.request, self.log.emit,
-                              self.progress.emit, self.update.emit))
+                              self.progress.emit, self.update.emit,
+                              lambda: self._cancelled))
             if self._cancelled:
                 self._task.cancel()
             payload = loop.run_until_complete(self._task)
@@ -418,6 +425,80 @@ class DoctorWorker(QThread):
         self.finished.emit(doctor_checks())
 
 
+def update_install_mode() -> str:
+    """Return ``installed``, ``portable`` or ``source`` for this InsightHub."""
+    from ominis_src import updater
+
+    return updater.install_mode()
+
+
+class UpdateCheckWorker(QThread):
+    """Look for a newer InsightHub release without blocking the window."""
+
+    finished = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, current_version: str, use_env_proxy: bool = False,
+                 parent: object | None = None) -> None:
+        super().__init__(parent)  # type: ignore[arg-type]
+        self.current_version = current_version
+        self.use_env_proxy = use_env_proxy
+
+    def run(self) -> None:  # noqa: D102 - QThread entry point
+        from ominis_src import updater
+
+        try:
+            info = updater.check_workstation_update(
+                self.current_version, use_env_proxy=self.use_env_proxy)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+        else:
+            self.finished.emit(info.as_dict())
+
+
+class UpdateDownloadWorker(QThread):
+    """Download and verify the InsightHub installer or portable archive."""
+
+    finished = Signal(dict)
+    failed = Signal(str)
+    progress = Signal(int, int)
+
+    def __init__(self, info: dict[str, Any], mode: str,
+                 use_env_proxy: bool = False,
+                 parent: object | None = None) -> None:
+        super().__init__(parent)  # type: ignore[arg-type]
+        self.info = dict(info)
+        self.mode = mode
+        self.use_env_proxy = use_env_proxy
+
+    def run(self) -> None:  # noqa: D102 - QThread entry point
+        from ominis_src import updater
+
+        try:
+            parsed = updater.UpdateInfo.from_dict(self.info)
+            prepared = updater.prepare_workstation_update(
+                parsed, mode=self.mode, use_env_proxy=self.use_env_proxy,
+                progress=lambda done, total: self.progress.emit(
+                    int(done), int(total)))
+        except Exception as exc:
+            self.failed.emit(str(exc))
+        else:
+            self.finished.emit(prepared)
+
+
+def apply_workstation_update(prepared: dict[str, Any]) -> Path:
+    """Launch the detached helper that installs *prepared* after we exit."""
+    from ominis_src import updater
+
+    mode = str(prepared.get("mode") or "installed")
+    app_dir = None
+    if getattr(sys, "frozen", False):
+        app_dir = Path(sys.executable).resolve().parent
+    return updater.launch_update_helper(
+        str(prepared.get("path") or ""), mode=mode, app_dir=app_dir,
+        relaunch=True)
+
+
 def doctor_checks() -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
     checks.append({"label": "Ominis engine", "ok": True,
@@ -425,9 +506,19 @@ def doctor_checks() -> list[dict[str, Any]]:
     try:
         from . import __version__ as workstation_version
         checks.append({"label": "Workstation", "ok": True,
-                       "detail": f"version {workstation_version}"})
+                       "detail": f"InsightHub version {workstation_version}"})
     except Exception as exc:
         checks.append({"label": "Workstation", "ok": False,
+                       "detail": str(exc)})
+    try:
+        from ominis_src import case as case_mod
+        graph_ok = callable(getattr(case_mod, "build_graph", None)) and \
+            callable(getattr(case_mod, "add_payload", None))
+        checks.append({"label": "Case workspace", "ok": graph_ok,
+                       "detail": "local cases, bundles and entity graph" if graph_ok
+                       else "case module is missing graph support"})
+    except Exception as exc:
+        checks.append({"label": "Case workspace", "ok": False,
                        "detail": str(exc)})
     try:
         catalog = username_mod.load_catalog()
@@ -516,7 +607,7 @@ def shortcut_paths() -> tuple[Path, Path]:
     desktop = Path.home() / "Desktop"
     appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
     start_menu = appdata / "Microsoft" / "Windows" / "Start Menu" / "Programs"
-    name = "Ominis Investigation Workstation.lnk"
+    name = "InsightHub.lnk"
     return desktop / name, start_menu / name
 
 
@@ -546,7 +637,7 @@ def create_shortcuts() -> list[Path]:
             f"$link.WorkingDirectory = {values['workdir']}; "
             f"$link.Arguments = {values['args']}; "
             f"$link.IconLocation = {values['icon']}; "
-            "$link.Description = 'Ominis Investigation Workstation'; "
+            "$link.Description = 'InsightHub - OSINT investigation desk'; "
             "$link.Save()"
         )
         result = subprocess.run(
