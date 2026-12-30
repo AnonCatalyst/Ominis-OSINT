@@ -9,7 +9,7 @@ helpers. It does not touch the network or write files.
 - Run locally on Linux:
 
   ```sh
-  python -m pip install --require-hashes -r install/requirements-fuzz.txt
+  python -m pip install --require-hashes -r requirements/requirements-fuzz.txt
   python fuzz/fuzz_parsers.py -max_total_time=60 -print_final_stats=1
   ```
 

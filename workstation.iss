@@ -3,13 +3,13 @@
 ;
 ; This builds the DESKTOP installer:
 ;     dist\InsightHub-Workstation-<version>-win64-setup.exe
-; The command line installer is the separate install\setup.iss, which builds
+; The command line installer is the separate setup.iss, which builds
 ; dist\Ominis-OSINT-CLI-<version>-win64-setup.exe.
 ;
 ; Build from the repository root after PyInstaller has produced
 ; dist\InsightHub.exe:
 ;
-;     "C:\Users\<you>\AppData\Local\Programs\Inno Setup 6\ISCC.exe" install\workstation.iss
+;     "C:\Users\<you>\AppData\Local\Programs\Inno Setup 6\ISCC.exe" workstation.iss
 ;
 ; Per-user, unsigned, and adds Desktop and Start-menu shortcuts. It never
 ; bundles the StyxNet key or any case data. Same AppId as earlier Workstation
@@ -18,7 +18,7 @@
 
 #define MyAppName "InsightHub"
 #define MyAppDisplayName "InsightHub Workstation"
-#define MyAppVersion "1.3.1"
+#define MyAppVersion "1.3.2"
 #define MyAppPublisher "WinterGate Intelligence Collective"
 #define MyAppURL "https://wintergate.org"
 #define MyAppExeName "InsightHub.exe"
@@ -32,7 +32,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL=https://github.com/AnonCatalyst/Ominis-OSINT/issues
 AppUpdatesURL=https://github.com/AnonCatalyst/Ominis-OSINT/releases
-AppComments=InsightHub Workstation is the native Qt investigation desk (desktop app) powered by the Ominis OSINT Identity Verification Engine 1.7.2 (onedir build). This is NOT the command line installer; the CLI installer is Ominis-OSINT-CLI-1.7.2-win64-setup.exe.
+AppComments=InsightHub Workstation is the native Qt investigation desk (desktop app) powered by the Ominis OSINT Identity Verification Engine 1.7.3 (onedir build). This is NOT the command line installer; the CLI installer is Ominis-OSINT-CLI-1.7.3-win64-setup.exe.
 DefaultDirName={autopf}\InsightHub
 UsePreviousAppDir=no
 UsePreviousGroup=no
@@ -40,10 +40,10 @@ UsePreviousTasks=no
 DefaultGroupName=InsightHub
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-LicenseFile=..\LICENSE
-OutputDir=..\dist
+LicenseFile=LICENSE
+OutputDir=dist
 OutputBaseFilename=InsightHub-Workstation-{#MyAppVersion}-win64-setup
-SetupIconFile=..\ominis_workstation\assets\icon.ico
+SetupIconFile=ominis_workstation\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppDisplayName} {#MyAppVersion}
 Compression=lzma2/max
@@ -55,7 +55,7 @@ CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=no
 DisableWelcomePage=no
-VersionInfoVersion=1.3.1.0
+VersionInfoVersion=1.3.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}
@@ -70,12 +70,12 @@ Name: "startmenuicon"; Description: "Create a Start Menu shortcut"; GroupDescrip
 Name: "launchapp"; Description: "Launch InsightHub now"; GroupDescription: "After install:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\InsightHub\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\docs\workstation\README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
-Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\docs\legal\TRADEMARKS.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\docs\legal\CODE_SIGNING.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\ominis_workstation\assets\insight-hub.umbra"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\InsightHub\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "docs\workstation\README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\legal\TRADEMARKS.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\legal\CODE_SIGNING.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ominis_workstation\assets\insight-hub.umbra"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\InsightHub"; Filename: "{app}\{#MyAppExeName}"; Comment: "InsightHub - OSINT investigation desk"; Tasks: startmenuicon

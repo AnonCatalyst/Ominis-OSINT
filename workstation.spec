@@ -2,7 +2,7 @@
 #
 # PyInstaller spec for InsightHub (formerly Ominis Investigation Workstation).
 #
-#     pyinstaller --noconfirm --clean install/workstation.spec
+#     pyinstaller --noconfirm --clean workstation.spec
 #
 # The result is dist\InsightHub\InsightHub.exe plus the _internal\ folder with
 # the Qt runtime, Ominis engine, detection tables, case workspace and graph
@@ -10,7 +10,7 @@
 
 from pathlib import Path
 
-ROOT = Path(SPECPATH).resolve().parent
+ROOT = Path(SPECPATH).resolve()
 
 datas = [
     (str(ROOT / "ominis_src" / "urls.txt"), "ominis_src"),

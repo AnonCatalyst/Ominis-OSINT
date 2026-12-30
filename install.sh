@@ -1,13 +1,13 @@
 #!/bin/sh
 # Ominis-OSINT CLI source installer for Linux and macOS (per-user, no sudo).
 #
-# Option 1 (main installer): install/install.sh  (or the released setup.exe on Windows)
+# Option 1 (main installer): install.sh  (or the released setup.exe on Windows)
 # Option 2 (pip):            python -m pip install ominis-osint-suite
 set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ROOT=$(CDPATH= cd -- "$HERE/.." && pwd)
-REQUIREMENTS="$HERE/requirements.txt"
+ROOT="$HERE"
+REQUIREMENTS="$HERE/requirements/requirements.txt"
 APP_DIR="${OMINIS_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/ominis-osint}"
 BIN_DIR="${OMINIS_BIN_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}"
 VENV="$APP_DIR/venv"
@@ -16,7 +16,7 @@ MIN_VERSION="3.11.5"
 
 usage() {
     cat <<EOF
-Usage: install/install.sh [--uninstall] [--help]
+Usage: install.sh [--uninstall] [--help]
 
 Installs the Ominis-OSINT CLI into an isolated Python virtual environment.
 

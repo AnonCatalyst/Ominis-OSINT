@@ -5,8 +5,8 @@ window built with PySide6 — **not a browser page, not a local web server, and
 not an Electron shell**. There is no embedded browser: search results, profile
 checks, StyxNet runs, local cases, entity graphs and reports all happen inside one desktop window.
 
-- InsightHub version: **1.3.1**
-- Engine bundled in the 1.3.1 build: **Ominis OSINT Identity Verification Engine 1.7.2**
+- InsightHub version: **1.3.2**
+- Engine bundled in the 1.3.2 build: **Ominis OSINT Identity Verification Engine 1.7.3**
 - Platform: Windows 10/11, 64-bit
 - License: MIT
 
@@ -14,14 +14,14 @@ checks, StyxNet runs, local cases, entity graphs and reports all happen inside o
 
 ## Download and install
 
-Download `InsightHub-Workstation-1.3.1-win64-setup.exe` and run it. The installer is
+Download `InsightHub-Workstation-1.3.2-win64-setup.exe` and run it. The installer is
 per-user by default, so it does not need administrator rights. It adds a
 **Desktop** shortcut, a **Start menu** entry, and an entry under **Settings >
 Apps** so the app can be uninstalled normally.
 
-A portable `InsightHub-Workstation-1.3.1-win64.zip` is also published. Unpack it and
+A portable `InsightHub-Workstation-1.3.2-win64.zip` is also published. Unpack it and
 run `InsightHub.exe` (keep the `_internal` folder next to it) if you do not
-want an installed copy. The 1.3.1 build uses an onedir layout
+want an installed copy. The 1.3.2 build uses an onedir layout
 (`InsightHub.exe` + `_internal\`) instead of a single-file executable, which
 avoids the false-positive quarantine that endpoint security tools sometimes
 apply to packed one-file PyInstaller builds.
@@ -151,7 +151,7 @@ personal data is shown.
 - **Live StyxNet stream:** a run in progress with engine progress, live results,
   live tab counters and candidate profiles.
 
-New pages in 1.3.0:
+New pages in 1.3.x:
 
 | | |
 |---|---|
@@ -263,7 +263,7 @@ contain credentials).
 Python 3.11.5 or newer:
 
 ```sh
-python -m pip install --require-hashes -r install/requirements.txt
+python -m pip install --require-hashes -r requirements/requirements.txt
 python -m pip install PySide6
 python ominis_workstation.py
 ```
@@ -290,7 +290,7 @@ On Windows, in the repository root:
 
 ```sh
 python -m pip install PyInstaller
-pyinstaller --noconfirm --clean install\workstation.spec
+pyinstaller --noconfirm --clean workstation.spec
 ```
 
 The result is `dist\InsightHub\InsightHub.exe` plus the `dist\InsightHub\_internal\`
@@ -302,17 +302,18 @@ there is no browser in this application.
 ## Build the installer
 
 Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then compile
-`install\workstation.iss` from the repository root after PyInstaller:
+`workstation.iss` from the repository root after PyInstaller:
 
 ```sh
-ISCC.exe install\workstation.iss
+ISCC.exe workstation.iss
 ```
 
-Installer/build scripts and the hash-pinned requirement manifests live in
-`install/`; see [`install/README.md`](../../install/README.md) for the full
-layout and the CLI installer (`install/setup.iss`).
+Installer/build scripts live at the repository root and the hash-pinned
+requirement manifests live in `requirements/`; see
+[`INSTALL.md`](../../INSTALL.md) for the full layout and the CLI installer
+(`setup.iss`).
 
-The result is `dist\InsightHub-Workstation-1.3.1-win64-setup.exe`. The installer is
+The result is `dist\InsightHub-Workstation-1.3.2-win64-setup.exe`. The installer is
 per-user, so testing it does not require an administrator shell. It contains
 the same `InsightHub.exe` + `_internal\` files as the portable zip plus
 `README.md`, `LICENSE`, `docs/legal/TRADEMARKS.md`,

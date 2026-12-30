@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY install/requirements.txt ./
+COPY requirements/requirements.txt ./
 RUN python -m pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY ominis.py ./

@@ -17,7 +17,7 @@ held to the same standard as the maintainers' own changes.
   without Tor, a proxy subscription or an API key.
 - Keep the runtime small: `httpx`, `beautifulsoup4`, `lxml`, `tqdm`,
   `fake-useragent` and the standard library. Test tooling belongs in
-  `install/requirements-test.txt`.
+  `requirements/requirements-test.txt`.
 
 ## Development setup
 
@@ -27,7 +27,7 @@ cd Ominis-OSINT
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # POSIX:   . .venv/bin/activate
-python -m pip install --require-hashes -r install/requirements-test.txt
+python -m pip install --require-hashes -r requirements/requirements-test.txt
 python -m pytest -q
 ```
 

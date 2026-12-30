@@ -1,6 +1,6 @@
 # StyxNet integration
 
-StyxNet is the WinterGate Intelligence Collective's passive multi-surface OSINT platform and the upstream search/auth API used by Ominis' optional `--styxnet` mode. StyxNet uses Ominis 1.7.2 page-inspection primitives and its two-handle evidence-first validation as a downstream layer for profile-like search results.
+StyxNet is the WinterGate Intelligence Collective's passive multi-surface OSINT platform and the upstream search/auth API used by Ominis' optional `--styxnet` mode. StyxNet uses Ominis 1.7.3 page-inspection primitives and its two-handle evidence-first validation as a downstream layer for profile-like search results.
 
 ## Authentication (upstream v3.9.0)
 
@@ -9,7 +9,7 @@ StyxNet accepts two key forms:
 - a StyxNet access key beginning with `sgn_`;
 - a WIC Account API key / login token (64 hexadecimal characters) for an active WIC Account with the `styxnet` service grant.
 
-Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>` or `X-WIC-Token: <key>` (the browser cookie `styxnet_token` still works for the web UI). Ominis 1.7.2 accepts both forms through `--styxnet-key`, `STYXNET_ACCESS_KEY`, `OMINIS_STYXNET_KEY` or the saved key file. StyxNet `/api/health` and `/api/status` advertise the auth methods, documentation URL, version (`3.9.0`) and the Ominis precision version (`1.7.2`).
+Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>` or `X-WIC-Token: <key>` (the browser cookie `styxnet_token` still works for the web UI). Ominis 1.7.3 accepts both forms through `--styxnet-key`, `STYXNET_ACCESS_KEY`, `OMINIS_STYXNET_KEY` or the saved key file. StyxNet `/api/health` and `/api/status` advertise the auth methods, documentation URL, version (`3.9.0`) and the Ominis precision version (`1.7.3`).
 
 ## What StyxNet uses
 
@@ -20,7 +20,7 @@ Clients may send either key as `Authorization: Bearer <key>`, `X-API-Key: <key>`
 - Author metadata and author links
 - JavaScript state
 - Entity/user activity linked to the handle
-- Ominis 1.7.2 visible-text extraction (hidden HTML elements such as `hidden`, `hidden="until-found"`, inline `display:none` and `visibility:hidden` are excluded) and the two-handle precision protocol
+- Ominis 1.7.3 visible-text extraction (hidden HTML elements such as `hidden`, `hidden="until-found"`, inline `display:none` and `visibility:hidden` are excluded) and the two-handle precision protocol
 
 ## Ominis Precision in StyxNet (v3.9.0)
 
@@ -38,9 +38,9 @@ StyxNet v3.9.0 exposes the Ominis two-handle protocol natively:
 - **Username search integration:** `POST /api/username-search` and `GET /api/username-search/stream` accept `precision=1` (default on; `precision=0` disables). Exact hits carry `precision`, `precision_bucket`, `precision_label`, `precision_accepted` and `precision_verified`; responses, stored/resume results and JSON exports include `precision_summary`. Control checks are capped and bounded per hunt.
 - **Validation carry-over (1.6.8/1.6.9):** hidden HTML error templates (for example GitHub's hidden “Something went wrong…” notice) and stray generic error wording no longer reject strong handle-bound profiles, while login walls, search pages, CAPTCHA/bot challenges, rate limits, maintenance and weak pages without structural proof remain strict.
 
-## Ominis 1.7.2 streaming client
+## Ominis 1.7.3 streaming client
 
-Ominis 1.7.2 consumes the StyxNet **`POST /api/search/stream`** SSE endpoint by default
+Ominis 1.7.3 consumes the StyxNet **`POST /api/search/stream`** SSE endpoint by default
 for `--styxnet` searches and Workstation StyxNet runs:
 
 - **Live progress and ETA:** `start`, `phase`, `progress` and `engine_done` events drive the Workstation progress bar, estimated wait time and status line while engines are still running.

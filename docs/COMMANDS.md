@@ -18,20 +18,20 @@ A machine-readable one-row-per-command summary is in
    *Option 1 - main installer:*
 
    ```sh
-   # Windows: download Ominis-OSINT-CLI-1.7.2-win64-setup.exe from the releases page,
+   # Windows: download Ominis-OSINT-CLI-1.7.3-win64-setup.exe from the releases page,
    # or from a source checkout:
-   install\install.bat
+   install.bat
    # Linux / macOS from a source checkout:
-   ./install/install.sh
+   ./install.sh
    ```
 
    The Windows installer is per-user, finds Python 3.11.5+, creates an
    isolated virtual environment, installs hash-pinned dependencies plus the
    bundled wheel, adds `ominis` to the user PATH once and uninstalls cleanly
-   (`install\install.bat --uninstall` from a checkout). The Unix script creates
+   (`install.bat --uninstall` from a checkout). The Unix script creates
    a virtual environment under `~/.local/share/ominis-osint`, writes the
    `ominis` wrapper to `~/.local/bin` and supports
-   `./install/install.sh --uninstall`; on Debian/Ubuntu install
+   `./install.sh --uninstall`; on Debian/Ubuntu install
    `python3-venv` first.
 
    *Option 2 - pip:*
@@ -39,7 +39,7 @@ A machine-readable one-row-per-command summary is in
    ```sh
    python -m pip install ominis-osint-suite
    # or, from a checkout (hash-pinned dependencies):
-   python -m pip install --require-hashes -r install/requirements.txt
+   python -m pip install --require-hashes -r requirements/requirements.txt
    ```
 
    Update an installed copy at any time with `ominis --update` (short:

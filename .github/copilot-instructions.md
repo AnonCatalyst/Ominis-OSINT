@@ -6,12 +6,12 @@ Ominis-OSINT is an evidence-first OSINT Identity Verification Engine (Python
 ## Local setup and tests
 
 ```sh
-python -m pip install --require-hashes -r install/requirements-test.txt
+python -m pip install --require-hashes -r requirements/requirements-test.txt
 python -m pytest -q
 ```
 
 The full offline suite runs on Python 3.11 and 3.12. For the optional
-Windows workstation tests also install `install/requirements-workstation-test.txt` and
+Windows workstation tests also install `requirements/requirements-workstation-test.txt` and
 set `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
@@ -51,7 +51,7 @@ A published version is immutable. Bump all of these together:
 - `ominis_src/__init__.py` (`__version__`)
 - `setup.py` (`version`)
 - README badge `?v=X.Y.Z`, "Current engine" line and "What's new in X.Y.Z"
-- `docs/changelog/CHANGELOG.md`, `install/workstation.iss` engine comment and
+- `docs/changelog/CHANGELOG.md`, `workstation.iss` engine comment and
   `docs/workstation/README.md` current engine line
 - version assertions in `tests/test_quality_of_life.py`,
   `tests/test_username_pipeline.py` and `tests/test_workstation.py`

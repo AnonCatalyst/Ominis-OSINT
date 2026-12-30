@@ -7,7 +7,7 @@ Prepare the next Ominis-OSINT release using the checklist in
 `.github/copilot-instructions.md`.
 
 1. Bump the version in `ominis_src/__init__.py`, `setup.py`, README badge and
-   current-engine line, `docs/changelog/CHANGELOG.md`, `install/workstation.iss`,
+   current-engine line, `docs/changelog/CHANGELOG.md`, `workstation.iss`,
    `docs/workstation/README.md`, and the version assertions in tests.
 2. Verify `setup.py` pins match `requirements*.txt`; update
    `docs/legal/THIRD_PARTY_LICENSES.md` only with observed metadata.

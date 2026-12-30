@@ -1,6 +1,6 @@
 # Ominis-OSINT: Identity Verification Engine
 
-[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.2)](https://pypi.org/project/ominis-osint-suite/)
+[![PyPI](https://img.shields.io/pypi/v/ominis-osint-suite.svg?v=1.7.3)](https://pypi.org/project/ominis-osint-suite/)
 [![Tests](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AnonCatalyst/Ominis-OSINT/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Listed on OSINTtools.io](https://osinttools.io/badges/listed-on-osinttools.svg)](https://osinttools.io/tools/ominis-osint/?ref=badge)
@@ -129,7 +129,7 @@ and the plain-text transcript are in
 
 StyxNet, the WinterGate Intelligence Collective's OSINT platform, uses Ominis page-inspection primitives as a downstream validation layer for profile-like search results. It applies the same page-reading approach to confirm handle linkage, classify results as Confirmed, Linkage-confirmed, or Unverified, and prioritise stronger evidence.
 
-This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.2 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
+This is a downstream integration note; it does not change Ominis' standalone CLI or workstation behaviour. Ominis 1.7.3 treats StyxNet as the upstream search/auth API and accepts both legacy `sgn_` StyxNet keys and WIC Account API keys / login tokens (64 hex characters). StyxNet API v3.9.0 accepts those WIC keys through `Authorization: Bearer`, `X-API-Key` or `X-WIC-Token` and exposes Ominis two-handle precision (`/api/precision/verify`). Ominis 1.7.0 consumes StyxNet `/api/search/stream` events for live progress, ETA, results and candidate profiles, with automatic fallback to the blocking `/api/search` endpoint on legacy servers.
 
 - StyxNet documentation: https://github.com/WinterGate-IC/StyxNet
 - Integration notes: [docs/STYXNET_INTEGRATION.md](docs/STYXNET_INTEGRATION.md)
@@ -171,9 +171,9 @@ sources, profile metadata inspection, StyxNet streaming, local case management
 graph, an offline Documentation center and a Documenter station with document
 bundles.
 
-- Latest InsightHub: **1.3.1** (bundles engine 1.7.2) · Current engine: **1.7.2**
-- Installer: [`InsightHub-Workstation-1.3.1-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.1)
-- Portable: [`InsightHub-Workstation-1.3.1-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.1)
+- Latest InsightHub: **1.3.2** (bundles engine 1.7.3) · Current engine: **1.7.3**
+- Installer: [`InsightHub-Workstation-1.3.2-win64-setup.exe`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.2)
+- Portable: [`InsightHub-Workstation-1.3.2-win64.zip`](https://github.com/AnonCatalyst/Ominis-OSINT/releases/tag/insighthub-v1.3.2)
 - Guide and detection-signal table: [`docs/workstation/README.md`](docs/workstation/README.md)
 - Updates: **Help > Check for updates...** in the app downloads the next
   release, verifies its SHA-256 when published and lets you restart
@@ -208,7 +208,7 @@ Two supported ways to install the CLI. Option 1 is the main installer
 
 ### Option 1 - main installer (recommended)
 
-**Windows:** download `Ominis-OSINT-CLI-1.7.2-win64-setup.exe` from the
+**Windows:** download `Ominis-OSINT-CLI-1.7.3-win64-setup.exe` from the
 [latest release](https://github.com/AnonCatalyst/Ominis-OSINT/releases) and run
 it. It is per-user (no administrator rights), locates and checks Python 3.11.5+,
 creates an isolated environment in `%LOCALAPPDATA%\Programs\Ominis-OSINT\venv`,
@@ -218,13 +218,13 @@ terminal afterwards) and uninstalls cleanly from **Settings > Apps**. From a
 source checkout the same installer runs with:
 
 ```bat
-install\install.bat
+install.bat
 ```
 
 **Linux / macOS:** from a source checkout run:
 
 ```sh
-./install/install.sh
+./install.sh
 ```
 
 It creates a virtual environment under `~/.local/share/ominis-osint/venv`
@@ -233,8 +233,8 @@ and the bundled wheel (or the checkout itself), writes the `ominis` wrapper to
 `~/.local/bin` (override with `OMINIS_BIN_DIR`) and prints the one-line PATH
 export for your shell when that folder is not on PATH yet. On Debian/Ubuntu
 install `python3-venv` first (`sudo apt install python3 python3-venv
-python3-pip`). Uninstall with `./install/install.sh --uninstall`, or
-`install\install.bat --uninstall` on Windows.
+python3-pip`). Uninstall with `./install.sh --uninstall`, or
+`install.bat --uninstall` on Windows.
 
 ### Option 2 - pip
 
@@ -249,7 +249,7 @@ For a source checkout with hash-pinned dependencies:
 ```sh
 git clone https://github.com/AnonCatalyst/Ominis-OSINT
 cd Ominis-OSINT
-python -m pip install --require-hashes -r install/requirements.txt
+python -m pip install --require-hashes -r requirements/requirements.txt
 ```
 
 The old `Ominis-OSINT` name on PyPI is still the 2024 `0.4.8` build and is no
@@ -385,7 +385,7 @@ directory a report is written to.
   the remediation status carried through 1.6.4, next refresh 2027-01-23 and the limits of
   observed (not verified) evidence.
 - [SBOM reconciliation](docs/SBOM.md) - reproducible manifest-derived component
-  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.2) and the 24/25/128 history.
+  counts (87 packages + 41 action refs = 128 at 1.6.5–1.7.3) and the 24/25/128 history.
 - [Third-party licence metadata](docs/legal/THIRD_PARTY_LICENSES.md) - observed
   upstream licence metadata for every package component and workflow action
   reference, with classifier-only or missing PyPI fields recorded explicitly
@@ -416,7 +416,7 @@ safe, trusted or compliant.
 ## Development
 
 ```sh
-python -m pip install --require-hashes -r install/requirements-test.txt
+python -m pip install --require-hashes -r requirements/requirements-test.txt
 python -m pytest -q
 ```
 

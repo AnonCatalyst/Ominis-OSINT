@@ -41,7 +41,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install hash-pinned runtime and fuzzing dependencies
-        run: python -m pip install --require-hashes -r install/requirements-fuzz.txt
+        run: python -m pip install --require-hashes -r requirements/requirements-fuzz.txt
 
       - name: Smoke-fuzz the parsers
         run: python fuzz/fuzz_parsers.py -max_total_time=60 -print_final_stats=1

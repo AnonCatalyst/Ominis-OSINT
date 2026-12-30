@@ -35,7 +35,7 @@ REQUIREMENTS_FILES = (
     "requirements-pip-audit.txt",
     "requirements-fuzz.txt",
 )
-REQUIREMENTS_DIR = "install"
+REQUIREMENTS_DIR = "requirements"
 PIN_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)==([^\s;\\]+)")
 USES_RE = re.compile(r"uses:\s*([^\s#]+)")
 VERSION_COMMENT_RE = re.compile(r"#\s*([A-Za-z0-9._+-]+)\s*$")

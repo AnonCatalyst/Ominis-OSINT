@@ -1,12 +1,12 @@
 @echo off
 rem Ominis-OSINT CLI source installer (Windows, per-user, no admin rights).
 rem
-rem Option 1 (main installer): install\install.bat  (or the released setup.exe)
+rem Option 1 (main installer): install.bat  (or the released setup.exe)
 rem Option 2 (pip):            python -m pip install ominis-osint-suite
 rem
 rem Usage:
-rem   install\install.bat              install or upgrade the CLI
-rem   install\install.bat --uninstall  remove the CLI and its PATH entry
+rem   install.bat              install or upgrade the CLI
+rem   install.bat --uninstall  remove the CLI and its PATH entry
 setlocal
 set "APP_DIR=%LOCALAPPDATA%\Programs\Ominis-OSINT"
 if defined OMINIS_INSTALL_DIR set "APP_DIR=%OMINIS_INSTALL_DIR%"
@@ -20,7 +20,7 @@ if not exist "%SCRIPT%" (
   exit /b 1
 )
 echo Installing Ominis-OSINT CLI into "%APP_DIR%" ...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" -AppDir "%APP_DIR%" -PayloadDir "%~dp0." -SourceDir "%~dp0.."
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" -AppDir "%APP_DIR%" -PayloadDir "%~dp0requirements" -SourceDir "%~dp0."
 if errorlevel 1 (
   echo.
   echo Installation failed. Check the message above, then retry.

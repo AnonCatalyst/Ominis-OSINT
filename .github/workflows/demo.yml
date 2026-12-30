@@ -80,10 +80,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: install/requirements.txt
+          cache-dependency-path: requirements/requirements.txt
 
       - name: Install Ominis
-        run: python -m pip install --require-hashes -r install/requirements.txt
+        run: python -m pip install --require-hashes -r requirements/requirements.txt
 
       - name: Check the inputs
         env:

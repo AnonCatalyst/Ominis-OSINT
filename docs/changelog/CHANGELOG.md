@@ -13,6 +13,33 @@ downloads; each entry names both versions when they shipped together.
 The full list of older releases and their assets is on the
 [GitHub releases page](https://github.com/AnonCatalyst/Ominis-OSINT/releases).
 
+## 1.7.3 - 2026-12-30
+
+### Repository layout fix: installers back at the root, dependency manifests in `requirements/`
+
+- **Installers and build scripts restored to the repository root.** `install.sh`,
+  `install.bat`, `setup.iss`, `workstation.iss`, `installer.nsi`,
+  `workstation.spec`, `cli_install.ps1`, `cli_uninstall.ps1` and the install
+  guide (`INSTALL.md`) now live at the top level again, so
+  `./install.sh` / `install.bat` / `ISCC.exe setup.iss` / `ISCC.exe workstation.iss`
+  / `pyinstaller workstation.spec` work from the repository root as before.
+- **`install/` renamed to `requirements/`.** The folder now contains only the
+  12 hash-pinned dependency manifests (`requirements*.in` and `requirements*.txt`).
+  CI workflows, Docker, Renovate, the SBOM inventory tool,
+  `tests/test_packaging.py`, docs and README references were updated to the
+  new `requirements/requirements*.txt` paths. No manifests were changed.
+- **Path fixes in every installer.** `setup.iss`, `workstation.iss` and
+  `workstation.spec` resolve their sources relative to the repository root;
+  `install.bat` passes `-PayloadDir "%~dp0requirements"` and
+  `-SourceDir "%~dp0."`; `install.sh` sets `ROOT="$HERE"` and reads
+  `requirements/requirements.txt`; `installer.nsi` now only points at the root
+  Inno Setup scripts.
+- **InsightHub 1.3.2** bundles engine 1.7.3 and keeps the onedir build
+  (`InsightHub.exe` + `_internal\\`) and all 1.3.x features unchanged.
+- **Tests:** full offline suite **712 passed**; frozen InsightHub
+  1.3.2 smoke **13 passed, 0 failed** (8 tabs); root `./install.sh` and
+  `install.bat` source installs verified; Defender scan clean.
+
 ## 1.7.2 - 2026-12-30
 
 ### InsightHub 1.3.1 onedir build (fixes Defender quarantine), colored CLI live output and live-run screenshots

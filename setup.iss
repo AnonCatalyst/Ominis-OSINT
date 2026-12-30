@@ -2,13 +2,13 @@
 ;
 ; This builds the COMMAND LINE installer:
 ;     dist\Ominis-OSINT-CLI-<version>-win64-setup.exe
-; The desktop app installer is the separate install\workstation.iss, which
+; The desktop app installer is the separate workstation.iss, which
 ; builds dist\InsightHub-Workstation-<version>-win64-setup.exe.
 ;
 ; Option 1 (main installer, recommended) - build from the repository root after
 ; the wheel exists at dist\ominis_osint_suite-<version>-py3-none-any.whl:
 ;
-;     ISCC.exe install\setup.iss
+;     ISCC.exe setup.iss
 ;
 ; Option 2 is plain pip: python -m pip install ominis-osint-suite
 ;
@@ -18,7 +18,7 @@
 ; {app} to the user PATH once and removes it again on uninstall.
 
 #define MyAppName "Ominis-OSINT CLI"
-#define MyAppVersion "1.7.2"
+#define MyAppVersion "1.7.3"
 #define MyAppPublisher "WinterGate Intelligence Collective"
 #define MyAppURL "https://wintergate.org"
 #define MyAppExeName "ominis.cmd"
@@ -37,10 +37,10 @@ DefaultDirName={autopf}\Ominis-OSINT
 DefaultGroupName=Ominis-OSINT CLI
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-LicenseFile=..\LICENSE
-OutputDir=..\dist
+LicenseFile=LICENSE
+OutputDir=dist
 OutputBaseFilename=Ominis-OSINT-CLI-{#MyAppVersion}-win64-setup
-SetupIconFile=..\ominis_workstation\assets\icon.ico
+SetupIconFile=ominis_workstation\assets\icon.ico
 UninstallDisplayIcon={app}\icon.ico
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 Compression=lzma2/max
@@ -52,7 +52,7 @@ CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=no
 DisableWelcomePage=no
-VersionInfoVersion=1.7.2.0
+VersionInfoVersion=1.7.3.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}
@@ -60,13 +60,13 @@ VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCopyright=MIT licensed. Maintained by AnonCatalyst with the WinterGate Intelligence Collective.
 
 [Files]
-Source: "..\dist\ominis_osint_suite-{#MyAppVersion}-py3-none-any.whl"; DestDir: "{app}\payload"; Flags: ignoreversion
-Source: "requirements.txt"; DestDir: "{app}\payload"; Flags: ignoreversion
+Source: "dist\ominis_osint_suite-{#MyAppVersion}-py3-none-any.whl"; DestDir: "{app}\payload"; Flags: ignoreversion
+Source: "requirements\requirements.txt"; DestDir: "{app}\payload"; Flags: ignoreversion
 Source: "cli_install.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "cli_uninstall.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\ominis_workstation\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
-Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ominis_workstation\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Ominis CLI Help"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--help"; WorkingDir: "{app}"; Comment: "Ominis CLI quick help"

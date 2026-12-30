@@ -37,10 +37,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: install/requirements-test.txt
+          cache-dependency-path: requirements/requirements-test.txt
 
       - name: Install test dependencies
-        run: python -m pip install --require-hashes -r install/requirements-test.txt
+        run: python -m pip install --require-hashes -r requirements/requirements-test.txt
 
       - name: Run the offline test suite
         run: python -m pytest -q
@@ -68,11 +68,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            install/requirements-test.txt
-            install/requirements-workstation-test.txt
+            requirements/requirements-test.txt
+            requirements/requirements-workstation-test.txt
 
       - name: Install test dependencies
-        run: python -m pip install --require-hashes -r install/requirements-workstation-test.txt
+        run: python -m pip install --require-hashes -r requirements/requirements-workstation-test.txt
 
       - name: Run the workstation tests
         run: python -m pytest -q tests/test_workstation.py tests/test_insighthub_171.py tests/test_updater.py tests/test_docs_bundle.py
@@ -110,10 +110,10 @@ jobs:
         run: |
           export OMINIS_INSTALL_DIR="$RUNNER_TEMP/ominis-app"
           export OMINIS_BIN_DIR="$RUNNER_TEMP/ominis-bin"
-          ./install/install.sh
+          ./install.sh
           "$OMINIS_BIN_DIR/ominis" --version
           "$OMINIS_BIN_DIR/ominis" help update | grep -q "ominis update"
-          ./install/install.sh --uninstall
+          ./install.sh --uninstall
           test ! -e "$OMINIS_BIN_DIR/ominis"
           test ! -e "$OMINIS_INSTALL_DIR"
 
@@ -122,8 +122,8 @@ jobs:
         shell: cmd
         run: |
           set "OMINIS_INSTALL_DIR=%RUNNER_TEMP%\ominis-app"
-          call install\install.bat
+          call install.bat
           "%OMINIS_INSTALL_DIR%\ominis.cmd" --version
           "%OMINIS_INSTALL_DIR%\ominis.cmd" help update
-          call install\install.bat --uninstall
+          call install.bat --uninstall
           if exist "%OMINIS_INSTALL_DIR%" exit /b 1
